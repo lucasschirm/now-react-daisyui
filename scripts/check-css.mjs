@@ -28,7 +28,7 @@ const REQUIRED_CLASSES = [
     // Shell (Tasks 3-4)
     ...['.btn', '.drawer', '.navbar', '.menu', '.drawer-toggle', '.menu-title', '.theme-controller', '.dropdown', '.card'],
     // Actions (Task 5)
-    ...[],
+    ...['.btn-primary', '.btn-outline', '.dropdown-content', '.fab', '.modal', '.modal-box', '.swap', '.swap-rotate'],
     // Data display, part 1 (Task 6)
     ...[],
     // Data display, part 2 (Task 7)
