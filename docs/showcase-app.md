@@ -103,7 +103,13 @@ _Added by Task 8._
 
 ### Feedback
 
-_Added by Task 9._
+Seven pages: Alert, Loading, Progress, Radial progress, Skeleton, Toast, Tooltip. Verified in a headless browser (`pnpm dev`). No component was skipped: daisyUI 5.8.3 ships all seven (Radial progress is `radialprogress.css` in `node_modules/daisyui/components/`, but the class is `.radial-progress`).
+
+- **Pure CSS, no JavaScript:** Alert (variants, styles, actions), Loading (styles and sizes), and Skeleton. Tooltip is CSS too: its tip is the `::before` pseudo-element, drawn from `data-tip`.
+- **Needs JavaScript:** Progress and Radial progress follow a `range` slider. Progress sets the native `<progress value>`. Radial progress sets `--value` through `style`, which is the documented daisyUI way to drive the ring. It is the one inline style in this task, and `--size` and `--thickness` are Tailwind arbitrary properties (`[--size:8rem]`), so they stay full class names.
+- **Toast needs JavaScript:** each click adds an item to state and starts a `setTimeout` (3 s) that removes it. The timer IDs live in a `useRef` Map. Removing a toast clears its timer through the Map. The unmount effect clears every pending timer, so navigating away does not fire a state update on an unmounted page. The toast container renders only while toasts exist.
+- **Toast position is intentionally the viewport corner:** daisyUI's `.toast` is `position: fixed`, so the container is not inside its demo card. The page uses `toast-end toast-bottom` (bottom-right) and says so in the card description. This is the one component that keeps its fixed position; the rule that contains fixed components does not apply to it.
+- **Tooltip wraps a focusable `<button>`:** daisyUI shows the tip on hover and on `:focus-visible` of a child, so the keyboard check (Tab to the button) works without JavaScript.
 
 ### Data input
 
