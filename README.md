@@ -11,7 +11,7 @@ It is for developers who want Tailwind and daisyUI in their own `now-sdk` app. C
 - Tailwind runs before Rollup in the SDK prebuild hook (`now.prebuild.mjs`). The SDK has no PostCSS step, so Tailwind runs as a separate CLI step.
 - The generated CSS is purged to the classes the app uses and minified. The SDK packages it into the scope. On the instance it is served from `/uxta/`. There are no CDN links and no manual uploads.
 - `pnpm dev` runs Tailwind in watch mode, so a class change shows up without a restart.
-- 76 component pages, one for each daisyUI component, and a home page. Each page is a `?component=<slug>` URL inside one UI page.
+- 68 component pages, one for each daisyUI component, and a home page. Each page is a `?component=<slug>` URL inside one UI page.
 - Four themes: `light`, `dark`, `sand` and `sand-dark`. The Sand themes map ServiceNow's Sand palette to daisyUI. See [docs/sand-theme.md](docs/sand-theme.md).
 - A CI workflow that needs no instance (`.github/workflows/ci.yml`), and a browser suite (`pnpm e2e`) that checks the themes, routing, hover effects and layout.
 
@@ -41,7 +41,7 @@ Use `pnpm run deploy`. Do not use `pnpm deploy`, which is a pnpm built-in and do
 
 Then open `https://<instance>/x_2350307_twdaisy_showcase.do`.
 
-After a deploy that changes CSS, the instance can keep serving the old stylesheet. Open `https://<instance>/cache.do` while logged in as an admin to flush the cache. Use this on a dev instance only. See [docs/tailwind-daisyui-integration.md](docs/tailwind-daisyui-integration.md#service-now-page-runtime-quirks), quirk (d).
+After a deploy that changes CSS, the instance can keep serving the old stylesheet. Open `https://<instance>/cache.do` while logged in as an admin to flush the cache. Use this on a dev instance only. See [docs/tailwind-daisyui-integration.md](docs/tailwind-daisyui-integration.md#servicenow-page-runtime-quirks), quirk (d).
 
 ## Using your own instance
 
@@ -90,9 +90,9 @@ docs/                  Design notes, how-to and troubleshooting
 
 ## ServiceNow gotchas
 
-These are problems from the ServiceNow page runtime. They do not show on the dev server.
+These are problems from the ServiceNow page runtime. Most of them do not show on the local dev server, so they are easy to miss until the page runs on the instance.
 
-- UI pages run in quirks mode, so a bare `:hover` matches only links. The build rewrites these selectors. See [the quirks section](docs/tailwind-daisyui-integration.md#service-now-page-runtime-quirks), (a).
-- The instance loads Prototype.js, which replaces `Array.from` and breaks `for...in` loops. Do not use either in `src/client`. See [the quirks section](docs/tailwind-daisyui-integration.md#service-now-page-runtime-quirks), (b).
-- The platform's global theme CSS paints `html` and `body` white. One unlayered rule in `app.css` fixes this. See [the quirks section](docs/tailwind-daisyui-integration.md#service-now-page-runtime-quirks), (c).
-- The `/uxta/` endpoint caches the stylesheet across deploys. Flush the cache after a CSS change. See [the quirks section](docs/tailwind-daisyui-integration.md#service-now-page-runtime-quirks), (d).
+- UI pages run in quirks mode, so a bare `:hover` matches only links. The build rewrites these selectors. See [the quirks section](docs/tailwind-daisyui-integration.md#servicenow-page-runtime-quirks), (a).
+- The instance loads Prototype.js, which replaces `Array.from` and breaks `for...in` loops. Do not use either in `src/client`. See [the quirks section](docs/tailwind-daisyui-integration.md#servicenow-page-runtime-quirks), (b).
+- The platform's global theme CSS paints `html` and `body` white. One unlayered rule in `app.css` fixes this. See [the quirks section](docs/tailwind-daisyui-integration.md#servicenow-page-runtime-quirks), (c).
+- The `/uxta/` endpoint caches the stylesheet across deploys. Flush the cache after a CSS change. See [the quirks section](docs/tailwind-daisyui-integration.md#servicenow-page-runtime-quirks), (d).
