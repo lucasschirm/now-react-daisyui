@@ -36,7 +36,7 @@ const REQUIRED_CLASSES = [
     // Navigation (Task 8)
     ...['.breadcrumbs', '.dock', '.link', '.menu-horizontal', '.join', '.join-item', '.btn-active', '.steps', '.step-primary', '.tabs', '.tab', '.tab-active', '.megamenu'],
     // Feedback (Task 9)
-    ...[],
+    ...['.alert', '.alert-success', '.loading', '.loading-spinner', '.progress', '.radial-progress', '.skeleton', '.toast', '.tooltip'],
     // Data input (Task 10)
     ...[],
     // Layout (Task 11)
