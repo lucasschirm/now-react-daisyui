@@ -13,13 +13,15 @@
 Files changed:
 
 - `now.config.json`: `packageSourceCodeOnInstance` set to `false`. `scope` and `scopeId` unchanged.
-- `package.json`: added the `typecheck` script (`tsc --noEmit`) and the devDependencies `typescript` (exact 7.0.2), `@types/react` and `@types/react-dom` (both 19.x).
+- `package.json`: added the `typecheck` script (`tsc --noEmit`) and the devDependencies `typescript` (exact 7.0.2), `@types/react` 19.3.3 and `@types/react-dom` 19.3.0 (both exact pins, no `^`).
 - `pnpm-lock.yaml`: updated by `pnpm add`.
 - `tsconfig.json` (new): `jsx: react-jsx`, `strict: true`, `include: ["src"]`, so both `src/client` and `src/fluent` are type-checked.
+- `src/client/tsconfig.json` (new): extends the root config and includes `.`. It stops the SDK build from warning that no tsconfig exists in `src/client`.
 - `src/client/main.jsx` renamed to `src/client/main.tsx` and rewritten to render a placeholder heading with `createRoot`.
 - `src/client/index.html`: rewritten to load `./main.tsx`. Keeps `<sdk:now-ux-globals>`.
 - `src/client/html.d.ts` (new): ambient `declare module '*.html'` so the `.html` import in Fluent typechecks.
 - `src/fluent/ui-pages/showcase.now.ts` (new): the UI page (`endpoint: x_tailwind_daisyui_showcase.do`, `direct: true`).
+- `src/fluent/generated/keys.ts` (new, committed): the SDK registry that maps `Now.ID[...]` to stable sys_ids. Committing it keeps sys_ids stable across fresh clones; without it every clone would deploy records with new sys_ids.
 
 Files deleted: `src/client/app.jsx`, `src/client/app.css`, `src/client/components/IncidentForm.{jsx,css}`, `src/client/components/IncidentList.{jsx,css}`, `src/client/services/IncidentService.js`, `src/fluent/ui-pages/incident-manager.now.ts`.
 
