@@ -31,8 +31,8 @@ Sand light is the "Colors" style. Sand dark is the "Dark" style. Values are RGB.
 | --color-base-200 | rgb(244 243 241) | rgb(26 25 23) | --now-color_background--secondary |
 | --color-base-300 | rgb(233 232 229) | rgb(13 13 12) | --now-color_background--tertiary |
 | --color-base-content | rgb(0 0 0) | rgb(233 232 229) | --now-color_text--primary |
-| --color-primary | rgb(0 40 60) | rgb(10 49 70) | --now-actionable--primary--background-color |
-| --color-primary-content | rgb(255 255 255) | rgb(255 255 255) | --now-actionable_label--primary--color |
+| --color-primary | rgb(0 40 60) | rgb(138 159 172) (deviation, see below) | --now-actionable--primary--background-color (light); --now-actionable_link_label--primary--color = --now-color--primary-brand-8 (dark) |
+| --color-primary-content | rgb(255 255 255) | rgb(0 40 60) (deviation) | --now-actionable_label--primary--color (light); --now-color--primary-brand-20 (dark) |
 | --color-secondary | rgb(228 227 224) | rgb(62 61 59) | --now-actionable--secondary--background-color |
 | --color-secondary-content | rgb(0 0 0) | rgb(233 232 229) | --now-actionable_label--secondary--color |
 | --color-accent | rgb(134 246 115) | rgb(134 246 115) | --now-color--secondary-brand-10 |
@@ -57,6 +57,17 @@ Sand light is the "Colors" style. Sand dark is the "Dark" style. Values are RGB.
 | --noise | 0 | 0 | |
 
 `color-scheme` is `light` for `sand` and `dark` for `sand-dark`, so native controls and scrollbars match the theme.
+
+## Deviations
+
+- **sand-dark `--color-primary` and `--color-primary-content`.** The table's dark values are Sand's dark actionable
+  background, rgb(10 49 70), and its label, white. daisyUI uses `primary` both as a fill (`btn-primary`) and as a
+  foreground (`btn-outline`, `btn-soft`, `btn-dash`, `link-primary`, and the outline borders). As a foreground,
+  rgb(10 49 70) has too little contrast on the dark base rgb(31 31 29), so those buttons and links were nearly invisible.
+  Sand dark therefore maps `primary` to the dark-mode interactive foreground,
+  `--now-actionable_link_label--primary--color` = rgb(138 159 172) (`--now-color--primary-brand-8`), and `primary-content`
+  to `--now-color--primary-brand-20`, rgb(0 40 60). A filled `btn-primary` is now grey-blue with dark text. The light
+  theme is unchanged. Sand's own dark actionable background is still available as a token if a fill needs it.
 
 ## Page background and text
 

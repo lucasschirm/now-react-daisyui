@@ -45,8 +45,8 @@
   --color-base-200: rgb(26 25 23);
   --color-base-300: rgb(13 13 12);
   --color-base-content: rgb(233 232 229);
-  --color-primary: rgb(10 49 70);
-  --color-primary-content: rgb(255 255 255);
+  --color-primary: rgb(138 159 172);
+  --color-primary-content: rgb(0 40 60);
   --color-secondary: rgb(62 61 59);
   --color-secondary-content: rgb(233 232 229);
   --color-accent: rgb(134 246 115);
@@ -71,8 +71,10 @@
   --noise: 0;
 }
 
-/* The ServiceNow platform stylesheet paints html and body from the platform's own tokens (background and text), so
-   dark daisyUI themes would show a white page with dark text. Paint the page from the active theme instead. */
+/* The ServiceNow platform's global theme CSS paints html and body (background and text) from the platform's own tokens.
+   That CSS is unlayered, so it beats every @layer rule (daisyUI's :root base rule included). This one unlayered rule
+   sets the page to the active daisyUI theme, so dark themes do not show a white page with dark text.
+   See docs/tailwind-daisyui-integration.md, "ServiceNow page runtime quirks", item (c). */
 html,
 body {
   background-color: var(--color-base-100);
