@@ -2,25 +2,18 @@ import { useState } from 'react'
 import type { JSX } from 'react'
 import DemoSection from '../../components/DemoSection'
 
-const ACCORDION_ITEMS = [
-    { id: 'first', title: 'What is the one-open rule?', body: 'Only one item in the group can be open at a time.' },
-    { id: 'second', title: 'How is it built?', body: 'Radio inputs share one name, so the browser allows one checked item.' },
-    { id: 'third', title: 'Can I close them all?', body: 'Not with radios. Pick another item, or use checkboxes for independent items.' },
-]
-
 export default function CollapsePage(): JSX.Element {
     // Controlled checkbox: the state is kept in React, so the text below can show it.
     const [detailsOpen, setDetailsOpen] = useState(false)
-    // Controlled radio group: the id of the open item, or null before any is picked.
-    const [openItem, setOpenItem] = useState<string | null>(null)
 
     return (
         <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-2">
                 <h1 className="text-3xl font-bold">Collapse</h1>
                 <p className="text-base-content/70">
-                    A panel that shows or hides its content when the title is clicked. Collapse is CSS, but the pages
-                    below keep the open state in React, so you can read it.
+                    A panel that shows or hides its content when the title is clicked. Collapse is CSS. The toggle
+                    example keeps its open state in React so the page can show it. For several items where only one
+                    is open at a time, see the Accordion page.
                 </p>
                 <a
                     className="link link-primary w-fit"
@@ -84,29 +77,6 @@ export default function CollapsePage(): JSX.Element {
                 </div>
             </DemoSection>
 
-            <DemoSection
-                title="One open at a time (accordion pattern)"
-                description="daisyUI has no separate accordion component. Radio inputs that share a name give one open item at a time. React state shows which one is open."
-            >
-                <div className="flex flex-col max-w-xl">
-                    {ACCORDION_ITEMS.map((item) => (
-                        <div key={item.id} className="collapse collapse-arrow border border-base-300 bg-base-200">
-                            <input
-                                type="radio"
-                                name="collapse-accordion-demo"
-                                aria-label={item.title}
-                                checked={openItem === item.id}
-                                onChange={() => setOpenItem(item.id)}
-                            />
-                            <div className="collapse-title font-semibold">{item.title}</div>
-                            <div className="collapse-content text-sm">{item.body}</div>
-                        </div>
-                    ))}
-                </div>
-                <p data-testid="accordion-state" className="text-base-content/70">
-                    Open item: {openItem ?? 'none'}
-                </p>
-            </DemoSection>
         </div>
     )
 }

@@ -1,4 +1,5 @@
 import type { ComponentEntry } from '../registry'
+import AccordionPage from '../pages/components/AccordionPage'
 import AvatarPage from '../pages/components/AvatarPage'
 import BadgePage from '../pages/components/BadgePage'
 import CardPage from '../pages/components/CardPage'
@@ -10,8 +11,8 @@ import DiffPage from '../pages/components/DiffPage'
 
 // Data display component pages (Task 6). Add one entry per page:
 // { slug: '<slug>', name: '<Name>', category: 'Data display', Page: <Name>Page }
-// Accordion is not in daisyUI 5.8.3, so it has no entry. Its one-open-at-a-time pattern is on the Collapse page.
 export const dataDisplay1: ComponentEntry[] = [
+    { slug: 'accordion', name: 'Accordion', category: 'Data display', Page: AccordionPage },
     { slug: 'avatar', name: 'Avatar', category: 'Data display', Page: AvatarPage },
     { slug: 'badge', name: 'Badge', category: 'Data display', Page: BadgePage },
     { slug: 'card', name: 'Card', category: 'Data display', Page: CardPage },
