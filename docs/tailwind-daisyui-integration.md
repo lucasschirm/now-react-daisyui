@@ -1,0 +1,99 @@
+# Tailwind CSS + daisyUI integration
+
+This is the build integration for a now-sdk React app. It explains why the pipeline is shaped the way it is, and how to run it, check it and copy it.
+
+## Why
+
+**The SDK preset has no PostCSS step.** `servicenowFrontEndPlugins` compiles imported `.css` files with its bundled Sass plugin, in plain-CSS mode. It does not run PostCSS, so Tailwind's `@import "tailwindcss"` and `@plugin` directives are never processed. Tailwind therefore runs as a separate step before Rollup, using the Tailwind CLI, and writes plain CSS to a file that Rollup reads.
+
+**`<link>` tags are not bundled.** The SDK's UI page plugin follows only `<script src>` entries in the HTML. A `<link rel="stylesheet">` is left as-is and the CSS never reaches the instance. The generated CSS is therefore imported from JavaScript (`src/client/main.tsx`), so Rollup bundles it.
+
+**Sass re-expands CSS, so minification runs after the preset.** Tailwind 4 output survives the Sass pass (`@layer`, `@property`, `oklch()` and nested `@media` all stay valid), but Sass re-expands it into readable form and hoists nested `@media`. The preset exposes no Sass options. A small Rollup plugin, `minifyCssPlugin()`, therefore runs after `servicenowFrontEndPlugins(...)` and minifies every emitted `.css` asset with lightningcss.
+
+**Packaging depends on size.** The Sass plugin extracts any stylesheet over **14,336 characters** (`14 * 1024`, see `fileContent.length > 14 * 1024` in `node_modules/@servicenow/isomorphic-rollup/src/servicenow/react-plugins.ts`) into a separate file. It is registered as a `sys_ux_theme_asset` and served from `/uxta/<id>.assetx`. Smaller CSS is inlined into the JavaScript bundle. Both are packaged in scope. A Tailwind + daisyUI build is expected to exceed the threshold; the placeholder page in this example (about 37 KB) does.
+
+**Rejected alternatives.**
+
+| # | Approach | Why it was rejected |
+|---|---|---|
+| 1 | **Tailwind CLI from the prebuild and dev hooks** (chosen) | Easiest to read and copy. This is how Tailwind documents its own use. Costs one child process. |
+| 2 | Tailwind Node API (`@tailwindcss/node` with the oxide scanner), called in-process from the hooks | No child process, but the APIs are little documented and change between releases. Bad for an example people copy. |
+| 3 | A custom Rollup plugin that runs Tailwind on CSS imports | No generated file, but it would run alongside the preset's Sass handling of `.css` and could conflict. Hardest to follow, and most likely to break on SDK upgrades. |
+
+## How
+
+### Pipeline
+
+```
+src/client/styles/app.css           Tailwind entry (@import "tailwindcss" source(none);
+        │                             @source "../**/*.{ts,tsx,html}"; @plugin "daisyui" {...})
+        ▼  Tailwind CLI --minify    prebuild step 1 (buildTailwind)  |  dev: --watch
+src/client/generated/tailwind.css   gitignored; regenerated on every build
+        │  imported by src/client/main.tsx
+        ▼  Rollup + servicenowFrontEndPlugins (Sass, extraction)
+        ▼  minifyCssPlugin (lightningcss)   build only
+dist/static/...                     JS bundle + CSS (extracted to /uxta/ if over 14,336 chars)
+        ▼  now-sdk build -> pnpm run deploy
+instance: the UI page loads the JS, which references the CSS
+```
+
+### What each file does
+
+- **`now.tailwind.mjs`**: the reusable part. It exports three things:
+  - `buildTailwindCss({ rootDir, path, logger })` deletes the old generated CSS, runs the CLI with `--minify`, rejects on a non-zero exit, and logs the output size in bytes. Deleting first means a failed run cannot leave a stale file.
+  - `watchTailwindCss({ rootDir, path })` starts the CLI with `--watch`. The caller owns the process and kills it.
+  - `minifyCssPlugin()` is the Rollup plugin described above.
+- **`now.prebuild.mjs`** exports `[buildTailwind, buildClient]`. Tailwind runs first, because the Rollup build bundles the file it writes. `buildClient` is the original Rollup build with `minifyCssPlugin()` added after the SDK plugins.
+- **`now.dev.mjs`** runs `buildTailwindCss` once, so the first page load has styles. It then starts `watchTailwindCss` next to the existing Rollup `watch(...)`. The Tailwind process is killed on process `exit` and on `SIGINT`.
+- **`src/client/styles/app.css`** is the only CSS source file. There is no hand-written CSS for layout or components.
+- **`src/client/css.d.ts`** declares `*.css` modules so `import './generated/tailwind.css'` typechecks.
+- **`scripts/check-css.mjs`** is the review check. See "Verify" below.
+- **`scripts/fixtures/not-scanned.tsx`** holds a class (`bg-[#123456]`) that must never be generated. It sits outside `src/client`, so the `@source` glob does not scan it.
+
+### Purge rules
+
+- `source(none)` turns off Tailwind's automatic source detection. Only the explicit `@source "../**/*.{ts,tsx,html}"` line (relative to `app.css`, so `src/client`) is scanned. Anything outside it is never generated.
+- **Dynamic class names are purged.** Tailwind finds classes by reading source text, so `` `btn-${variant}` `` is never found and the class is missing from the CSS. Write full class names in the source, for example a lookup table `{ primary: 'btn-primary', secondary: 'btn-secondary' }`.
+- **Escape hatch:** if a class can only be built at runtime, list it in `app.css` with `@source inline("btn-secondary");`. Tailwind then generates it regardless of the source text. Use this sparingly.
+
+### Watch mode caveats
+
+- **Stdin must stay open.** The watcher's stdin is a pipe owned by the parent. The Tailwind CLI exits with code 0 after its first build when its stdin is at EOF (for example, when dev is started with `< /dev/null`). That would stop the watcher silently.
+- **Removed classes linger until restart.** In watch mode, Tailwind keeps a class after it is removed from the source (verified with Tailwind 4.3.5). Adding a class regenerates the CSS right away. Restart `pnpm dev` to drop removed classes. The build is a fresh process, so it is always exact.
+- **Dev output is not minified.** Only the build runs `minifyCssPlugin()`, as the watch output is for local iteration.
+
+### Verify
+
+Run these from the project root:
+
+```sh
+pnpm build && pnpm check:css
+```
+
+Expected: the build log has a line like `Generated Tailwind CSS: src/client/generated/tailwind.css (37146 bytes)`, followed by `Build completed successfully`. `check:css` prints `check:css passed (1 shipped CSS file(s) checked)` and exits 0.
+
+`check:css` enforces four rules and reports every failure:
+
+1. `src/client/generated/tailwind.css` exists.
+2. The purge sentinel `123456` is absent from it (the fixture is not scanned).
+3. The required daisyUI classes `.btn`, `.drawer`, `.navbar` and `.menu` are present. The match requires a boundary, so `.menu` does not match `.menu-title`.
+4. Every `.css` file under `dist/static` (searched recursively) is minified: no line starts with whitespace and there are at most 5 lines.
+
+Also check that a failed Tailwind run fails the build: break the first line of `app.css` with `@import "does-not-exist";` and run `pnpm build`. It must exit non-zero, and `src/client/generated/tailwind.css` must not exist afterwards.
+
+For the dev watch, run `pnpm dev`, add a class to a component, and within a few seconds `src/client/generated/tailwind.css` contains it, with no restart. Stopping dev with Ctrl+C leaves no `tailwindcss` process behind.
+
+### Copy into your own now-sdk app
+
+1. Install the pinned packages: `pnpm add -D -E tailwindcss@4 @tailwindcss/cli@4 daisyui@5 lightningcss` (in this repo: 4.3.5, 4.3.5, 5.8.3, 1.33.0). Check the `package.json` pins afterwards.
+2. Copy `now.tailwind.mjs` to the project root, and `scripts/check-css.mjs` and `scripts/fixtures/not-scanned.tsx` to `scripts/`.
+3. Add the entry CSS at `src/client/styles/app.css` (see the file in this repo).
+4. Wire `now.prebuild.mjs` (export the array of steps) and `now.dev.mjs` as in this repo.
+5. Add `src/client/generated/` to `.gitignore`.
+6. Import `./generated/tailwind.css` from your entry point, and add `src/client/css.d.ts` if you typecheck.
+7. Run `pnpm build && pnpm check:css`.
+
+## Notes
+
+- `pnpm typecheck` passes in a fresh clone without the generated file, because `css.d.ts` declares the `*.css` module. The build and `check:css` need the file, so run `pnpm build` first.
+- `pnpm dev` needs instance credentials (`npx now-sdk auth --add`). Without them it cannot start, and the watcher can still be checked on its own (see "Watch mode caveats").

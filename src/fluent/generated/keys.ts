@@ -9,6 +9,10 @@ declare global {
                         table: 'sys_module'
                         id: 'b7b1336a9f1d437bbc4ab4902606da0b'
                     }
+                    'generated/tailwind.css': {
+                        table: 'sys_ux_theme_asset'
+                        id: 'a332dfb01af5494eb5c833efe8d86507'
+                    }
                     package_json: {
                         table: 'sys_module'
                         id: '5fce2221796b4b0eb5fb115c36f73930'

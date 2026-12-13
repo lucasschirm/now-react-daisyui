@@ -1,0 +1,93 @@
+#!/usr/bin/env node
+/**
+ * check:css - guards the Tailwind CSS + daisyUI build so review rules cannot regress silently.
+ *
+ * Run it after `pnpm build`. It exits non-zero and prints every failed check:
+ *   1. The generated stylesheet exists (src/client/generated/tailwind.css).
+ *   2. Purge: a class that only appears in scripts/fixtures/not-scanned.tsx (outside @source) is absent.
+ *   3. Required classes: the daisyUI component classes used by the placeholder are present.
+ *   4. Shipped CSS is minified: every .css file under dist/static is one short, unindented block.
+ *
+ * This file exports nothing. It is a command-line check, run with `node scripts/check-css.mjs`.
+ */
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const generatedCssPath = path.join(rootDir, 'src', 'client', 'generated', 'tailwind.css')
+const staticDir = path.join(rootDir, 'dist', 'static')
+
+// Check 2: this value is written only in scripts/fixtures/not-scanned.tsx. If it shows up in the
+// generated CSS, Tailwind scanned a file it should not have (the @source glob is too wide).
+const PURGE_SENTINEL = '123456'
+
+// Check 3: every daisyUI component class used by the placeholder must be generated.
+const REQUIRED_CLASSES = ['.btn', '.drawer', '.navbar', '.menu']
+
+// Check 4: shipped CSS is minified, so it must be a short single block with no indented lines.
+const MAX_MINIFIED_LINES = 5
+
+const failures = []
+const fail = (message) => failures.push(message)
+
+// Recursively collect every .css file under a folder (dist/static can contain subfolders).
+function findCssFiles(dir) {
+    if (!existsSync(dir)) return []
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = path.join(dir, entry.name)
+        if (entry.isDirectory()) return findCssFiles(full)
+        return entry.name.endsWith('.css') ? [full] : []
+    })
+}
+
+// Check 1: the generated file exists. Checks 2 and 3 need its content, so they are skipped if it is missing.
+const generatedExists = existsSync(generatedCssPath)
+if (!generatedExists) {
+    fail(
+        `missing ${path.relative(rootDir, generatedCssPath)}; run \`pnpm build\` first (the Tailwind step writes this file).`
+    )
+} else {
+    const css = readFileSync(generatedCssPath, 'utf8')
+
+    // Check 2: purge.
+    if (css.includes(PURGE_SENTINEL)) {
+        fail(
+            `purge failed: "${PURGE_SENTINEL}" appears in the generated CSS, so a file outside @source was scanned.`
+        )
+    }
+
+    // Check 3: required classes. The character after the selector must not continue the class name,
+    // so `.menu` does not match `.menu-title` and `.btn` does not match `.btn-primary`.
+    for (const selector of REQUIRED_CLASSES) {
+        const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        const pattern = new RegExp(`${escaped}(?![A-Za-z0-9_-])`)
+        if (!pattern.test(css)) {
+            fail(`required class "${selector}" is missing from the generated CSS (was it purged or not used?).`)
+        }
+    }
+}
+
+// Check 4: minified output in dist/static.
+const shippedCss = findCssFiles(staticDir)
+if (shippedCss.length === 0) {
+    fail('no extracted CSS in dist/static; did the build run, and is the CSS over 14 KB?')
+}
+for (const file of shippedCss) {
+    const lines = readFileSync(file, 'utf8').split('\n')
+    const indented = lines.filter((line) => /^\s/.test(line)).length
+    const relative = path.relative(rootDir, file)
+    if (indented > 0) {
+        fail(`${relative} is not minified: ${indented} line(s) start with whitespace.`)
+    }
+    if (lines.length > MAX_MINIFIED_LINES) {
+        fail(`${relative} is not minified: ${lines.length} lines (max ${MAX_MINIFIED_LINES}).`)
+    }
+}
+
+if (failures.length > 0) {
+    console.error('check:css FAILED')
+    for (const message of failures) console.error(`  - ${message}`)
+    process.exit(1)
+}
+console.log(`check:css passed (${shippedCss.length} shipped CSS file(s) checked)`)
