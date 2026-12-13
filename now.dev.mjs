@@ -11,18 +11,22 @@ export default async ({ rootDir, config, fs, path, logger, credential }) => {
     await buildTailwindCss({ rootDir, path, logger })
     const tailwindWatcher = watchTailwindCss({ rootDir, path, logger })
     // Stop the Tailwind watcher when dev stops, so no tailwindcss process is left running.
-    // Node does not emit 'exit' when the default SIGINT handling ends the process (Ctrl+C),
-    // so SIGINT gets its own handler. Exit code 130 is the conventional code for Ctrl+C.
     const stopTailwind = () => {
         if (tailwindWatcher.exitCode === null && tailwindWatcher.signalCode === null) {
             tailwindWatcher.kill()
         }
     }
     process.on('exit', stopTailwind)
-    process.on('SIGINT', () => {
-        stopTailwind()
-        process.exit(130)
-    })
+    // Node does not emit 'exit' when a signal's default handling ends the process, so each stop
+    // signal gets its own handler. Ctrl+C (SIGINT) and an IDE or process manager (SIGTERM) are
+    // both covered. The exit codes are the conventional 128 + signal number.
+    const STOP_SIGNAL_EXIT_CODES = { SIGINT: 130, SIGTERM: 143 }
+    for (const [signal, exitCode] of Object.entries(STOP_SIGNAL_EXIT_CODES)) {
+        process.on(signal, () => {
+            stopTailwind()
+            process.exit(exitCode)
+        })
+    }
 
     const watcher = watch({
         fs,

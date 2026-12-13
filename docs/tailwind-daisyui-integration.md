@@ -41,10 +41,10 @@ instance: the UI page loads the JS, which references the CSS
 
 - **`now.tailwind.mjs`**: the reusable part. It exports three things:
   - `buildTailwindCss({ rootDir, path, logger })` deletes the old generated CSS, runs the CLI with `--minify`, rejects on a non-zero exit, and logs the output size in bytes. Deleting first means a failed run cannot leave a stale file.
-  - `watchTailwindCss({ rootDir, path })` starts the CLI with `--watch`. The caller owns the process and kills it.
+  - `watchTailwindCss({ rootDir, path, logger })` starts the CLI with `--watch`. The caller owns the process and kills it. If the watcher exits on its own (for example, the stdin case below), it logs a warning with the exit code and that CSS will no longer update until `pnpm dev` is restarted. A stop by the dev hook or by a terminal signal is not reported as a failure.
   - `minifyCssPlugin()` is the Rollup plugin described above.
 - **`now.prebuild.mjs`** exports `[buildTailwind, buildClient]`. Tailwind runs first, because the Rollup build bundles the file it writes. `buildClient` is the original Rollup build with `minifyCssPlugin()` added after the SDK plugins.
-- **`now.dev.mjs`** runs `buildTailwindCss` once, so the first page load has styles. It then starts `watchTailwindCss` next to the existing Rollup `watch(...)`. The Tailwind process is killed on process `exit` and on `SIGINT`.
+- **`now.dev.mjs`** runs `buildTailwindCss` once, so the first page load has styles. It then starts `watchTailwindCss` next to the existing Rollup `watch(...)`. The Tailwind process is killed on process `exit`, on `SIGINT` (Ctrl+C, exit code 130) and on `SIGTERM` (IDE or process manager, exit code 143).
 - **`src/client/styles/app.css`** is the only CSS source file. There is no hand-written CSS for layout or components.
 - **`src/client/css.d.ts`** declares `*.css` modules so `import './generated/tailwind.css'` typechecks.
 - **`scripts/check-css.mjs`** is the review check. See "Verify" below.

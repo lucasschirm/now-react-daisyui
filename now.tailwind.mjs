@@ -39,13 +39,23 @@ export async function buildTailwindCss({ rootDir, path, logger }) {
  * It rebuilds OUTPUT_CSS whenever a scanned file changes. The caller owns the returned
  * process and must kill it when dev stops, so no tailwindcss process is left behind.
  */
-export function watchTailwindCss({ rootDir, path }) {
+export function watchTailwindCss({ rootDir, path, logger }) {
     // stdio: stdin is a pipe that the parent keeps open, and stdout/stderr are inherited so the
     // watcher's output goes straight to the dev terminal (piping them without a reader could
     // fill the buffer and block the watcher).
     // stdin must not be a stream that ends. Observed: when stdin is at EOF (for example, dev started
     // with `< /dev/null`), the Tailwind CLI exits with code 0 after its first build and stops watching.
-    return spawnTailwind(rootDir, path, ['--watch'], ['pipe', 'inherit', 'inherit'])
+    const child = spawnTailwind(rootDir, path, ['--watch'], ['pipe', 'inherit', 'inherit'])
+    child.on('exit', (code, signal) => {
+        // Not a problem when the dev hook stopped the watcher (child.killed is true), or when a
+        // terminal signal stopped it (Ctrl+C reaches the whole process group, signal is set).
+        // Anything else means the watcher exited on its own, and CSS will stop updating.
+        if (child.killed || signal !== null) return
+        logger.warn(
+            `Tailwind watcher exited unexpectedly (exit code ${code}). CSS will no longer update until you restart pnpm dev.`
+        )
+    })
+    return child
 }
 
 /**
