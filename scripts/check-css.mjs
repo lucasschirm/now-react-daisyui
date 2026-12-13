@@ -32,7 +32,7 @@ const REQUIRED_CLASSES = [
     // Data display, part 1 (Task 6)
     ...[],
     // Data display, part 2 (Task 7)
-    ...[],
+    ...['.aura', '.hover-3d', '.hover-gallery', '.kbd', '.list', '.list-row', '.stats', '.stat', '.status', '.table', '.table-zebra', '.text-rotate', '.timeline'],
     // Navigation (Task 8)
     ...[],
     // Feedback (Task 9)

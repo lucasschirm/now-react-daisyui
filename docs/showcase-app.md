@@ -82,7 +82,28 @@ _Added by Task 6._
 
 ### Data display (part 2)
 
-_Added by Task 7._
+Ten pages: Aura, Hover 3D, Hover Gallery, Kbd, List, Stat, Status, Table, Text Rotate and Timeline. All nine are
+pure CSS: they render markup and daisyUI classes, and need no JavaScript beyond React rendering.
+
+- **Hover 3D** and **Hover Gallery** react to the mouse through daisyUI's `:hover` and `:has(:hover)` rules. The
+  markup has a required shape: Hover 3D needs one face followed by eight empty layers, and Hover Gallery takes one
+  child per item (the item count sets the columns, up to nine).
+- **Text Rotate** animates through its words with a CSS keyframe. It pauses on hover and respects reduced motion.
+- **Table** has two pinned examples. `table-pin-rows` needs a box with a fixed height and `overflow: auto`
+  (`h-64 overflow-auto`), and `table-pin-cols` needs a box with a limited width and `overflow: auto`
+  (`max-w-md overflow-auto`). Without the box, nothing scrolls and the pin has no effect.
+- **Timeline** and **List** are structure-only: a timeline uses `timeline-start`, `timeline-middle`, `timeline-end` and an
+  `hr` between events. A list row uses `list-row` with `list-col-grow` or `list-col-wrap` on its columns.
+- **Aura** wraps one element (a card, button, input, badge and so on) in an animated conic-gradient border. The border
+  uses `currentColor`, so the wrapper's text color sets it. The animation is CSS only. Under `prefers-reduced-motion`
+  daisyUI slows it to a quarter of its speed (it does not stop), so it stays visible but calmer.
+- **Kbd**, **Stat** and **Status** have no interactive behavior.
+
+Skipped in the install check: none. The installed daisyUI 5.8.3 ships all nine listed components, plus Aura (an extra effect component added by the controller). Its files are named
+`hover3d`, `hovergallery` and `textrotate` (no hyphen), but the class names are `.hover-3d`, `.hover-gallery` and
+`.text-rotate`, which is what the slugs use.
+
+The slugs match the daisyUI docs URLs (`hover-3d` maps to Hover 3D), not the "Hover 3D Card" label in the plan.
 
 ### Navigation
 
