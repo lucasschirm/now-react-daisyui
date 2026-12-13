@@ -111,7 +111,21 @@ _Added by Task 10._
 
 ### Layout
 
-_Added by Task 11._
+Eight pages: Divider, Drawer, Footer, Hero, Indicator, Join, Mask, Stack. Verified in a headless browser (`pnpm dev`).
+
+- **Pure CSS, no JavaScript:** Divider, Footer, Hero, Indicator, Join and Mask. Each is a class on a plain element. Indicator and Join use
+  `indicator-item` and `join-item` on children. Join lives in daisyUI's `utilities/join.css`, not in `components/`, so the file list in
+  `node_modules/daisyui/components` has no `join.css`.
+- **Interactive, JavaScript on the page:** Stack. Clicking the stack moves the top card to the back (React state holds the card order).
+  The stack is a `<button>` so it is keyboard-operable.
+- **Drawer uses a checkbox, so it needs no JavaScript to open:** the demo's toggle label and overlay label work on the hidden checkbox.
+  The page only mirrors the checkbox into React state to print whether it is open.
+- **Drawer demo is self-contained:** the app shell's drawer is a separate instance with the id `showcase-drawer`. The demo uses the id
+  `layout-demo-drawer`, so the two never share a checkbox. Opening one does not affect the other.
+- **Drawer demo containment:** daisyUI's `drawer-side` is `position: fixed` to the viewport, so it would escape the demo box. The demo
+  puts the drawer in a `relative h-64 overflow-hidden` box, sets the `.drawer` wrapper to `h-full`, and overrides the demo's `drawer-side`
+  with `absolute h-full`. The drawer then stays inside the box.
+
 
 ### Mockup
 

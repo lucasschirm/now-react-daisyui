@@ -40,7 +40,7 @@ const REQUIRED_CLASSES = [
     // Data input (Task 10)
     ...[],
     // Layout (Task 11)
-    ...[],
+    ...['.divider', '.footer', '.hero', '.hero-content', '.indicator', '.indicator-item', '.join-item', '.mask', '.mask-squircle', '.stack'],
     // Mockup (Task 12)
     ...[],
 ]
