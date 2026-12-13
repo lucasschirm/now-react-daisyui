@@ -1,7 +1,36 @@
-.DS_Store
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# ServiceNow SDK build output
 .now/
 dist/
-node_modules/
 target/
+
+# Build / test caches
 *.tsbuildinfo
 .jest_cache
+coverage/
+.cache/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+
+# Local planning docs (superpowers specs/plans)
+docs/superpowers/
