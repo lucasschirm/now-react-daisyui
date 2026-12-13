@@ -23,7 +23,27 @@ const staticDir = path.join(rootDir, 'dist', 'static')
 const PURGE_SENTINEL = '123456'
 
 // Check 3: every daisyUI component class used by the placeholder must be generated.
-const REQUIRED_CLASSES = ['.btn', '.drawer', '.navbar', '.menu', '.drawer-toggle', '.menu-title', '.theme-controller', '.dropdown', '.card']
+// One line per task, so the component-page tasks can each fill in their own line.
+const REQUIRED_CLASSES = [
+    // Shell (Tasks 3-4)
+    ...['.btn', '.drawer', '.navbar', '.menu', '.drawer-toggle', '.menu-title', '.theme-controller', '.dropdown', '.card'],
+    // Actions (Task 5)
+    ...[],
+    // Data display, part 1 (Task 6)
+    ...[],
+    // Data display, part 2 (Task 7)
+    ...[],
+    // Navigation (Task 8)
+    ...[],
+    // Feedback (Task 9)
+    ...[],
+    // Data input (Task 10)
+    ...[],
+    // Layout (Task 11)
+    ...[],
+    // Mockup (Task 12)
+    ...[],
+]
 
 // Check 4: shipped CSS is minified, so it must be a short single block with no indented lines.
 const MAX_MINIFIED_LINES = 5
