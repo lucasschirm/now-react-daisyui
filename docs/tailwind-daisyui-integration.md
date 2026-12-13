@@ -145,7 +145,13 @@ Without a browser login, a command-line check gives a first signal. An unauthent
 curl -s -o /dev/null -w "%{http_code}\n" https://<instance>/x_2350307_twdaisy_showcase.do
 ```
 
-Results: Verified by the controller on <date>: see PR
+Results (2026-12-13, a ServiceNow personal developer instance, scope `x_2350307_twdaisy`, headless Chromium after a normal login):
+
+- `pnpm run deploy` completed ("Installation completed").
+- `x_2350307_twdaisy_showcase.do` renders the shell with daisyUI styling, and Tailwind preflight applies (body margin 0) without breaking what `<sdk:now-ux-globals>` loads. No page errors.
+- The stylesheet is served as a theme asset: `/uxta/<id>.assetx?path=generated/tailwind.css` (HTTP 200). It is minified (one line, about 259 KB) and contains the daisyUI classes.
+- The theme choice persists across a reload. `?component=nope` shows the home page. All 68 `?component=<slug>` pages render.
+- Not covered by the headless run: Hover Gallery's hover effect (this headless Chromium never applies `:hover`). Check it by hand in a browser.
 
 ## Notes
 
