@@ -3,7 +3,8 @@ import type { JSX, ReactNode } from 'react'
 import { SlateIcon } from './icons'
 
 // The experience root. Its data-theme nests the Sand theme under this element, so the showcase's own theme on <html>
-// is not changed. Leaving the experience restores the showcase theme.
+// is not changed. Leaving the experience restores the showcase theme. The tray is a direct child of this root, after
+// the content column, so its absolute position is measured from the root.
 const FADE_MS = 150
 
 function reducedMotion(): boolean {
@@ -82,7 +83,6 @@ export default function SlateShell(props: {
             {sidebar}
             <div className="relative flex min-w-0 overflow-hidden">
                 {mobileMenu}
-                {tray}
                 <main className="flex flex-1 flex-col min-w-0 pt-2 pl-2 max-[768px]:p-0">
                     <div className="relative flex flex-1 flex-col overflow-auto px-4 rounded-t-[27.2px] bg-es-surface max-[768px]:pt-[52px]">
                         <header className="sticky top-0 z-[2] -mx-2 h-14 shrink-0 p-2 bg-es-surface">
@@ -101,6 +101,7 @@ export default function SlateShell(props: {
                     </div>
                 </main>
             </div>
+            {tray}
         </div>
     )
 }

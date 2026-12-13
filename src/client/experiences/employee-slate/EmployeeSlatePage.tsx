@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import type { JSX } from 'react'
 import { useRouteParam, setRouteParams } from '../../hooks/useRouteParam'
 import { readStored, writeStored } from './storage'
-import { SlateIcon } from './icons'
 import { parseSection, SLATE_SECTIONS, type SlateSection, type SlateTrayId } from './nav'
+import { NOTIFICATIONS, type SlateNotification } from './data'
 import SlateMobileMenu from './SlateMobileMenu'
 import SlateShell from './SlateShell'
 import SlateSidebar from './SlateSidebar'
+import SlateTray from './SlateTray'
+import SlateUserMenu from './SlateUserMenu'
 
 const SIDEBAR_KEY = 'slate-sidebar-expanded'
 const SCHEME_KEY = 'slate-color-scheme'
@@ -18,15 +20,18 @@ function initialScheme(): 'light' | 'dark' {
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-// The experience page: the state (section, rail, scheme) and the placeholder section content.
+// The experience page: the state (section, rail, trays, scheme) and the placeholder section content.
 export default function EmployeeSlatePage(): JSX.Element {
     const [sectionParam] = useRouteParam('section')
     const section = parseSection(sectionParam)
     const label = SLATE_SECTIONS.find((entry) => entry.id === section)?.label ?? 'Home'
 
     const [expanded, setExpanded] = useState(() => readStored(SIDEBAR_KEY) === '1')
-    const [scheme] = useState(initialScheme)
+    const [scheme, setScheme] = useState(initialScheme)
     const [openTray, setOpenTray] = useState<SlateTrayId | null>(null)
+    const [chatUnread, setChatUnread] = useState(true)
+    const [notifications, setNotifications] = useState<SlateNotification[]>(NOTIFICATIONS)
+    const bellUnread = notifications.some((item) => item.unread)
 
     useEffect(() => {
         writeStored(SIDEBAR_KEY, expanded ? '1' : '0')
@@ -34,12 +39,25 @@ export default function EmployeeSlatePage(): JSX.Element {
 
     function pick(id: SlateSection) {
         setRouteParams({ section: id })
+        setOpenTray(null)
         // At 1024px and below the expanded rail overlays the content, so it closes after a pick.
         if (window.matchMedia('(max-width: 1024px)').matches) setExpanded(false)
     }
 
     function toggleTray(id: SlateTrayId) {
         setOpenTray((current) => (current === id ? null : id))
+        if (id === 'chat') setChatUnread(false)
+    }
+
+    function openChat() {
+        setOpenTray('chat')
+        setChatUnread(false)
+    }
+
+    function toggleScheme() {
+        const next = scheme === 'dark' ? 'light' : 'dark'
+        setScheme(next)
+        writeStored(SCHEME_KEY, next)
     }
 
     return (
@@ -53,19 +71,29 @@ export default function EmployeeSlatePage(): JSX.Element {
                     onPick={pick}
                     openTray={openTray}
                     onToggleTray={toggleTray}
-                    chatUnread={false}
-                    bellUnread={false}
+                    chatUnread={chatUnread}
+                    bellUnread={bellUnread}
                     userSlot={
-                        <span className="flex size-10 items-center justify-center rounded-full bg-secondary">
-                            <SlateIcon name="user" />
-                        </span>
+                        <SlateUserMenu
+                            expanded={expanded}
+                            scheme={scheme}
+                            onToggleScheme={toggleScheme}
+                            onExit={() => setRouteParams({ experience: null, section: null })}
+                        />
                     }
                 />
             }
-            mobileMenu={
-                <SlateMobileMenu active={section} onPick={pick} onOpenChat={() => setOpenTray('chat')} />
+            mobileMenu={<SlateMobileMenu active={section} onPick={pick} onOpenChat={openChat} />}
+            tray={
+                <SlateTray
+                    id={openTray}
+                    railWidth={expanded ? 288 : 52}
+                    onClose={() => setOpenTray(null)}
+                    notifications={notifications}
+                    onMarkAllRead={() => setNotifications((items) => items.map((item) => ({ ...item, unread: false })))}
+                    onNewChat={() => undefined}
+                />
             }
-            tray={null}
             showBack={section !== 'home'}
             onBack={() => setRouteParams({ section: null })}
             pageKey={section}

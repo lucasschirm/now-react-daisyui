@@ -226,3 +226,212 @@ for (const width of [1440, 390]) {
         })
     }
 }
+
+// Trays and the user menu. Values come from docs/superpowers/specs/2026-12-13-employee-slate-capture.md, sections 4 and 6.
+const CHAT_TAB = '[role=tab][aria-label="Chat history"]'
+const BELL_TAB = '[role=tab][aria-label="Notifications"]'
+const USER_BUTTON = 'div[role=button][aria-label="Alex Morgan"]'
+
+// Copied from pickTheme in shell.spec.ts, which is not exported.
+async function pickTheme(page: Page, theme: string): Promise<void> {
+    await page.locator('.navbar .dropdown [role=button]').click()
+    await page.locator(`.navbar input.theme-controller[value=${theme}]`).check()
+    // Blur the picked radio so the menu closes, as a click outside would.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+}
+
+test.describe('trays', () => {
+    test.use({ viewport: { width: 1440, height: 900 } })
+
+    test('notifications tray wipes in and fades out', async ({ page }) => {
+        await page.goto(slateUrl())
+        // The wipe and the fade are sampled inside the page, so Node latency does not skew the timing.
+        const wipe = await page.evaluate(
+            () =>
+                new Promise<{ at60: string; at400: string }>((resolve) => {
+                    const toggle = document.querySelector('[role=tab][aria-label="Notifications"]') as HTMLElement
+                    toggle.click()
+                    // React commits a click's update in a microtask, so the panel is read on the next task.
+                    setTimeout(() => {
+                        const dialog = document.querySelector('[role=dialog][aria-label="Notifications"]') as HTMLElement
+                        const wrapper = dialog.firstElementChild as HTMLElement
+                        const result = { at60: '', at400: '' }
+                        setTimeout(() => {
+                            result.at60 = getComputedStyle(wrapper).clipPath
+                        }, 60)
+                        setTimeout(() => {
+                            result.at400 = getComputedStyle(wrapper).clipPath
+                            resolve(result)
+                        }, 400)
+                    }, 0)
+                })
+        )
+        expect(wipe.at60).not.toBe('inset(0px)')
+        expect(wipe.at400).toBe('inset(0px)')
+
+        const dialog = page.getByRole('dialog', { name: 'Notifications' })
+        await expect(dialog).toBeVisible()
+        const box = await dialog.boundingBox()
+        expect(box?.x).toBe(52)
+        expect(box?.width).toBe(352)
+        await expect(page.locator(BELL_TAB)).toHaveAttribute('aria-expanded', 'true')
+
+        const fade = await page.evaluate(
+            () =>
+                new Promise<{ at120: number; count400: number }>((resolve) => {
+                    const toggle = document.querySelector('[role=tab][aria-label="Notifications"]') as HTMLElement
+                    const panel = document.querySelector('[role=dialog][aria-label="Notifications"]') as HTMLElement
+                    toggle.click()
+                    const result = { at120: -1, count400: -1 }
+                    setTimeout(() => {
+                        result.at120 = Number(getComputedStyle(panel).opacity)
+                    }, 120)
+                    setTimeout(() => {
+                        result.count400 = document.querySelectorAll('[role=dialog][aria-label="Notifications"]').length
+                        resolve(result)
+                    }, 400)
+                })
+        )
+        expect(fade.at120).toBeGreaterThan(0)
+        expect(fade.at120).toBeLessThan(1)
+        expect(fade.count400).toBe(0)
+        await expect(page.locator(BELL_TAB)).toHaveAttribute('aria-expanded', 'false')
+    })
+
+    test('tray toggled twice quickly ends closed', async ({ page }) => {
+        await page.goto(slateUrl())
+        await page.locator(BELL_TAB).click()
+        await page.locator(BELL_TAB).click()
+        await page.waitForTimeout(400)
+        await expect(page.getByRole('dialog', { name: 'Notifications' })).toHaveCount(0)
+        await expect(page.locator(BELL_TAB)).toHaveAttribute('aria-expanded', 'false')
+    })
+
+    test('a tray reopened during its fade stays open', async ({ page }) => {
+        await page.goto(slateUrl())
+        await page.locator(BELL_TAB).click()
+        await page.waitForTimeout(400)
+        await page.locator(BELL_TAB).click()
+        await page.waitForTimeout(100)
+        await page.locator(BELL_TAB).click()
+        await page.waitForTimeout(400)
+        await expect(page.getByRole('dialog', { name: 'Notifications' })).toHaveCount(1)
+        await expect(page.locator(BELL_TAB)).toHaveAttribute('aria-expanded', 'true')
+    })
+
+    test('the close button and Escape close the tray', async ({ page }) => {
+        await page.goto(slateUrl())
+        const dialog = page.getByRole('dialog', { name: 'Chat history' })
+        await page.locator(CHAT_TAB).click()
+        await expect(dialog).toBeVisible()
+        await dialog.getByRole('button', { name: 'Close' }).click()
+        await expect(dialog).toHaveCount(0)
+        await page.locator(CHAT_TAB).click()
+        await expect(dialog).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(dialog).toHaveCount(0)
+        await expect(page.locator(CHAT_TAB)).toHaveAttribute('aria-expanded', 'false')
+    })
+
+    test('tray next to the expanded sidebar', async ({ page }) => {
+        await page.goto(slateUrl())
+        await expect(page.locator(`${CHAT_TAB} .bg-error`)).toHaveCount(1)
+        await page.locator(TOGGLE).click()
+        await expect.poll(() => navWidth(page)).toBe(288)
+        await page.locator(CHAT_TAB).click()
+        const box = await page.getByRole('dialog', { name: 'Chat history' }).boundingBox()
+        expect(box?.x).toBe(288)
+        await expect(page.locator(`${CHAT_TAB} .bg-error`)).toHaveCount(0)
+    })
+
+    test('mark all as read clears the bell dot', async ({ page }) => {
+        await page.goto(slateUrl())
+        await page.locator(BELL_TAB).click()
+        const dialog = page.getByRole('dialog', { name: 'Notifications' })
+        await expect(dialog.locator('.status-primary')).toHaveCount(3)
+        await page.getByRole('button', { name: 'More options' }).click()
+        await page.getByRole('button', { name: 'Mark all as read' }).click()
+        await expect(dialog.locator('.status-primary')).toHaveCount(0)
+        await expect(page.locator(`${BELL_TAB} .bg-error`)).toHaveCount(0)
+    })
+
+    test('a pick closes the open tray', async ({ page }) => {
+        await page.goto(slateUrl())
+        await page.locator(CHAT_TAB).click()
+        await expect(page.getByRole('dialog', { name: 'Chat history' })).toBeVisible()
+        await page.locator('[role=tab][aria-label="Canvas"]').click()
+        await expect(page.getByRole('dialog', { name: 'Chat history' })).toHaveCount(0)
+    })
+})
+
+test.describe('tray on resize', () => {
+    test('tray resize to phone', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 900 })
+        await page.goto(slateUrl())
+        await page.locator(BELL_TAB).click()
+        await expect(page.getByRole('dialog', { name: 'Notifications' })).toBeVisible()
+        await page.setViewportSize({ width: 375, height: 800 })
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+        const dialog = page.getByRole('dialog', { name: 'Notifications' })
+        const box = (await dialog.count()) > 0 ? await dialog.boundingBox() : null
+        expect(box === null || box.width === 375).toBe(true)
+    })
+})
+
+test.describe('phone tray', () => {
+    test.use({ viewport: { width: 390, height: 844 } })
+
+    test('phone chat history opens a full-width tray', async ({ page }) => {
+        await page.goto(slateUrl())
+        await page.getByRole('button', { name: 'Expand Menu' }).click()
+        await page.getByRole('dialog', { name: 'Navigation' }).getByRole('button', { name: 'Chat history' }).click()
+        await expect(page.getByRole('dialog', { name: 'Navigation' })).toHaveCount(0)
+        const box = await page.getByRole('dialog', { name: 'Chat history' }).boundingBox()
+        expect(box?.width).toBe(390)
+    })
+})
+
+test.describe('user menu', () => {
+    test.use({ viewport: { width: 1440, height: 900 } })
+
+    test('dark theme toggle and no leakage', async ({ page }) => {
+        await page.goto(pageUrl())
+        await pickTheme(page, 'dark')
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+        await page.goto(slateUrl())
+        await expect(page.locator('div[data-theme="sand"]')).toBeVisible()
+
+        await page.locator(USER_BUTTON).click()
+        const menu = page.getByRole('menu')
+        await expect(menu).toBeVisible()
+        await page.getByRole('menuitemcheckbox', { name: 'Dark theme' }).click()
+        await expect(menu).toBeVisible()
+        await expect(page.locator('div[data-theme="sand-dark"]')).toBeVisible()
+        expect(await page.locator('div[data-theme="sand-dark"]').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+            'rgb(13, 13, 12)'
+        )
+        expect(await page.evaluate(() => localStorage.getItem('slate-color-scheme'))).toBe('dark')
+
+        await page.getByRole('menuitem', { name: 'Back to showcase' }).click()
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+        expect(await page.evaluate(() => localStorage.getItem('showcase-theme'))).toBe('dark')
+    })
+
+    test('user menu closes on Escape and leaves the tray open', async ({ page }) => {
+        await page.goto(slateUrl())
+        await page.locator(CHAT_TAB).click()
+        await page.locator(USER_BUTTON).click()
+        await expect(page.getByRole('menu')).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('menu')).toHaveCount(0)
+        await expect(page.getByRole('dialog', { name: 'Chat history' })).toBeVisible()
+    })
+
+    test('user menu closes on an outside click', async ({ page }) => {
+        await page.goto(slateUrl())
+        await page.locator(USER_BUTTON).click()
+        await expect(page.getByRole('menu')).toBeVisible()
+        await page.mouse.click(700, 400)
+        await expect(page.getByRole('menu')).toHaveCount(0)
+    })
+})

@@ -113,7 +113,7 @@ once when `prefers-reduced-motion: reduce` matches.
 ### Scheme
 
 `scheme` starts from `localStorage['slate-color-scheme']` (`light` or `dark`). With no stored value, it follows
-`matchMedia('(prefers-color-scheme: dark)')`. Task 3 adds the switch.
+`matchMedia('(prefers-color-scheme: dark)')`. The user menu switches it (see "User menu and dark mode").
 
 ### Deviations from the brief's literal classes
 
@@ -215,3 +215,140 @@ Widths are CSS pixels. `|` marks an edge, and `[..]` marks a control.
 `e2e/employee-slate.spec.ts`: the phone menu test (390×844) checks that the nav is hidden, the dialog is open with a
 312px panel, a pick closes it and sets the section, and Escape and a click at (370, 400) close it. The shrink test
 expands at 1280 and then resizes to 375, and checks that the page has no horizontal overflow and no open dialog.
+
+## Trays
+
+Files: `SlateTray.tsx`, `data.ts`, and the tray wiring in `EmployeeSlatePage.tsx`. The tray is rendered by `SlateShell`
+as a direct child of the experience root, after the content column. Its `absolute` coordinates are therefore measured
+from the root, not from the content column (which would offset and clip it).
+
+Two trays sit beside the rail: Chat history and Notifications. `openTray` in `EmployeeSlatePage` holds the open one, or
+`null`. The rail toggles and the phone menu's "Chat history" item both set it.
+
+### Position
+
+The panel is `absolute inset-y-0 z-[1000] w-[22rem]`, 352px wide, with `border-r border-es-divider` and the capture's
+`shadow-[10px_0_15px_-3px_rgba(0,0,0,0.1)]`. Its left edge is the rail width: `left-[52px]` when the rail is collapsed,
+and `left-[18rem]` when it is expanded above 1024px. Between 769px and 1024px the panel stays at `left-[52px]` (the
+expanded rail overlays the content there, so the tray does not move). At 768px and below it is `left-0 w-full`.
+
+### Open: wipe
+
+The panel mounts at once. Its inner wrapper (`flex h-full w-full flex-col`) animates the clip path:
+
+- Mounts with `[clip-path:inset(0_100%_0_0)]`, then switches to `[clip-path:inset(0)]` on the next frame.
+- Always has `transition-[clip-path] duration-250 ease-[cubic-bezier(0.3,0,0.29,1)]`, so the wipe runs left to right.
+
+Why the inner wrapper and not the panel: the panel carries the fade-out opacity. Animating its clip path would let the
+wipe and the fade fight over the same element. The wrapper owns the wipe, and the panel owns the fade.
+
+Why a reflow read before the frame: a `requestAnimationFrame` alone can run before the browser has computed the closed
+state for a freshly mounted element. Without a computed starting value there is no transition, and the content appears
+at once. `Wipe` reads `offsetWidth` in its effect so the closed state is computed first.
+
+Switching from one tray to the other re-keys the wrapper, so the new content wipes in too.
+
+### Close: fade
+
+The panel gets `opacity-0` and keeps `transition-opacity duration-250 ease-[cubic-bezier(0.3,0,0.29,1)]`. It is removed
+250ms after the close. The content stays mounted during the fade (the `shown` state keeps the last open tray).
+
+Reopening during the fade cancels the unmount and sets the panel back to `opacity-100`. The wrapper is not re-keyed, so
+the content does not wipe again. The "reopened during its fade" e2e test covers this.
+
+### Closing triggers
+
+- The active rail toggle (clicking the same tray again).
+- The × button (`aria-label="Close"`) in either tray's header.
+- Escape. This is an accessibility addition: the instance does not close on Escape.
+- A pick of a section, which closes any open tray.
+
+Escape is a document `keydown` listener, registered only while a tray is open. The user menu registers its own Escape
+listener in the capture phase on `window`, and stops the event there. So Escape with the user menu open closes only the
+menu, and the tray stays open.
+
+### Reduced motion
+
+Under `prefers-reduced-motion: reduce` the wrapper starts revealed and the fade is skipped. Both are read with
+`matchMedia` at the moment of change, and every transition also has `motion-reduce:transition-none`.
+
+### Content
+
+- Chat history: a header with the title (`h2.text-lg.font-normal`) and the × button, then a "New Chat" ghost button with a
+  pencil icon (inert), then the centred "No chat yet". Opening it sets `chatUnread` to false, so the red dot clears.
+- Notifications: a header with the title, a kebab button (`aria-label="More options"`) that opens a daisyUI dropdown with
+  "Mark all as read", and the × button. Each notification has an unread dot (`status status-primary`) when unread. With
+  no notifications, the empty text is shown. `bellUnread` is true while any notification is unread, which shows the red
+  dot on the Notifications toggle.
+- Data (`data.ts`) is placeholder: five notifications, three unread, and the user "Alex Morgan". Nothing comes from an
+  instance.
+
+### Verify
+
+`e2e/employee-slate.spec.ts`, "trays" group (1440×900):
+
+- The Notifications panel mounts at x = 52 and width 352. Sampled inside the page, the wrapper's `clip-path` is not
+  `inset(0px)` at 60ms and is `inset(0px)` at 400ms.
+- The panel's opacity is strictly between 0 and 1 at 120ms after a close, and the panel is removed by 400ms.
+- Two quick clicks end closed. A click during the fade reopens the tray.
+- The Chat history panel sits at x = 288 next to an expanded rail, and its red dot is gone.
+- "Mark all as read" removes the three unread dots and the bell's red dot.
+
+The "phone" group (390×844) opens Chat history from the phone menu and checks the panel is 390 wide. The "tray on resize"
+test opens Notifications at 1280, resizes to 375, and checks the panel is 375 wide or closed, with no horizontal overflow.
+
+## User menu and dark mode
+
+Files: `SlateUserMenu.tsx`, and the scheme wiring in `EmployeeSlatePage.tsx`. The menu is passed to the sidebar as its
+`userSlot`, so `SlateSidebar.tsx` does not grow.
+
+### Button
+
+The user button is a `div role="button" tabIndex={0} aria-haspopup="menu" aria-expanded` with the accessible name
+"Alex Morgan". It activates on Enter and Space as well as on click.
+
+- Collapsed: `size-10 p-1`, a `tooltip tooltip-right` with `data-tip="Alex Morgan"`.
+- Expanded: full width, `pl-1 pr-3 py-1`, with the name (`text-sm font-bold truncate`) after the avatar.
+- The avatar is a daisyUI `avatar avatar-placeholder` with `bg-neutral text-neutral-content` and the initials "AM".
+- Hover is `hover:bg-secondary`.
+
+The button uses `rounded-[9999px]`, not `rounded-full`, for the same reason as the rail items (see "Deviations" in
+"Shell and sidebar").
+
+### Menu
+
+The menu is `absolute bottom-full left-0 mb-2 w-[13.5rem] rounded-2xl bg-base-100 p-2 shadow-lg z-[1001]`. It sits above the
+button and extends to the right of the rail. Its items are 40px tall buttons with a 20px icon, in this order:
+
+1. Profile (inert; it closes the menu).
+2. Dark theme: `role="menuitemcheckbox"` with `aria-checked`, and a `toggle toggle-sm ml-auto` on the right. The item
+   calls `onToggleScheme`, and the menu stays open.
+3. Preferences (inert; it closes the menu).
+4. Back to showcase: calls `onExit`, which clears `experience` and `section` from the URL.
+
+The Dark theme toggle is an `input` inside the menu button, as the capture's structure has it. It is `tabIndex={-1}` and
+`readOnly`, so the menu item alone takes focus and the input only shows the state. This nests interactive content inside
+a `button`, which is not valid HTML. It is kept because the brief specifies it, and the item's name and state are
+exposed by the `menuitemcheckbox` role.
+
+The menu closes on an outside click (a `mousedown` listener on the document), and on Escape (see "Trays" for the Escape
+ordering). Dismissing with Escape returns focus to the button.
+
+### Dark mode
+
+Dark mode is a toggle in the user menu, as in Employee Slate. It switches the experience between `sand` and `sand-dark`.
+It only changes the experience root's `data-theme`, never `<html>` or the `showcase-theme` key. So "Back to showcase"
+restores the showcase's own theme exactly as it was, and the experience's dark palette does not leak out.
+
+Data flow: `toggleScheme` in `EmployeeSlatePage` flips `scheme` and writes `slate-color-scheme` through `writeStored`.
+Storage is wrapped in try/catch, so a blocked storage still switches the theme for the page view.
+
+### Verify
+
+`e2e/employee-slate.spec.ts`, "user menu" group (1440×900):
+
+- Showcase set to dark (as `pickTheme` does in `shell.spec.ts`), then the experience: the root is `sand`. Dark theme
+  switches the root to `sand-dark` with background `rgb(13, 13, 12)`, the menu stays open, and `slate-color-scheme` is
+  `dark`. Back to showcase leaves `html[data-theme]` at `dark` and `showcase-theme` at `dark`.
+- Escape closes the menu and leaves an open Chat history tray open.
+- A click outside closes the menu.
