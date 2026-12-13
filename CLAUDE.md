@@ -41,7 +41,7 @@ Two source trees, configured by `now.config.json` together with SDK defaults:
   - `registry.ts` combines the entries of the category files in `categories/*.ts` into `components`, which drive the sidebar, the home page and the router. Add a page by adding one entry to its category file, not to `registry.ts`.
   - `pages/components/<Name>Page.tsx` holds one component page per daisyUI component. `pages/HomePage.tsx` is the home page.
   - `components/` holds shared pieces (`ThemeProvider`, `RouteLink`, `DemoSection`). `hooks/useRouteParam.ts` is the query-string router.
-  - `styles/app.css` is the only CSS source. It is the Tailwind entry, and it selects the daisyUI themes.
+  - `styles/app.css` is the only CSS source. It is the Tailwind entry, and it selects the daisyUI themes (light, dark, and the ServiceNow Sand theme in light and dark; see `docs/sand-theme.md`).
 
 ### Routing
 
