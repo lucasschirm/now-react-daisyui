@@ -12,7 +12,7 @@ This is the build integration for a now-sdk React app. It explains why the pipel
 
 **Sass rejects math inside a `var()` fallback.** The Sass plugin parses CSS in plain-CSS mode, and that mode does not allow operators outside `calc()`. daisyUI's file-input rule contains `var(--join-ss,var(--radius-field) - var(--border))`, and the build fails with "Operators aren't allowed in plain CSS". `sassSafeCssPlugin()` (in `now.tailwind.mjs`) rewrites such fallbacks to `var(--join-ss,calc(var(--radius-field) - var(--border)))` before Sass runs. The two forms are equivalent CSS: `var()` is substituted as text, so the fallback evaluates the same way inside `calc()`.
 
-**Packaging depends on size.** The Sass plugin extracts any stylesheet over **14,336 characters** (`14 * 1024`, see `fileContent.length > 14 * 1024` in `node_modules/@servicenow/isomorphic-rollup/src/servicenow/react-plugins.ts`) into a separate file. It is registered as a `sys_ux_theme_asset` and served from `/uxta/<id>.assetx`. Smaller CSS is inlined into the JavaScript bundle. Both are packaged in scope. A Tailwind + daisyUI build is expected to exceed the threshold; the placeholder page in this example (about 37 KB) does.
+**Packaging depends on size.** The Sass plugin extracts any stylesheet over **14,336 characters** (`14 * 1024`, see `fileContent.length > 14 * 1024` in `node_modules/@servicenow/isomorphic-rollup/src/servicenow/react-plugins.ts`) into a separate file. It is registered as a `sys_ux_theme_asset` and served from `/uxta/<id>.assetx`. Smaller CSS is inlined into the JavaScript bundle. Both are packaged in scope. A Tailwind + daisyUI build is expected to exceed the threshold. The full showcase in this example is about 259 KB minified, so it is extracted.
 
 **Rejected alternatives.**
 
@@ -84,7 +84,7 @@ pnpm test
 
 Expected: `test-sass-safe passed (9 cases)`. A failing case prints the input and the assertion diff.
 
-Expected build output: the build log has a line like `Generated Tailwind CSS: src/client/generated/tailwind.css (37146 bytes)`, followed by `Build completed successfully`. `check:css` prints `check:css passed (1 shipped CSS file(s) checked)` and exits 0.
+Expected build output: the build log has a line like `Generated Tailwind CSS: src/client/generated/tailwind.css (259183 bytes)`, followed by `Build completed successfully`. The size grows as component pages are added. `check:css` prints `check:css passed (1 shipped CSS file(s) checked)` and exits 0.
 
 `check:css` enforces four rules and reports every failure:
 
@@ -97,15 +97,53 @@ Also check that a failed Tailwind run fails the build: break the first line of `
 
 For the dev watch, run `pnpm dev`, add a class to a component, and within a few seconds `src/client/generated/tailwind.css` contains it, with no restart. Stopping dev with Ctrl+C leaves no `tailwindcss` process behind.
 
-### Copy into your own now-sdk app
+## Copy this into your own now-sdk app
 
-1. Install the pinned packages: `pnpm add -D -E tailwindcss@4 @tailwindcss/cli@4 daisyui@5 lightningcss` (in this repo: 4.3.5, 4.3.5, 5.8.3, 1.33.0). Check the `package.json` pins afterwards.
-2. Copy `now.tailwind.mjs` to the project root, and `scripts/check-css.mjs` and `scripts/fixtures/not-scanned.tsx` to `scripts/`.
-3. Add the entry CSS at `src/client/styles/app.css` (see the file in this repo).
-4. Wire `now.prebuild.mjs` (export the array of steps) and `now.dev.mjs` as in this repo. In both hooks, `sassSafeCssPlugin()` must be the first plugin, before `servicenowFrontEndPlugins(...)`. Copy `scripts/test-sass-safe.mjs` too, and add its `test` script.
-5. Add `src/client/generated/` to `.gitignore`.
-6. Import `./generated/tailwind.css` from your entry point, and add `src/client/css.d.ts` if you typecheck.
-7. Run `pnpm build && pnpm check:css`.
+Work through the list in order. Each item names the file in this repo to copy from.
+
+- [ ] **Dependencies.** Install the four packages pinned exactly: `pnpm add -D -E tailwindcss@4.3.5 @tailwindcss/cli@4.3.5 daisyui@5.8.3 lightningcss@1.33.0`. Check that `package.json` has no `^` or `~` on them. Also add `"typecheck": "tsc --noEmit"` if you use it.
+- [ ] **`allowBuilds`.** Copy the `allowBuilds` block from `pnpm-workspace.yaml`. Only packages with install scripts need an entry. This example lists `@parcel/watcher` and `@swc/core`. Tailwind and lightningcss have no install script (they ship platform binaries as optional packages), so they need no entry.
+- [ ] **`now.tailwind.mjs`.** Copy it to the project root unchanged. It holds `buildTailwindCss`, `watchTailwindCss`, `wrapOperatorFallbacks`, `sassSafeCssPlugin` and `minifyCssPlugin`.
+- [ ] **`src/client/styles/app.css`.** Copy the entry CSS. Change the `@source` glob and the `@plugin "daisyui"` theme list to match your own source tree and themes.
+- [ ] **`src/client/css.d.ts`.** Copy it so `import './generated/tailwind.css'` typechecks.
+- [ ] **Client entry.** Add `import './generated/tailwind.css'` to your React entry (`src/client/main.tsx` here). Import it from JavaScript, because the SDK does not bundle `<link>` tags.
+- [ ] **`now.prebuild.mjs`.** Export the array `[buildTailwind, buildClient]`. Tailwind runs first, because the Rollup build bundles the file it writes. In `buildClient`, the plugin list is `sassSafeCssPlugin()` first, then `servicenowFrontEndPlugins(...)`, then `minifyCssPlugin()` last.
+- [ ] **`now.dev.mjs`.** Call `buildTailwindCss` once, start `watchTailwindCss`, and kill it when dev stops (the `exit`, `SIGINT` and `SIGTERM` handlers). The Rollup `watch(...)` plugin list starts with `sassSafeCssPlugin()`, then `servicenowFrontEndPlugins({ dev: true, ... })`. Do not add `minifyCssPlugin()` here, because dev output is not minified.
+- [ ] **`.gitignore`.** Add `src/client/generated/`. The generated CSS is rewritten on every build and must not be committed.
+- [ ] **`now.config.json`.** Set `"packageSourceCodeOnInstance": false`. The SDK then does not package the client source for editing on the instance. The trade-off: Tailwind cannot run on the instance, so an edit made there would get no new CSS. Edit the source locally and redeploy instead.
+- [ ] **Checks.** Copy `scripts/check-css.mjs`, `scripts/fixtures/not-scanned.tsx` and `scripts/test-sass-safe.mjs` into `scripts/`. Add `"check:css": "node scripts/check-css.mjs"` and `"test": "node scripts/test-sass-safe.mjs"` to `package.json`. `check-css` also checks the classes listed in `REQUIRED_CLASSES`, which are this example's own. Replace that list with the classes your app uses, or the check fails.
+- [ ] **Generated IDs.** The SDK build writes `src/fluent/generated/keys.ts`. This repo commits it, because it is not in `.gitignore`, so IDs stay the same on a clean clone. Commit it too, and commit any change that `pnpm build` makes to it.
+- [ ] **Credentials in containers.** On a machine with an OS keyring, `npx now-sdk auth --add` stores the credential. In a container without a keyring, set `SN_SDK_KEY_SOURCE=env` and give the encryption key through `SN_SDK_ENCRYPTION_KEY`, read from a file that is not in the repo (for example `export SN_SDK_ENCRYPTION_KEY="$(cat <path-to-key-file>)"`). Never write the key or any credential into the repo, a doc or a commit.
+- [ ] **Run the checks.** `pnpm build && pnpm check:css`, then `pnpm test`, then `pnpm typecheck` if you added it. All must exit 0.
+- [ ] **Deploy.** `pnpm run deploy`. Not `pnpm deploy`, which is a pnpm built-in.
+
+## Troubleshooting
+
+- **A class is missing from the page.** Tailwind only generates classes it finds as text in a scanned file. A class built at runtime (`` `btn-${variant}` ``) is never found, and a file outside the `@source` glob is never scanned. Write full class names in a lookup table. If a class can only be built at runtime, list it with `@source inline("<class>");` in `app.css`. Check the result with `grep "<class>" src/client/generated/tailwind.css`.
+- **The shipped CSS is not minified.** `minifyCssPlugin()` must come after `servicenowFrontEndPlugins(...)` in the Rollup plugin list of `now.prebuild.mjs`. The SDK's Sass step re-expands CSS, so a minifier placed before it has no effect. `pnpm check:css` fails when this happens.
+- **The CSS is inlined into the JS and not served from `/uxta/`.** The SDK extracts a stylesheet only when it is over 14,336 characters (`14 * 1024`). Smaller CSS is inlined into the bundle, which is correct but not what this example expects. Check the size with `wc -c src/client/generated/tailwind.css`, and compare it with 14,336.
+- **Sass error "Operators aren't allowed in plain CSS".** A `var()` fallback contains math, which the Sass plain-CSS parser rejects (see "Why"). `sassSafeCssPlugin()` is missing from one of the two hooks, or it is not the first plugin. Put it first in both.
+- **Dev leaves a Tailwind watcher running.** Stop dev by sending SIGINT or SIGTERM to the node process that runs `.../@servicenow/sdk/bin/index.js run dev` (find it with `ps`). Do not signal the `sh` wrapper above it, because the hook's exit handlers run only in the node process. If a `tailwindcss` process is still running afterwards, stop it by its PID from `ps`.
+- **`pnpm deploy` does something else.** `pnpm deploy` is a pnpm built-in. Use `pnpm run deploy`.
+- **The dev page goes blank after `pnpm build`.** The build deletes and rewrites `src/client/generated/tailwind.css` and `dist/static`, which the running dev server serves. Stop dev and start it again with `pnpm dev`.
+
+## Verification on an instance
+
+Run these on a dev instance that the repo owner has approved. Do not use a production instance. Use the instance only after `pnpm build && pnpm check:css` has passed.
+
+1. Add the instance credential: `npx now-sdk auth --add` (interactive). In a container, use the environment-variable setup from the checklist above.
+2. Deploy: `pnpm run deploy`. Expected: exit 0, and the install summary reports success.
+3. Open `https://<instance>/x_tailwind_daisyui_showcase.do` in a browser. In devtools, confirm the CSS is requested from `/uxta/…assetx` and not inlined in the JS. Confirm the CSS response is minified (no indented lines).
+4. Confirm the theme switcher changes the theme and the choice survives a reload. Confirm every `?component=<slug>` page for every slug in the registry renders. Confirm `?component=nope` shows the home page.
+5. Confirm that Tailwind preflight does not visibly clash with what `<sdk:now-ux-globals>` loads. Compare the ServiceNow chrome on the page with and without the showcase CSS, or state what you observed.
+
+Without a browser login, a command-line check gives a first signal. An unauthenticated request to the page should redirect to the login or session page, not return the page.
+
+```sh
+curl -s -o /dev/null -w "%{http_code}\n" https://<instance>/x_tailwind_daisyui_showcase.do
+```
+
+Results: Verified by the controller on <date>: see PR
 
 ## Notes
 

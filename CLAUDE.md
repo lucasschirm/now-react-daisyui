@@ -4,52 +4,70 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project goal
 
-This is a ServiceNow scoped app (`x_tailwind_daisyui`) built with the ServiceNow SDK (`now-sdk`). Its UI is a React 19 UI Page. The goal is to get **Tailwind CSS + daisyUI** working inside the `now-sdk` build/deploy flow:
+This is a ServiceNow scoped app (`x_tailwind_daisyui`) built with the ServiceNow SDK (`now-sdk`). It is a reference example of **Tailwind CSS + daisyUI** running inside the `now-sdk` build and deploy flow. Its UI is a React 19 + TypeScript UI Page, a showcase of daisyUI components.
 
-- `pnpm build` must run Tailwind (with daisyUI), optimize/minify the output, and produce only the CSS the app uses.
-- That generated CSS must be bundled and packaged into the ServiceNow scope by the normal SDK build, so `pnpm run deploy` ships it to the instance. There should be no CDN links and no manual uploads.
-- `pnpm dev` should keep working with the same styling.
+- `pnpm build` runs Tailwind (with daisyUI), minifies the output, and produces only the CSS the app uses.
+- That CSS is bundled and packaged into the scope by the normal SDK build, so `pnpm run deploy` ships it. There are no CDN links and no manual uploads.
+- `pnpm dev` keeps the same styling, and regenerates the CSS when a class changes.
 
-The starting point is the stock SDK React template (an "Incident Response Manager" page that uses plain per-component `.css` files).
+`docs/tailwind-daisyui-integration.md` explains why the pipeline is shaped this way, and has the checklist for copying it into another app.
 
 ## Commands
 
-The package manager is pnpm (v12). There are no test or lint scripts yet.
+The package manager is pnpm (v12).
 
 | Task | Command |
 |---|---|
 | Install deps | `pnpm install` |
-| Build app + package | `pnpm build` (`now-sdk build`) |
+| Type check (`tsc --noEmit`) | `pnpm typecheck` |
+| Build app + package (runs Tailwind first) | `pnpm build` (`now-sdk build`) |
+| Check the built CSS | `pnpm check:css` (run after `pnpm build`) |
+| Unit test for the Sass-safe rewrite | `pnpm test` |
 | Deploy to instance | `pnpm run deploy` (`now-sdk install`). **Not** `pnpm deploy`: that is a built-in pnpm command and does something else. |
 | Local dev server (proxies to instance) | `pnpm dev` (`now-sdk run dev`) |
-| Instance auth | `npx now-sdk auth` (needed before deploy/dev) |
+| Instance auth | `npx now-sdk auth --add` (needed before deploy/dev) |
 | Fetch instance type defs | `pnpm types` (`now-sdk dependencies`) |
 
-Packages that need install scripts (native builds) must be listed under `allowBuilds` in `pnpm-workspace.yaml`. Otherwise pnpm skips their builds. Any new native dependency (for example `@tailwindcss/oxide` or `lightningcss`) must be added there.
+Packages that run install scripts must be listed under `allowBuilds` in `pnpm-workspace.yaml`. Otherwise pnpm skips their builds. Tailwind and lightningcss have no install script, so they need no entry.
 
 ## Architecture
 
 Two source trees, configured by `now.config.json` together with SDK defaults:
 
-- `src/fluent/**/*.now.ts`: **Fluent** metadata (ServiceNow records written in TypeScript). `src/fluent/ui-pages/incident-manager.now.ts` defines the `UiPage` record. It imports `src/client/index.html` and serves it at `x_tailwind_daisyui_incident_manager.do`.
-- `src/client/`: the React front end. Entry points are the `**/*.html` files. Each one includes `<sdk:now-ux-globals>` and loads `main.jsx` as a module. Data goes through the instance Table API (`/api/now/table/...`) using `window.g_ck` as the `X-UserToken` (see `services/IncidentService.js`).
+- `src/fluent/**/*.now.ts`: **Fluent** metadata (ServiceNow records written in TypeScript). `src/fluent/ui-pages/showcase.now.ts` defines the `UiPage` record. It imports `src/client/index.html` and serves it at `x_tailwind_daisyui_showcase.do`.
+- `src/client/`: the React + TypeScript front end. `index.html` includes `<sdk:now-ux-globals>` and loads `main.tsx` as a module.
+  - `main.tsx` imports the generated CSS and renders `<ThemeProvider><App /></ThemeProvider>`.
+  - `App.tsx` is the shell: a daisyUI drawer, a navbar with the theme switcher, the sidebar, and the page for the current route.
+  - `registry.ts` combines the entries of the category files in `categories/*.ts` into `components`, which drive the sidebar, the home page and the router. Add a page by adding one entry to its category file, not to `registry.ts`.
+  - `pages/components/<Name>Page.tsx` holds one component page per daisyUI component. `pages/HomePage.tsx` is the home page.
+  - `components/` holds shared pieces (`ThemeProvider`, `RouteLink`, `DemoSection`). `hooks/useRouteParam.ts` is the query-string router.
+  - `styles/app.css` is the only CSS source. It is the Tailwind entry, and it selects the daisyUI themes.
+
+### Routing
+
+The UI page is one URL, `x_tailwind_daisyui_showcase.do`. Each component page is `x_tailwind_daisyui_showcase.do?component=<slug>`, and no slug or an unknown slug shows the home page. Use query strings only, never hash routes (`#...`), because hash routes break inside the Polaris iframe. `useRouteParam` reads `location.search`. Links inside the app use `RouteLink`.
 
 ### How the front end is built
 
 The SDK does not bundle the client on its own. The hook scripts in the repo root do it:
 
-- `now.prebuild.mjs` runs before `now-sdk build`. It calls Rollup (`@servicenow/isomorphic-rollup`) with `servicenowFrontEndPlugins(...)`. Every `src/client/**/*.html` file is an input, and the output goes to `config.staticContent.buildDir` (default `dist/static`). The SDK then packages that output into the scope. It may export **an array of async functions** to run several prebuild steps in order. This is the natural place to put a Tailwind step that runs before the Rollup step.
-- `now.dev.mjs` is the dev-mode equivalent. It uses `watch(...)` with `dev: true` and serves through the SDK dev server, which proxies `/api`, `/uxta`, and similar paths to the instance using the stored credential.
+- `now.prebuild.mjs` runs before `now-sdk build`. It exports `[buildTailwind, buildClient]`. The first step runs Tailwind (`now.tailwind.mjs`) and writes `src/client/generated/tailwind.css`. The second step runs Rollup with `servicenowFrontEndPlugins(...)`. Its plugin list is `sassSafeCssPlugin()` first and `minifyCssPlugin()` last.
+- `now.dev.mjs` is the dev-mode equivalent. It builds the CSS once, runs the Tailwind watcher, and runs Rollup in watch mode with `sassSafeCssPlugin()` first. It serves through the SDK dev server, which proxies `/api`, `/uxta` and similar paths to the instance.
+- `now.tailwind.mjs` holds the helpers both hooks use. Read it before changing either hook.
 
 Both hooks receive `{ rootDir, config, fs, path, logger, ... }` from the SDK. Use the provided `fs`/`path` rather than importing Node's.
 
-### How CSS ends up on the instance (important for Tailwind)
+### CSS rules (Tailwind)
 
-In the `servicenowFrontEndPlugins` React preset, `.css`/`.scss`/`.sass` files **imported from JS** are compiled by the bundled `sass` plugin. There is **no PostCSS step**, so Tailwind directives (`@tailwind`, `@import "tailwindcss"`, `@plugin "daisyui"`) are not processed by the default pipeline. Tailwind has to run first and produce plain CSS that the bundle then imports. The other option is a custom Rollup plugin.
+- The SDK's Sass step has no PostCSS, so Tailwind directives are never processed by it. Tailwind runs as a separate CLI step before Rollup. Its output is imported from `main.tsx`, because `<link>` tags are not bundled.
+- `sassSafeCssPlugin()` rewrites `var()` fallbacks that contain math into `calc()`, because Sass rejects operators outside `calc()`. It must stay first in both plugin lists.
+- `minifyCssPlugin()` must come after `servicenowFrontEndPlugins(...)`, because the Sass step re-expands CSS.
+- Purge: only `src/client/**/*.{ts,tsx,html}` is scanned (`@source` in `app.css`, with `source(none)`). Write full class names. A class built from a template string is purged. Use `@source inline(...)` only when a class can be built at runtime only.
+- Stylesheets over 14,336 characters are extracted to `/uxta/`. Smaller ones are inlined into the JS.
+- `pnpm check:css` checks the output (generated file exists, purge sentinel absent, required classes present, shipped CSS minified). Its `REQUIRED_CLASSES` list must be updated when a page needs a daisyUI class that no other check covers.
+- Generated CSS (`src/client/generated/`, `.now/`, `dist/`, `target/`) is gitignored.
 
-Stylesheets up to 14 KB are inlined into the JS bundle. Anything larger, which a Tailwind/daisyUI build will usually be, is extracted and registered as a `sys_ux_theme_asset` record. That record is served from `/uxta/<id>.assetx`. Fonts are handled the same way, and images over 14 KB are emitted under the scope path. All of these become scope records automatically through `registerExplicitId`. Preset source: `node_modules/@servicenow/isomorphic-rollup/src/servicenow/react-plugins.ts`.
-
-Generated or intermediate CSS should be gitignored (`.now/`, `dist/`, and `target/` already are).
+Full details, the troubleshooting list and the copy checklist are in `docs/tailwind-daisyui-integration.md`. The showcase shell and the component pages are in `docs/showcase-app.md`.
 
 ### SDK reference docs
 
