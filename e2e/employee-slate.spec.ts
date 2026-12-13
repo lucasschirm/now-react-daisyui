@@ -74,6 +74,11 @@ test.describe('desktop rail', () => {
         const root = page.locator('[data-theme="sand"]')
         expect(await root.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(237, 236, 233)')
         expect(await home.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('9999px')
+        // The divider is w-11/12 with mx-2 (capture spec section 3): x = 20, width about 25.7px collapsed.
+        const divider = await page.locator(`${NAV} .h-px`).first().boundingBox()
+        expect(divider?.x).toBe(20)
+        expect(divider?.width).toBeGreaterThanOrEqual(25)
+        expect(divider?.width).toBeLessThanOrEqual(26.5)
     })
 
     test('expand animates to 288px and pushes content', async ({ page }) => {

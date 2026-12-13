@@ -97,7 +97,7 @@ Values used (from the capture, spec sections 2, 3 and 5):
 - Section item: 40×40 (`h-10 w-10`), `rounded-[9999px]`, icon 24×24 with a 20×20 SVG, label `text-sm leading-5`.
 - Rail padding `py-4 px-3`, so the first item sits at x = 12.
 - Active and hover background `bg-secondary` (`#e3e2df` in Sand light). Focus outline 2px `primary` with offset 2px.
-- Divider `h-px self-stretch mx-2 bg-es-divider`.
+- Divider `h-px w-11/12 mx-2 bg-es-divider`: 11/12 of the items column, so it is 25.7px wide collapsed (x = 20) and about 242px expanded.
 - Expanded `nav` border `border-r border-es-divider`.
 - Surface `bg-es-surface` (`#edece9` light, `#0d0d0c` dark), from Task 1.
 - Tooltips on the collapsed rail only: `tooltip tooltip-right` with `data-tip`. While a tray is open they are hidden
@@ -127,7 +127,7 @@ once when `prefers-reduced-motion: reduce` matches.
 
 ### Verify
 
-`e2e/employee-slate.spec.ts`, desktop rail group. At 1440×900: the rail is 52px. The first item is 40×40 at x = 12,
+`e2e/employee-slate.spec.ts`, desktop rail group. At 1440×900: the rail is 52px. The first item is 40×40 at x = 12, the divider is at x = 20 and 25–26.5px wide,
 the root background is `rgb(237, 236, 233)`, and the item's `border-radius` is `9999px`. The expand test samples the nav
 width inside the page at 100ms (between 52 and 288) and at 400ms (exactly 288). The `main` element then sits at x = 288.
 

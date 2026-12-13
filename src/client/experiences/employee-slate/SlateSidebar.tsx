@@ -135,7 +135,7 @@ export default function SlateSidebar(props: {
                                 </a>
                             )
                         })}
-                        <div className="h-px self-stretch mx-2 bg-es-divider" />
+                        <div className="h-px w-11/12 mx-2 bg-es-divider" />
                         <TrayToggle
                             id="chat"
                             label="Chat history"
