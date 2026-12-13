@@ -13,6 +13,7 @@ It is for developers who want Tailwind and daisyUI in their own `now-sdk` app. C
 - `pnpm dev` runs Tailwind in watch mode, so a class change shows up without a restart.
 - 68 component pages, one for each daisyUI component, and a home page. Each page is a `?component=<slug>` URL inside one UI page.
 - Four themes: `light`, `dark`, `sand` and `sand-dark`. The Sand themes map ServiceNow's Sand palette to daisyUI. See [docs/sand-theme.md](docs/sand-theme.md).
+- An Employee Slate experience (`?experience=employee-slate`): a ServiceNow-style home, canvas, tasks and org chart with mock data, built on the same Tailwind and daisyUI pipeline. See [docs/employee-slate-experience.md](docs/employee-slate-experience.md).
 - A CI workflow that needs no instance (`.github/workflows/ci.yml`), and a browser suite (`pnpm e2e`) that checks the themes, routing, hover effects and layout.
 
 ## Quick start
@@ -85,6 +86,7 @@ docs/                  Design notes, how-to and troubleshooting
 - [docs/tailwind-daisyui-integration.md](docs/tailwind-daisyui-integration.md): why the build is shaped this way, the ServiceNow page quirks, the copy checklist and troubleshooting.
 - [docs/showcase-app.md](docs/showcase-app.md): the shell, routing with query strings, the theme switcher and the component registry.
 - [docs/sand-theme.md](docs/sand-theme.md): the Sand light and dark themes, their source tokens and the mapping to daisyUI.
+- [docs/employee-slate-experience.md](docs/employee-slate-experience.md): the Employee Slate experience. Its shell, sidebar, trays, user menu, the section pages, and the values taken from the runtime capture.
 - [docs/e2e.md](docs/e2e.md): the Playwright suite, what each spec covers, and how to run it on an instance.
 - [docs/typescript-conversion.md](docs/typescript-conversion.md): how the SDK JavaScript template was converted to TypeScript.
 

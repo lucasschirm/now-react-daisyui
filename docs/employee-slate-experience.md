@@ -352,3 +352,91 @@ Storage is wrapped in try/catch, so a blocked storage still switches the theme f
   `dark`. Back to showcase leaves `html[data-theme]` at `dark` and `showcase-theme` at `dark`.
 - Escape closes the menu and leaves an open Chat history tray open.
 - A click outside closes the menu.
+
+## Pages
+
+Files: `sections/HomeSection.tsx`, `sections/CanvasSection.tsx` (also exports `RequestRow`), `sections/InboxSection.tsx`,
+`sections/OrgChartSection.tsx`, `sections/FloatingAskBar.tsx`, the data in `data.ts`, and the wiring in
+`EmployeeSlatePage.tsx`. `renderSection()` picks the page for `section`. `PageFade` keys on the section, so each page
+fades in and out the same way.
+
+Everything on these pages is mock data in `data.ts`. No page calls an instance, and no record is created or changed.
+
+### Home
+
+Mimics spec section 7. A centred column with the greeting "Hi <first name>, Let's get it done!", where the first name is
+`USER.first`. Below it is the ask bar: a rounded form with a textarea, a ghost "+" and a green mic. Three chips sit under
+it.
+
+- Enter submits, Shift+Enter adds a newline, and blank text does nothing.
+- Submitting, or clicking a chip, shows "You asked: <text>" in a `role="status"` line and clears the textarea.
+- The answer is not generated. The line only echoes the question.
+
+### Canvas
+
+Mimics spec section 8. The header is "Canvas", with its subtitle and a pencil button that does nothing. The Requests
+widget shows the first two of `REQUESTS`, and "View more" shows all five and hides itself.
+
+### Tasks and requests
+
+Mimics spec section 8. There are two tabs, Tasks and Requests. The Requests tab lists `REQUESTS` with the same rows as
+Canvas. The Tasks tab lists `APPROVALS`.
+
+- Approve or Reject fades the card out over 150ms, then removes it. With reduced motion the card leaves at once.
+- When none are left, the empty state appears: "You're all caught up", then "View completed items". That button lists
+  the decided approvals with an "Approved" or "Rejected" badge.
+- Filters (New, In Progress, Complete) and Priorities are display only. They change nothing.
+
+### Org chart
+
+Mimics spec section 8. The tree is built from `PEOPLE` by `levelsOf`, one row per level: the top manager, then Alex
+Morgan (highlighted with `ring-2 ring-primary`), then Alex's reports.
+
+- The search keeps the people whose name contains the query, ignoring case. A match is shown on its own row.
+- No match shows "No contents to show".
+
+### Floating ask bar
+
+On every page except Home. It is rendered by `SlateShell` through its `overlay` slot, not inside the page content. The
+page content fades on navigation, so a bar inside it would fade too. Submitting sends the text to Home through
+`ask()` in `EmployeeSlatePage`, which sets `question` and the section.
+
+Pages other than Home get `pb-28`, so the bar never covers the last content.
+
+### Back
+
+Back calls `history.back()`, as the brief specifies. It goes to the previous history entry, not to Home. On a page
+opened directly from a link, that entry can be outside the experience.
+
+### What is not mimicked
+
+- The real chat and its answers. Now Assist and generated replies are not reproduced, and the ask bar only echoes.
+- Voice input. The mic button is inert.
+- Live records. The requests, approvals and people are fixed strings in `data.ts`. Approvals and filters do not change
+  any data outside the page.
+- The Canvas pencil and the Priorities sort. Both are inert.
+- The illustrations in the empty states. The capture uses an artwork image, which is not copied. The empty states use
+  text only.
+- The mic is `btn btn-circle` (48px), the brief's class. The capture's button is about 40px.
+
+### Verify
+
+`e2e/employee-slate.spec.ts`, the "pages" group (1440×900):
+
+```
+E2E_CHROMIUM_PATH=... SN_SDK_KEY_SOURCE=env SN_SDK_ENCRYPTION_KEY="$(cat ~/.config/now-sdk/encryption.key)" \
+  pnpm e2e e2e/employee-slate.spec.ts --grep "pages|routing|no errors"
+```
+
+- "home ask bar echoes": Enter shows "You asked: vpn", a blank Enter shows no status, and a chip echoes its text.
+- "home ask bar matches the capture": the form has `border-radius: 32px` and background `rgb(244, 243, 240)`, the mic is
+  `rgb(104, 227, 83)`, and the greeting is 36px.
+- "canvas view more lists five" and "approvals empty state" check the counts and the completed list.
+- "org chart search": "zzz" shows "No contents to show", and "alex" shows one card.
+- "floating ask bar sends to home": the bar on Canvas sends `printer` to Home.
+- "page fade on navigation": the old content's opacity drops below 1 during the fade, then the new page is at opacity 1.
+  The test samples every 5ms over the fade. A single sample at 40ms failed under four workers, because the fade starts
+  on the next animation frame.
+
+The "no errors and no overflow" group now checks the greeting for Home (`toContainText`), since Home's `h1` is the
+greeting, not "Home".

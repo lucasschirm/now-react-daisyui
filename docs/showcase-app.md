@@ -55,6 +55,7 @@ The showcase has one experience so far, selected by `?experience=employee-slate`
 an unknown one, shows the showcase as before. The experience has its own `section` parameter (`home`, `canvas`, `inbox`,
 `orgchart`; missing or unknown means `home`). The full routing rules are in
 [employee-slate-experience.md](employee-slate-experience.md), "Routing".
+The experience's section pages (Home, Canvas, Tasks and requests, Org chart) and the floating ask bar are described in [employee-slate-experience.md](employee-slate-experience.md), "Pages".
 
 All hooks in `App` run before the early return for the experience, so switching between the two views does not change
 the hook order.

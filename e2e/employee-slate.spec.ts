@@ -10,11 +10,13 @@ const COLLAPSE = 'button[aria-label="Collapse sidebar navigation"]'
 const HOME_TEXT = 'Each page shows one daisyUI component'
 const SITE_TITLE = 'Tailwind CSS + daisyUI showcase'
 
-const SECTIONS: Array<{ id: string; label: string }> = [
-    { id: 'home', label: 'Home' },
-    { id: 'canvas', label: 'Canvas' },
-    { id: 'inbox', label: 'Tasks and requests' },
-    { id: 'orgchart', label: 'Org chart' },
+const GREETING_TEXT = "Let's get it done!"
+
+const SECTIONS: Array<{ id: string; label: string; h1: string }> = [
+    { id: 'home', label: 'Home', h1: GREETING_TEXT },
+    { id: 'canvas', label: 'Canvas', h1: 'Canvas' },
+    { id: 'inbox', label: 'Tasks and requests', h1: 'Tasks and requests' },
+    { id: 'orgchart', label: 'Org chart', h1: 'Org chart' },
 ]
 
 function slateUrl(section?: string): string {
@@ -50,14 +52,15 @@ test.describe('routing', () => {
         await expect(canvas).toHaveAttribute('aria-selected', 'true')
         await expect(page.locator('main h1')).toHaveText('Canvas')
         await page.goBack()
-        await expect(page.locator('main h1')).toHaveText('Home')
+        await expect(page.locator('[role=tab][aria-label="Home"]')).toHaveAttribute('aria-selected', 'true')
+        await expect(page.locator('main h1')).toContainText(GREETING_TEXT)
     })
 
     test('unknown params fall back', async ({ page }) => {
         await page.goto(`${baseUrl()}?experience=nope`)
         await expect(page.locator('main')).toContainText(HOME_TEXT)
         await page.goto(slateUrl('nope'))
-        await expect(page.locator('main h1')).toHaveText('Home')
+        await expect(page.locator('main h1')).toContainText(GREETING_TEXT)
     })
 })
 
@@ -220,7 +223,7 @@ for (const width of [1440, 390]) {
             await page.setViewportSize({ width, height: 900 })
             const errors = collectErrors(page)
             await page.goto(slateUrl(section.id))
-            await expect(page.locator('main h1')).toHaveText(section.label)
+            await expect(page.locator('main h1')).toContainText(section.h1)
             expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
             expect(errors).toEqual([])
         })
@@ -433,5 +436,119 @@ test.describe('user menu', () => {
         await expect(page.getByRole('menu')).toBeVisible()
         await page.mouse.click(700, 400)
         await expect(page.getByRole('menu')).toHaveCount(0)
+    })
+})
+
+// Section pages. Values come from docs/superpowers/specs/2026-12-13-employee-slate-capture.md, sections 7 and 8.
+const ASK_LABEL = 'Ask or search for anything'
+const STATUS = '[role=status]'
+
+test.describe('pages', () => {
+    test.use({ viewport: { width: 1440, height: 900 } })
+
+    test('home ask bar echoes', async ({ page }) => {
+        await page.goto(slateUrl('home'))
+        const ask = page.getByRole('textbox', { name: ASK_LABEL })
+        await ask.fill('vpn')
+        await ask.press('Enter')
+        await expect(page.locator(STATUS)).toHaveText('You asked: vpn')
+
+        await page.goto(slateUrl('home'))
+        await page.getByRole('textbox', { name: ASK_LABEL }).press('Enter')
+        await expect(page.locator(STATUS)).toHaveCount(0)
+
+        await page.getByRole('button', { name: 'Generate KB Article' }).click()
+        await expect(page.locator(STATUS)).toHaveText('You asked: Generate KB Article')
+    })
+
+    test('home ask bar matches the capture', async ({ page }) => {
+        await page.goto(slateUrl('home'))
+        const form = page.locator('form').first()
+        const box = await form.evaluate((el) => {
+            const style = getComputedStyle(el)
+            return { radius: style.borderRadius, background: style.backgroundColor }
+        })
+        expect(box.radius).toBe('32px')
+        expect(box.background).toBe('rgb(244, 243, 240)')
+        const mic = page.getByRole('button', { name: 'Voice input' })
+        await expect(mic).toHaveCSS('background-color', 'rgb(104, 227, 83)')
+        await expect(page.locator('main h1')).toHaveCSS('font-size', '36px')
+    })
+
+    test('canvas view more lists five', async ({ page }) => {
+        await page.goto(slateUrl('canvas'))
+        const titles = page.locator('main p.truncate')
+        await expect(titles).toHaveCount(2)
+        await page.getByRole('button', { name: 'View more' }).click()
+        await expect(titles).toHaveCount(5)
+        await expect(page.getByRole('button', { name: 'View more' })).toHaveCount(0)
+    })
+
+    test('approvals empty state', async ({ page }) => {
+        await page.goto(slateUrl('inbox'))
+        const approve = page.getByRole('button', { name: 'Approve' })
+        await expect(approve).toHaveCount(3)
+        for (const remaining of [2, 1, 0]) {
+            await approve.first().click()
+            await expect(approve).toHaveCount(remaining)
+        }
+        await expect(page.getByText("You're all caught up")).toBeVisible()
+        await page.getByRole('button', { name: 'View completed items' }).click()
+        await expect(page.getByText('Approved', { exact: true })).toHaveCount(3)
+    })
+
+    test('org chart search', async ({ page }) => {
+        await page.goto(slateUrl('orgchart'))
+        const search = page.getByRole('searchbox', { name: 'Search for an employee' })
+        await search.fill('zzz')
+        await expect(page.getByText('No contents to show')).toBeVisible()
+        await search.fill('alex')
+        await expect(page.locator('main .w-56')).toHaveCount(1)
+    })
+
+    test('floating ask bar sends to home', async ({ page }) => {
+        await page.goto(slateUrl('canvas'))
+        await page.getByRole('textbox', { name: ASK_LABEL }).fill('printer')
+        await page.getByRole('textbox', { name: ASK_LABEL }).press('Enter')
+        await expect(page).toHaveURL(/section=home/)
+        await expect(page.locator(STATUS)).toHaveText('You asked: printer')
+    })
+
+    test('page fade on navigation', async ({ page }) => {
+        await page.goto(slateUrl('home'))
+        // Sampled inside one evaluate, so Node round trips do not hide the fade. The fade starts on the next animation
+        // frame, so a single sample at 40ms is timing-dependent under load. The test keeps the lowest opacity seen while
+        // the old content is still mounted, then reads the settled page after the 150ms fade.
+        const result = await page.evaluate(
+            () =>
+                new Promise<{ minDuring: number; fadedText: string | null; after: { text: string | null; opacity: string } }>(
+                    (resolve) => {
+                        let minDuring = 1
+                        let fadedText: string | null = null
+                        document.querySelector<HTMLElement>('[role=tab][aria-label="Canvas"]')?.click()
+                        const sampler = window.setInterval(() => {
+                            const h1 = document.querySelector<HTMLElement>('main h1')
+                            const wrapper = h1?.closest<HTMLElement>('.transition-opacity')
+                            if (h1 && wrapper) {
+                                minDuring = Math.min(minDuring, Number(getComputedStyle(wrapper).opacity))
+                                fadedText = h1.textContent
+                            }
+                        }, 5)
+                        window.setTimeout(() => {
+                            window.clearInterval(sampler)
+                            const h1 = document.querySelector<HTMLElement>('main h1')
+                            resolve({
+                                minDuring,
+                                fadedText,
+                                after: { text: h1?.textContent ?? null, opacity: h1 ? getComputedStyle(h1).opacity : '' },
+                            })
+                        }, 400)
+                    },
+                ),
+        )
+        expect(result.minDuring).toBeLessThan(1)
+        expect(result.fadedText).toContain(GREETING_TEXT)
+        expect(result.after.text).toBe('Canvas')
+        expect(result.after.opacity).toBe('1')
     })
 })

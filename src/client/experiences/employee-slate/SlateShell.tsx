@@ -72,9 +72,11 @@ export default function SlateShell(props: {
     showBack: boolean
     onBack: () => void
     pageKey: string
+    // Fixed UI that must not fade with the page, such as the floating ask bar. It renders after the tray.
+    overlay?: ReactNode
     children: ReactNode
 }): JSX.Element {
-    const { scheme, sidebar, mobileMenu, tray, showBack, onBack, pageKey, children } = props
+    const { scheme, sidebar, mobileMenu, tray, showBack, onBack, pageKey, overlay, children } = props
     return (
         <div
             data-theme={scheme === 'dark' ? 'sand-dark' : 'sand'}
@@ -102,6 +104,7 @@ export default function SlateShell(props: {
                 </main>
             </div>
             {tray}
+            {overlay}
         </div>
     )
 }
