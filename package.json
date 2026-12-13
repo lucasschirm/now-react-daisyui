@@ -14,7 +14,7 @@
         "dev": "now-sdk run dev",
         "typecheck": "tsc --noEmit",
         "check:css": "node scripts/check-css.mjs",
-        "test": "node scripts/test-sass-safe.mjs"
+        "test": "node scripts/test-css-compat.mjs && node scripts/check-source.mjs"
     },
     "devDependencies": {
         "@servicenow/glide": "27.0.5",

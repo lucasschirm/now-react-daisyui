@@ -22,7 +22,7 @@ The package manager is pnpm (v12).
 | Type check (`tsc --noEmit`) | `pnpm typecheck` |
 | Build app + package (runs Tailwind first) | `pnpm build` (`now-sdk build`) |
 | Check the built CSS | `pnpm check:css` (run after `pnpm build`) |
-| Unit test for the Sass-safe rewrite | `pnpm test` |
+| Unit tests for the CSS rewrites, and the Prototype.js source scan | `pnpm test` |
 | Deploy to instance | `pnpm run deploy` (`now-sdk install`). **Not** `pnpm deploy`: that is a built-in pnpm command and does something else. |
 | Local dev server (proxies to instance) | `pnpm dev` (`now-sdk run dev`) |
 | Instance auth | `npx now-sdk auth --add` (needed before deploy/dev) |
@@ -51,8 +51,8 @@ The UI page is one URL, `x_2350307_twdaisy_showcase.do`. Each component page is 
 
 The SDK does not bundle the client on its own. The hook scripts in the repo root do it:
 
-- `now.prebuild.mjs` runs before `now-sdk build`. It exports `[buildTailwind, buildClient]`. The first step runs Tailwind (`now.tailwind.mjs`) and writes `src/client/generated/tailwind.css`. The second step runs Rollup with `servicenowFrontEndPlugins(...)`. Its plugin list is `sassSafeCssPlugin()` first and `minifyCssPlugin()` last.
-- `now.dev.mjs` is the dev-mode equivalent. It builds the CSS once, runs the Tailwind watcher, and runs Rollup in watch mode with `sassSafeCssPlugin()` first. It serves through the SDK dev server, which proxies `/api`, `/uxta` and similar paths to the instance.
+- `now.prebuild.mjs` runs before `now-sdk build`. It exports `[buildTailwind, buildClient]`. The first step runs Tailwind (`now.tailwind.mjs`) and writes `src/client/generated/tailwind.css`. The second step runs Rollup with `servicenowFrontEndPlugins(...)`. Its plugin list is `cssCompatPlugin()` first and `minifyCssPlugin()` last.
+- `now.dev.mjs` is the dev-mode equivalent. It builds the CSS once, runs the Tailwind watcher, and runs Rollup in watch mode with `cssCompatPlugin()` first. It serves through the SDK dev server, which proxies `/api`, `/uxta` and similar paths to the instance.
 - `now.tailwind.mjs` holds the helpers both hooks use. Read it before changing either hook.
 
 Both hooks receive `{ rootDir, config, fs, path, logger, ... }` from the SDK. Use the provided `fs`/`path` rather than importing Node's.
@@ -60,7 +60,8 @@ Both hooks receive `{ rootDir, config, fs, path, logger, ... }` from the SDK. Us
 ### CSS rules (Tailwind)
 
 - The SDK's Sass step has no PostCSS, so Tailwind directives are never processed by it. Tailwind runs as a separate CLI step before Rollup. Its output is imported from `main.tsx`, because `<link>` tags are not bundled.
-- `sassSafeCssPlugin()` rewrites `var()` fallbacks that contain math into `calc()`, because Sass rejects operators outside `calc()`. It must stay first in both plugin lists.
+- `cssCompatPlugin()` rewrites the generated CSS in two ways: `var()` fallbacks that contain math become `calc()` (Sass rejects operators outside `calc()`), and `:hover`/`:active` that start a compound selector become `:where(*):hover` (ServiceNow pages are in quirks mode, where the hover quirk breaks them). It must stay first in both plugin lists. Do not add a doctype to a UI page (it is not allowed on ServiceNow pages).
+- **ServiceNow runtime rule:** Prototype.js 1.7.3 runs on the instance and replaces `Array.from`, and it adds methods to `Array.prototype`. In `src/client`, never write `Array.from(` or a `for (... in ...)` loop. Use `[...Array(n).keys()].map(...)` for ranges and spread or `for...of` for iterables. `scripts/check-source.mjs` enforces this in `pnpm test`.
 - `minifyCssPlugin()` must come after `servicenowFrontEndPlugins(...)`, because the Sass step re-expands CSS.
 - Purge: only `src/client/**/*.{ts,tsx,html}` is scanned (`@source` in `app.css`, with `source(none)`). Write full class names. A class built from a template string is purged. Use `@source inline(...)` only when a class can be built at runtime only.
 - Stylesheets over 14,336 characters are extracted to `/uxta/`. Smaller ones are inlined into the JS.

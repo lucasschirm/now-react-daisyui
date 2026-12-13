@@ -157,7 +157,37 @@ function findClosingParen(text, openIndex) {
 }
 
 /**
- * A Rollup plugin that rewrites operator fallbacks (see wrapOperatorFallbacks) before the SDK's Sass step.
+ * Rewrites a :hover or :active that starts a compound selector to :where(*):hover (or :where(*):active).
+ *
+ * Why it is needed: ServiceNow UI pages have no doctype, so they render in quirks mode. In quirks mode,
+ * the "hover/active quirk" makes :hover and :active match only links when the compound selector has no
+ * type, class, id, attribute or other pseudo-class (https://quirks.spec.whatwg.org/#the-active-and-hover-quirk).
+ * So `.hover-gallery > *:hover` and `.hover-gallery:has(:hover)` never match a hovered div. daisyUI's
+ * Hover Gallery depends on both, and it stopped reacting to the mouse.
+ * `:where(*)` makes the compound start with a universal selector, which turns the quirk off.
+ *
+ * A :hover or :active starts a compound when the character before it (ignoring an optional `*`, which is
+ * removed) is the start of the string, whitespace, or one of > + ~ , ( { } ;. Other occurrences are left
+ * alone: `.btn:hover` and `&:hover` already have a type, class or & in front of them, `@media (hover:hover)`
+ * has a word before the colon, and `::` pseudo-elements are never touched.
+ *
+ * The rewrite does not change the cascade. :where() has zero specificity, and `*` has zero specificity
+ * too, so the rule's specificity stays the same. Browsers outside quirks mode treat the result the same way.
+ */
+export function fixQuirksModeHover(css) {
+    // Lookbehind: the start of the string, or one of the characters that can end the previous selector part.
+    // The optional `*` is consumed by the match, so it is replaced with `:where(*)` instead of kept.
+    // Lookahead: `:hover` or `:active` as a whole word (not `:hovered`, not `::hover`).
+    return css.replace(/(?<=^|[\s>+~,({};])\*?(?=:(?:hover|active)(?![\w-]))/g, ':where(*)')
+}
+
+/**
+ * A Rollup plugin that rewrites the generated Tailwind CSS for the SDK build. It runs two rewrites:
+ *   1. wrapOperatorFallbacks: `var()` fallbacks with math are wrapped in calc(). The SDK's Sass step parses
+ *      CSS in plain-CSS mode and rejects operators outside calc() (daisyUI's file-input rule triggers it).
+ *   2. fixQuirksModeHover: `:hover` and `:active` that start a compound selector become `:where(*):hover`.
+ *      ServiceNow pages render in quirks mode, where the hover quirk stops daisyUI's hover effects from
+ *      matching non-link elements.
  *
  * It must come BEFORE servicenowFrontEndPlugins(...) in the plugins list. Rollup runs transform
  * hooks in plugin order, and the preset's Sass step is a transform. If this plugin ran later,
@@ -165,12 +195,12 @@ function findClosingParen(text, openIndex) {
  *
  * It only touches the generated Tailwind file, so other CSS is not changed.
  */
-export function sassSafeCssPlugin() {
+export function cssCompatPlugin() {
     return {
-        name: 'sass-safe-css',
+        name: 'css-compat',
         transform(code, id) {
             if (!id.replace(/\\/g, '/').endsWith('generated/tailwind.css')) return null
-            return { code: wrapOperatorFallbacks(code), map: null }
+            return { code: fixQuirksModeHover(wrapOperatorFallbacks(code)), map: null }
         },
     }
 }

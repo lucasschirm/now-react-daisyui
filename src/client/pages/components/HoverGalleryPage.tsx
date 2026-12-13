@@ -19,12 +19,11 @@ const itemClasses = [
 function Gallery({ count }: { count: number }): JSX.Element {
     return (
         <figure className="hover-gallery max-w-xl rounded-box">
-            {Array.from({ length: count }, (_, index) => (
-                <div
-                    key={index}
-                    className={['flex h-48 items-center justify-center text-xl font-bold', itemClasses[index]].join(' ')}
-                >
-                    Item {index + 1}
+            {/* The item must not have a display utility (flex, grid). daisyUI hides the first item with
+                display: none when the pointer is over another item, and a display class on the item would win. */}
+            {[...Array(count).keys()].map((index) => (
+                <div key={index} className={['h-48', itemClasses[index]].join(' ')}>
+                    <div className="flex h-full items-center justify-center text-xl font-bold">Item {index + 1}</div>
                 </div>
             ))}
         </figure>
