@@ -4,7 +4,7 @@ import showcasePage from '../../client/index.html'
 
 UiPage({
     $id: Now.ID['showcase-page'],
-    endpoint: 'x_tailwind_daisyui_showcase.do',
+    endpoint: 'x_2350307_twdaisy_showcase.do',
     description: 'Tailwind CSS + daisyUI showcase',
     category: 'general',
     html: showcasePage,

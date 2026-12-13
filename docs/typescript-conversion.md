@@ -20,7 +20,7 @@ Files changed:
 - `src/client/main.jsx` renamed to `src/client/main.tsx` and rewritten to render a placeholder heading with `createRoot`.
 - `src/client/index.html`: rewritten to load `./main.tsx`. Keeps `<sdk:now-ux-globals>`.
 - `src/client/html.d.ts` (new): ambient `declare module '*.html'` so the `.html` import in Fluent typechecks.
-- `src/fluent/ui-pages/showcase.now.ts` (new): the UI page (`endpoint: x_tailwind_daisyui_showcase.do`, `direct: true`).
+- `src/fluent/ui-pages/showcase.now.ts` (new): the UI page (`endpoint: x_2350307_twdaisy_showcase.do`, `direct: true`).
 - `src/fluent/generated/keys.ts` (new, committed): the SDK registry that maps `Now.ID[...]` to stable sys_ids. Committing it keeps sys_ids stable across fresh clones; without it every clone would deploy records with new sys_ids.
 
 Files deleted: `src/client/app.jsx`, `src/client/app.css`, `src/client/components/IncidentForm.{jsx,css}`, `src/client/components/IncidentList.{jsx,css}`, `src/client/services/IncidentService.js`, `src/fluent/ui-pages/incident-manager.now.ts`.
