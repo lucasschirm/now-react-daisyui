@@ -1,0 +1,107 @@
+# Browser end-to-end suite
+
+The suite drives the showcase in a real browser with Playwright. It covers what the unit checks cannot see: theming,
+routing, hover behaviour, the quirks mode of a ServiceNow UI page, Prototype.js on the instance, and layout at phone width.
+Run it with `pnpm e2e`.
+
+## Why
+
+- **Theming** is applied by `data-theme` and CSS variables. A build can pass every check and still paint a theme wrong.
+  The suite picks each theme in the navbar, reloads, and compares the page and primary button colours with the theme's own
+  tokens. The Sand themes are also pinned to literal values, so a changed token fails even when the probe still matches.
+- **Routing** is query-string only (`?component=<slug>`). Only a browser shows that a sidebar link renders its page,
+  that back and forward work, and that no `#` appears in the URL.
+- **Hover** depends on CSS selectors that a page in quirks mode does not match (see
+  `docs/tailwind-daisyui-integration.md`, "ServiceNow page runtime quirks"). Only a real pointer in a real browser shows
+  whether Hover Gallery and Hover 3D react.
+- **Prototype.js** and **the platform's theme CSS** exist only on the instance. The dev server does not load them, so
+  the instance-only tests (`e2e/runtime.spec.ts`) check them on the instance.
+- **Layout at 375px** is where pages overflow sideways or the drawer breaks. Every page is checked at both widths.
+
+The unit checks (`pnpm test`) and the build checks (`pnpm check:css`) stay as they are. The suite is in addition to them.
+
+## Layout
+
+```
+playwright.config.ts          one chromium project, webServer or instance login, reporter, workers
+e2e/
+  tsconfig.json               Node types for the suite only, so src/ never sees Node globals
+  helpers.ts                  pageUrl(slug), componentSlugs(), collectErrors(page), isInstanceUrl()
+  global-setup.ts             instance only: logs in and saves e2e/.auth/state.json
+  shell.spec.ts               shell, theme switcher, routing, drawer at 375px
+  pages.spec.ts               every component page at 1280px and 375px (one test per slug and width)
+  interactions.spec.ts        hover, modal, tabs, toast, OTP focus, pagination, theme controller
+  runtime.spec.ts             instance only: quirks mode, Prototype.js, served CSS, Array.from regression
+```
+
+`componentSlugs()` reads `slug: '...'` from `src/client/categories/*.ts`, so a new page is covered without a list in the
+test. `pages.spec.ts` creates one test per page and width, so a failure names the page, for example
+`hover-gallery @ 375px`.
+
+## Running it
+
+### Against the local dev server (default)
+
+When `E2E_BASE_URL` is not set, the config starts `pnpm dev` at `http://localhost:3000` and reuses a server that is
+already running there. The dev server proxies to the instance, so it needs now-sdk instance credentials:
+
+```sh
+export SN_SDK_KEY_SOURCE=env SN_SDK_ENCRYPTION_KEY="$(cat ~/.config/now-sdk/encryption.key)"
+pnpm e2e
+```
+
+Instance-only tests are skipped. The run prints the `list` reporter summary.
+
+### Against an instance
+
+Set `E2E_BASE_URL` to the showcase UI page and give the login through the environment. Never put credentials in a file
+that is committed:
+
+```sh
+E2E_BASE_URL='https://<instance>.service-now.com/x_2350307_twdaisy_showcase.do' \
+E2E_USER='<user>' E2E_PASSWORD='<password>' \
+pnpm e2e
+```
+
+`e2e/global-setup.ts` logs in at `<origin>/login.do` (fields `#user_name`, `#user_password`, button `#sysverb_login`)
+and saves the session to `e2e/.auth/state.json`, which is gitignored. The runtime tests run only in this mode.
+
+### Chromium
+
+The suite is pinned to `@playwright/test@1.66.0`, which expects its own Chromium build. To use a Chromium that is already
+installed, set `E2E_CHROMIUM_PATH` to its executable. Without it, Playwright uses its own download. Nothing in the
+suite installs a browser by itself.
+
+### Headed runs
+
+The hover tests use a real pointer and pass in headless Chromium. A headed run is only needed to watch them:
+`pnpm e2e --headed`.
+
+## Why it is not in CI
+
+CI (`.github/workflows/ci.yml`) needs no instance and no credentials, so it cannot run this suite. The dev server needs
+instance credentials for its proxy, and the instance-only tests need an instance login. Running it in CI would mean
+storing those secrets in the repository settings. The suite is run by hand, or by the controller against an instance,
+before a change is considered done.
+
+## Adding a test for a new page
+
+1. Add the page and its registry entry, as `docs/showcase-app.md` describes. `pages.spec.ts` picks up the slug
+   automatically and checks it at both widths.
+2. If the page has behaviour a user performs (a click, a hover, typing, a dialog), add a test to
+   `e2e/interactions.spec.ts`. Use `pageUrl('<slug>')`, and prefer roles and labels over CSS classes.
+3. If the page depends on the ServiceNow runtime (Prototype.js, the platform's theme CSS, quirks mode), add a case to
+   `e2e/runtime.spec.ts`. It runs on an instance only.
+4. Run `pnpm typecheck` (it checks `src/` and, through `e2e/tsconfig.json`, the suite) and `pnpm e2e`. A test that passes only because it checks nothing is a bug: check that it fails
+   when the behaviour is broken.
+
+## Verify
+
+`pnpm e2e` against the dev server prints `156 passed` and `3 skipped` (the instance-only tests), in about a minute. The regression checks used when the suite was written:
+
+- Remove `cssCompatPlugin()` from `now.dev.mjs`. The Hover Gallery test fails, because `:hover` no longer matches in
+  quirks mode.
+- Change `--color-primary` for the sand theme in `src/client/styles/app.css`. The sand theme test fails on its literal
+  colour.
+
+Revert each change after the check.

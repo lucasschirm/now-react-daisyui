@@ -124,6 +124,8 @@ Also check that a failed Tailwind run fails the build: break the first line of `
 
 For the dev watch, run `pnpm dev`, add a class to a component, and within a few seconds `src/client/generated/tailwind.css` contains it, with no restart. Stopping dev with Ctrl+C leaves no `tailwindcss` process behind.
 
+Browser checks for the theme, the hover behaviour and the layout at phone width: `pnpm e2e` runs the Playwright suite in `e2e/` (see [e2e.md](e2e.md)).
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. It needs no ServiceNow instance and no credentials. It runs these steps in order:
