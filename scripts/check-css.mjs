@@ -42,7 +42,7 @@ const REQUIRED_CLASSES = [
     // Layout (Task 11)
     ...[],
     // Mockup (Task 12)
-    ...[],
+    ...['.mockup-browser', '.mockup-code', '.mockup-phone', '.mockup-window'],
 ]
 
 // Check 4: shipped CSS is minified, so it must be a short single block with no indented lines.
