@@ -1,0 +1,9 @@
+{
+    // The browser suite runs in Node, so it gets Node's types. The root tsconfig.json covers src/ only, so the client
+    // code does not see Node globals such as process or require.
+    "extends": "../tsconfig.json",
+    "compilerOptions": {
+        "types": ["node"]
+    },
+    "include": ["**/*.ts", "../playwright.config.ts"]
+}

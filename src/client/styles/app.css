@@ -1,5 +1,84 @@
 @import "tailwindcss" source(none);
 @source "../**/*.{ts,tsx,html}";
 @plugin "daisyui" {
-  themes: light --default, dark --prefersdark, corporate, cupcake, synthwave;
+  themes: light --default, dark --prefersdark;
+}
+
+/* ServiceNow Next Experience "Sand" theme (Lux), mapped to daisyUI. See docs/sand-theme.md for the token mapping. */
+@plugin "daisyui/theme" {
+  name: "sand";
+  color-scheme: light;
+  --color-base-100: rgb(255 255 255);
+  --color-base-200: rgb(244 243 241);
+  --color-base-300: rgb(233 232 229);
+  --color-base-content: rgb(0 0 0);
+  --color-primary: rgb(0 40 60);
+  --color-primary-content: rgb(255 255 255);
+  --color-secondary: rgb(228 227 224);
+  --color-secondary-content: rgb(0 0 0);
+  --color-accent: rgb(134 246 115);
+  --color-accent-content: rgb(22 21 19);
+  --color-neutral: rgb(42 42 39);
+  --color-neutral-content: rgb(249 248 246);
+  --color-info: rgb(39 114 234);
+  --color-info-content: rgb(255 255 255);
+  --color-success: rgb(13 135 91);
+  --color-success-content: rgb(255 255 255);
+  --color-warning: rgb(200 173 66);
+  --color-warning-content: rgb(40 33 8);
+  --color-error: rgb(233 30 30);
+  --color-error-content: rgb(255 255 255);
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 2rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "sand-dark";
+  color-scheme: dark;
+  --color-base-100: rgb(31 31 29);
+  --color-base-200: rgb(26 25 23);
+  --color-base-300: rgb(13 13 12);
+  --color-base-content: rgb(233 232 229);
+  --color-primary: rgb(138 159 172);
+  --color-primary-content: rgb(0 40 60);
+  --color-secondary: rgb(62 61 59);
+  --color-secondary-content: rgb(233 232 229);
+  --color-accent: rgb(134 246 115);
+  --color-accent-content: rgb(22 21 19);
+  --color-neutral: rgb(216 215 212);
+  --color-neutral-content: rgb(31 31 29);
+  --color-info: rgb(122 163 227);
+  --color-info-content: rgb(14 35 67);
+  --color-success: rgb(39 182 130);
+  --color-success-content: rgb(9 40 29);
+  --color-warning: rgb(188 159 40);
+  --color-warning-content: rgb(41 35 9);
+  --color-error: rgb(229 135 135);
+  --color-error-content: rgb(69 15 15);
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 2rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* The ServiceNow platform's global theme CSS paints html and body (background and text) from the platform's own tokens.
+   That CSS is unlayered, so it beats every @layer rule (daisyUI's :root base rule included). This one unlayered rule
+   sets the page to the active daisyUI theme, so dark themes do not show a white page with dark text.
+   The platform rule is also `html, body`. :root and :root > body are more specific, so this rule wins whichever
+   stylesheet loads last, and does not depend on the order the platform happens to use.
+   See docs/tailwind-daisyui-integration.md, "ServiceNow page runtime quirks", item (c). */
+:root,
+:root > body {
+  background-color: var(--color-base-100);
+  color: var(--color-base-content);
 }

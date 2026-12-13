@@ -23,7 +23,9 @@ The package manager is pnpm (v12).
 | Build app + package (runs Tailwind first) | `pnpm build` (`now-sdk build`) |
 | Check the built CSS | `pnpm check:css` (run after `pnpm build`) |
 | Unit tests for the CSS rewrites, and the Prototype.js source scan | `pnpm test` |
-| Deploy to instance | `pnpm run deploy` (`now-sdk install`). **Not** `pnpm deploy`: that is a built-in pnpm command and does something else. |
+| Browser end-to-end suite (Playwright; starts `pnpm dev`, needs instance credentials; see `docs/e2e.md`) | `pnpm e2e` |
+| CI build (no instance needed; also runs in GitHub Actions) | `pnpm exec now-sdk build --frozenKeys` |
+| Deploy to instance | `pnpm run deploy` (`now-sdk install`). **Not** `pnpm deploy`: that is a built-in pnpm command and does something else. After a CSS change, open `<instance>/cache.do` as admin, or `/uxta/` keeps serving the old stylesheet (integration doc, quirk (d)). |
 | Local dev server (proxies to instance) | `pnpm dev` (`now-sdk run dev`) |
 | Instance auth | `npx now-sdk auth --add` (needed before deploy/dev) |
 | Fetch instance type defs | `pnpm types` (`now-sdk dependencies`) |
@@ -41,7 +43,7 @@ Two source trees, configured by `now.config.json` together with SDK defaults:
   - `registry.ts` combines the entries of the category files in `categories/*.ts` into `components`, which drive the sidebar, the home page and the router. Add a page by adding one entry to its category file, not to `registry.ts`.
   - `pages/components/<Name>Page.tsx` holds one component page per daisyUI component. `pages/HomePage.tsx` is the home page.
   - `components/` holds shared pieces (`ThemeProvider`, `RouteLink`, `DemoSection`). `hooks/useRouteParam.ts` is the query-string router.
-  - `styles/app.css` is the only CSS source. It is the Tailwind entry, and it selects the daisyUI themes.
+  - `styles/app.css` is the only CSS source. It is the Tailwind entry, and it selects the daisyUI themes (light, dark, and the ServiceNow Sand theme in light and dark; see `docs/sand-theme.md`).
 
 ### Routing
 
@@ -62,6 +64,7 @@ Both hooks receive `{ rootDir, config, fs, path, logger, ... }` from the SDK. Us
 - The SDK's Sass step has no PostCSS, so Tailwind directives are never processed by it. Tailwind runs as a separate CLI step before Rollup. Its output is imported from `main.tsx`, because `<link>` tags are not bundled.
 - `cssCompatPlugin()` rewrites the generated CSS in two ways: `var()` fallbacks that contain math become `calc()` (Sass rejects operators outside `calc()`), and `:hover`/`:active` that start a compound selector become `:where(*):hover` (ServiceNow pages are in quirks mode, where the hover quirk breaks them). It must stay first in both plugin lists. Do not add a doctype to a UI page (it is not allowed on ServiceNow pages).
 - **ServiceNow runtime rule:** Prototype.js 1.7.3 runs on the instance and replaces `Array.from`, and it adds methods to `Array.prototype`. In `src/client`, never write `Array.from(` or a `for (... in ...)` loop. Use `[...Array(n).keys()].map(...)` for ranges and spread or `for...of` for iterables. `scripts/check-source.mjs` enforces this in `pnpm test`.
+- **ServiceNow runtime rule (page colours):** the platform's global theme CSS paints `html, body` white with dark text, and it is unlayered, so it beats every `@layer` rule. The one unlayered `:root, :root > body` rule in `app.css` sets them from the daisyUI theme. It is more specific than the platform's `html, body`, so it does not depend on stylesheet order. Keep it after the theme blocks. See `docs/tailwind-daisyui-integration.md`, "ServiceNow page runtime quirks", (c).
 - `minifyCssPlugin()` must come after `servicenowFrontEndPlugins(...)`, because the Sass step re-expands CSS.
 - Purge: only `src/client/**/*.{ts,tsx,html}` is scanned (`@source` in `app.css`, with `source(none)`). Write full class names. A class built from a template string is purged. Use `@source inline(...)` only when a class can be built at runtime only.
 - Stylesheets over 14,336 characters are extracted to `/uxta/`. Smaller ones are inlined into the JS.

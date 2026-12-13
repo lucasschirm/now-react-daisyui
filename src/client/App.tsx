@@ -5,7 +5,7 @@ import { useTheme } from './components/ThemeProvider'
 import { PAGE_PATH, useRouteParam } from './hooks/useRouteParam'
 import HomePage from './pages/HomePage'
 import { categories, components } from './registry'
-import { themes } from './themes'
+import { THEME_LABELS, themes } from './themes'
 import type { CustomEventWithFireTop } from './types/polaris'
 
 const SITE_TITLE = 'Tailwind CSS + daisyUI showcase'
@@ -27,7 +27,7 @@ function ThemeSwitcher(): JSX.Element {
                                 type="radio"
                                 name="theme-dropdown"
                                 className="theme-controller btn btn-sm btn-ghost btn-block justify-start"
-                                aria-label={value.charAt(0).toUpperCase() + value.slice(1)}
+                                aria-label={THEME_LABELS[value]}
                                 value={value}
                                 checked={theme === value}
                                 onChange={() => setTheme(value)}

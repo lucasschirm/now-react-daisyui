@@ -7,8 +7,16 @@ const appCssLines = [
     '@import "tailwindcss" source(none);',
     '@source "../**/*.{ts,tsx,html}";',
     '@plugin "daisyui" {',
-    '  themes: light --default, dark --prefersdark, corporate, cupcake, synthwave;',
+    '  themes: light --default, dark --prefersdark;',
     '}',
+    '',
+    '',
+    '/* ServiceNow Next Experience "Sand" theme (Lux), mapped to daisyUI. See docs/sand-theme.md for the token mapping. */',
+    '@plugin "daisyui/theme" {',
+    '  name: "sand";',
+    '  color-scheme: light;',
+    '  --color-base-100: rgb(255 255 255);',
+    '  --color-base-200: rgb(244 243 241);',
 ]
 
 // A code frame: each line is one <pre>, as in daisyUI's docs. The text is rendered as plain text, never as HTML.

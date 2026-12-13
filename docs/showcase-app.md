@@ -23,6 +23,8 @@ Below `lg` the navbar's start and end groups size to their content and the title
 - **Theme persistence in `localStorage`.** The choice is stored under `showcase-theme`. Storage can throw (private
   mode, blocked site data), so every access is wrapped in try/catch and the app renders without it.
   With no stored theme, `data-theme` is removed, so daisyUI's defaults apply (light, or dark when the browser prefers dark).
+  A stored value that is not in `themes` (for example a theme name from an older version of the showcase) is ignored by `ThemeProvider`, so the page falls back to the defaults. The stale value stays in storage until the next theme choice overwrites it.
+  The themes are `light`, `dark`, `sand` and `sand-dark`. Sand is ServiceNow's Next Experience palette; see `sand-theme.md`.
 - **Registry as the single source.** The sidebar, the home page cards, and the router all read `components` in
   `src/client/registry.ts`. Adding a page touches one file (plus the page file), so the three views cannot drift apart.
 - **Why daisyUI and not `@servicenow/react-components`.** The SDK guide recommends `@servicenow/react-components`.
@@ -34,7 +36,7 @@ Below `lg` the navbar's start and end groups size to their content and the title
 
 | File | Role |
 |---|---|
-| `src/client/themes.ts` | `themes` (the five daisyUI themes enabled in `styles/app.css`) and the `Theme` type. |
+| `src/client/themes.ts` | `themes` (the four daisyUI themes enabled in `styles/app.css`: `light`, `dark`, `sand`, `sand-dark`), the `Theme` type, and `THEME_LABELS` (the switcher labels: Light, Dark, Sand, Sand dark). |
 | `src/client/types/polaris.d.ts` | The `fireTop` type for the Polaris host. |
 | `src/client/hooks/useRouteParam.ts` | `useRouteParam(name)`: a `useSyncExternalStore` over `location.search`. The setter writes with `pushState` and dispatches `showcase:routechange`. Exports `PAGE_PATH`. |
 | `src/client/components/RouteLink.tsx` | `<a href="?component=<slug>">` (`href="?"` for home). A plain left-click calls the setter. Modifier and middle clicks use the browser. |

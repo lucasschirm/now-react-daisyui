@@ -7,6 +7,7 @@
  *   2. Purge: a class that only appears in scripts/fixtures/not-scanned.tsx (outside @source) is absent.
  *   3. Required classes: the daisyUI component classes used by the placeholder are present.
  *   4. Shipped CSS is minified: every .css file under dist/static is one short, unindented block.
+ *   5. Themes: every theme in THEMES is emitted as a [data-theme=<name>] selector (daisyUI writes them unquoted).
  *
  * This file exports nothing. It is a command-line check, run with `node scripts/check-css.mjs`.
  */
@@ -48,6 +49,10 @@ const REQUIRED_CLASSES = [
 // Check 4: shipped CSS is minified, so it must be a short single block with no indented lines.
 const MAX_MINIFIED_LINES = 5
 
+// Check 5: the themes enabled in src/client/styles/app.css and listed in src/client/themes.ts. If one is missing from
+// the generated CSS, its @plugin "daisyui/theme" block was dropped or renamed, and the switcher would pick nothing.
+const THEMES = ['light', 'dark', 'sand', 'sand-dark']
+
 const failures = []
 const fail = (message) => failures.push(message)
 
@@ -84,6 +89,18 @@ if (!generatedExists) {
         const pattern = new RegExp(`${escaped}(?![A-Za-z0-9_-])`)
         if (!pattern.test(css)) {
             fail(`required class "${selector}" is missing from the generated CSS (was it purged or not used?).`)
+        }
+    }
+
+    // Check 5: themes. The name is followed by "]", so "sand" does not match "[data-theme=sand-dark]".
+    for (const theme of THEMES) {
+        const escaped = theme.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')
+        const pattern = new RegExp(`\\[data-theme=["']?${escaped}["']?\\]`)
+        if (!pattern.test(css)) {
+            fail(
+                `theme "${theme}" is missing from the generated CSS (no [data-theme=${theme}] selector). ` +
+                    'Check that app.css declares it with @plugin "daisyui" or @plugin "daisyui/theme", and that THEMES here matches themes.ts.'
+            )
         }
     }
 }

@@ -1,7 +1,7 @@
 import type { JSX } from 'react'
 import DemoSection from '../../components/DemoSection'
 import { useTheme } from '../../components/ThemeProvider'
-import { themes } from '../../themes'
+import { THEME_LABELS, themes } from '../../themes'
 
 // daisyUI's theme-controller is global by design: its CSS keys off `:root:has(input.theme-controller:checked)`, so any
 // theme-controller on the page changes the whole app, not just this demo box. Every input here is controlled by
@@ -41,17 +41,20 @@ export default function ThemeControllerPage(): JSX.Element {
                 </label>
             </DemoSection>
 
-            <DemoSection title="Checkbox" description="A checkbox with value synthwave. Checked picks synthwave, unchecked returns to light.">
+            <DemoSection
+                title="Checkbox"
+                description="A checkbox with value sand. Checked picks Sand, unchecked returns to light. Sand is ServiceNow's Next Experience (Lux) theme, mapped to daisyUI: its colours and corner radii come from the instance's Sand UX theme, so these pages look at home on Next Experience."
+            >
                 <label className="flex items-center gap-3">
                     <input
                         type="checkbox"
                         className="theme-controller checkbox"
-                        value="synthwave"
-                        aria-label="Synthwave theme"
-                        checked={theme === 'synthwave'}
-                        onChange={(event) => setTheme(event.target.checked ? 'synthwave' : 'light')}
+                        value="sand"
+                        aria-label={THEME_LABELS.sand}
+                        checked={theme === 'sand'}
+                        onChange={(event) => setTheme(event.target.checked ? 'sand' : 'light')}
                     />
-                    <span>Synthwave is {theme === 'synthwave' ? 'selected' : 'not selected'}</span>
+                    <span>Sand is {theme === 'sand' ? 'selected' : 'not selected'}</span>
                 </label>
             </DemoSection>
 
@@ -67,7 +70,7 @@ export default function ThemeControllerPage(): JSX.Element {
                                 checked={theme === value}
                                 onChange={() => setTheme(value)}
                             />
-                            <span className="capitalize">{value}</span>
+                            <span>{THEME_LABELS[value]}</span>
                         </label>
                     ))}
                 </div>
@@ -76,7 +79,7 @@ export default function ThemeControllerPage(): JSX.Element {
             <DemoSection title="Dropdown" description="The same radios inside a dropdown. Clicking a theme keeps the menu open, so the page can be previewed.">
                 <div className="dropdown">
                     <div tabIndex={0} role="button" className="btn btn-outline">
-                        Theme: {theme ?? 'default'}
+                        Theme: {theme ? THEME_LABELS[theme] : 'Default'}
                     </div>
                     <ul tabIndex={0} className="dropdown-content menu bg-base-100 rounded-box z-10 w-52 p-2 shadow-sm">
                         {themes.map((value) => (
@@ -90,7 +93,7 @@ export default function ThemeControllerPage(): JSX.Element {
                                         checked={theme === value}
                                         onChange={() => setTheme(value)}
                                     />
-                                    <span className="capitalize">{value}</span>
+                                    <span>{THEME_LABELS[value]}</span>
                                 </label>
                             </li>
                         ))}
