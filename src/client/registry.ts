@@ -1,7 +1,15 @@
 import type { ComponentType } from 'react'
+import { actions } from './categories/actions'
+import { dataDisplay1 } from './categories/data-display-1'
+import { dataDisplay2 } from './categories/data-display-2'
+import { navigation } from './categories/navigation'
+import { feedback } from './categories/feedback'
+import { dataInput } from './categories/data-input'
+import { layout } from './categories/layout'
+import { mockup } from './categories/mockup'
 
 // The single source for the sidebar, the home page cards and the router.
-// To add a component page: create src/client/pages/components/<Name>Page.tsx and add one entry to `components`.
+// To add a component page: create src/client/pages/components/<Name>Page.tsx and add one entry to its category file in ./categories.
 export type Category = 'Actions' | 'Data display' | 'Navigation' | 'Feedback' | 'Data input' | 'Layout' | 'Mockup'
 
 export const categories: Category[] = [
@@ -21,4 +29,15 @@ export type ComponentEntry = {
     Page: ComponentType
 }
 
-export const components: ComponentEntry[] = []
+// Each category's entries live in their own file under ./categories, so pages can be added per category
+// without touching this file. The order here is the sidebar and home page order within a category.
+export const components: ComponentEntry[] = [
+    ...actions,
+    ...dataDisplay1,
+    ...dataDisplay2,
+    ...navigation,
+    ...feedback,
+    ...dataInput,
+    ...layout,
+    ...mockup,
+]

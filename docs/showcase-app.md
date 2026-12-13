@@ -55,7 +55,8 @@ so the component pages only add registry entries. The CSS comes from the Tailwin
 ### Adding a component page (Tasks 5-12)
 
 1. Create `src/client/pages/components/<Name>Page.tsx` with a default export component.
-2. Add one entry to `components` in `src/client/registry.ts`: `{ slug: '<slug>', name: '<Name>', category: '<Category>', Page: <Name>Page }`.
+2. Add one entry to the category's file in `src/client/categories/` (for example `actions.ts`): `{ slug: '<slug>', name: '<Name>', category: '<Category>', Page: <Name>Page }`. `src/client/registry.ts` combines the category files into `components`, so it does not need to change.
+   Add the page's daisyUI classes to that task's line in `REQUIRED_CLASSES` (`scripts/check-css.mjs`).
 3. Run `pnpm build && pnpm check:css`. The sidebar, home card, and route are added automatically.
 
 ### Verify
@@ -66,3 +67,39 @@ so the component pages only add registry entries. The CSS comes from the Tailwin
 - Browser checks (run in a browser against the instance): the theme switch changes colors and survives a reload;
   `?component=nope` shows the home page; back and forward work after sidebar clicks; at a narrow width the sidebar is a drawer
   opened by the navbar toggle; no URL contains `#`.
+
+## Component pages
+
+Notes per category: which components need JavaScript, which are pure CSS, and anything non-obvious.
+
+### Actions
+
+_Added by Task 5._
+
+### Data display (part 1)
+
+_Added by Task 6._
+
+### Data display (part 2)
+
+_Added by Task 7._
+
+### Navigation
+
+_Added by Task 8._
+
+### Feedback
+
+_Added by Task 9._
+
+### Data input
+
+_Added by Task 10._
+
+### Layout
+
+_Added by Task 11._
+
+### Mockup
+
+_Added by Task 12._
