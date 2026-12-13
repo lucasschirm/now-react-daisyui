@@ -10,6 +10,8 @@ This is the build integration for a now-sdk React app. It explains why the pipel
 
 **Sass re-expands CSS, so minification runs after the preset.** Tailwind 4 output survives the Sass pass (`@layer`, `@property`, `oklch()` and nested `@media` all stay valid), but Sass re-expands it into readable form and hoists nested `@media`. The preset exposes no Sass options. A small Rollup plugin, `minifyCssPlugin()`, therefore runs after `servicenowFrontEndPlugins(...)` and minifies every emitted `.css` asset with lightningcss.
 
+**Sass rejects math inside a `var()` fallback.** The Sass plugin parses CSS in plain-CSS mode, and that mode does not allow operators outside `calc()`. daisyUI's file-input rule contains `var(--join-ss,var(--radius-field) - var(--border))`, and the build fails with "Operators aren't allowed in plain CSS". `sassSafeCssPlugin()` (in `now.tailwind.mjs`) rewrites such fallbacks to `var(--join-ss,calc(var(--radius-field) - var(--border)))` before Sass runs. The two forms are equivalent CSS: `var()` is substituted as text, so the fallback evaluates the same way inside `calc()`.
+
 **Packaging depends on size.** The Sass plugin extracts any stylesheet over **14,336 characters** (`14 * 1024`, see `fileContent.length > 14 * 1024` in `node_modules/@servicenow/isomorphic-rollup/src/servicenow/react-plugins.ts`) into a separate file. It is registered as a `sys_ux_theme_asset` and served from `/uxta/<id>.assetx`. Smaller CSS is inlined into the JavaScript bundle. Both are packaged in scope. A Tailwind + daisyUI build is expected to exceed the threshold; the placeholder page in this example (about 37 KB) does.
 
 **Rejected alternatives.**
@@ -30,6 +32,7 @@ src/client/styles/app.css           Tailwind entry (@import "tailwindcss" source
         ▼  Tailwind CLI --minify    prebuild step 1 (buildTailwind)  |  dev: --watch
 src/client/generated/tailwind.css   gitignored; regenerated on every build
         │  imported by src/client/main.tsx
+        ▼  sassSafeCssPlugin (var() operator fallbacks -> calc())   first in the plugin list
         ▼  Rollup + servicenowFrontEndPlugins (Sass, extraction)
         ▼  minifyCssPlugin (lightningcss)   build only
 dist/static/...                     JS bundle + CSS (extracted to /uxta/ if over 14,336 chars)
@@ -39,15 +42,18 @@ instance: the UI page loads the JS, which references the CSS
 
 ### What each file does
 
-- **`now.tailwind.mjs`**: the reusable part. It exports three things:
+- **`now.tailwind.mjs`**: the reusable part. It exports four things:
   - `buildTailwindCss({ rootDir, path, logger })` deletes the old generated CSS, runs the CLI with `--minify`, rejects on a non-zero exit, and logs the output size in bytes. Deleting first means a failed run cannot leave a stale file.
   - `watchTailwindCss({ rootDir, path, logger })` starts the CLI with `--watch`. The caller owns the process and kills it. If the watcher exits on its own (for example, the stdin case below), it logs a warning with the exit code and that CSS will no longer update until `pnpm dev` is restarted. A stop by the dev hook or by a terminal signal is not reported as a failure.
+  - `wrapOperatorFallbacks(css)` rewrites every `var(--name,FALLBACK)` whose fallback has a top-level binary operator (` + `, ` - `, ` * `, ` / `) to `var(--name,calc(FALLBACK))`. It scans parentheses instead of using one regex, and it handles nested `var()` calls. It is pure string-in, string-out, so `pnpm test` covers it directly.
+  - `sassSafeCssPlugin()` is a Rollup plugin. It applies `wrapOperatorFallbacks` to the generated Tailwind file only. It must come before `servicenowFrontEndPlugins(...)`, because Rollup runs transform hooks in plugin order and the preset's Sass step is a transform.
   - `minifyCssPlugin()` is the Rollup plugin described above.
-- **`now.prebuild.mjs`** exports `[buildTailwind, buildClient]`. Tailwind runs first, because the Rollup build bundles the file it writes. `buildClient` is the original Rollup build with `minifyCssPlugin()` added after the SDK plugins.
-- **`now.dev.mjs`** runs `buildTailwindCss` once, so the first page load has styles. It then starts `watchTailwindCss` next to the existing Rollup `watch(...)`. The Tailwind process is killed on process `exit`, on `SIGINT` (Ctrl+C, exit code 130) and on `SIGTERM` (IDE or process manager, exit code 143).
+- **`now.prebuild.mjs`** exports `[buildTailwind, buildClient]`. Tailwind runs first, because the Rollup build bundles the file it writes. `buildClient` is the original Rollup build. Its plugins are `sassSafeCssPlugin()` first, then the SDK plugins, then `minifyCssPlugin()`.
+- **`now.dev.mjs`** runs `buildTailwindCss` once, so the first page load has styles. It then starts `watchTailwindCss` next to the existing Rollup `watch(...)`, whose plugins are `[sassSafeCssPlugin(), servicenowFrontEndPlugins(...)]`. The Tailwind process is killed on process `exit`, on `SIGINT` (Ctrl+C, exit code 130) and on `SIGTERM` (IDE or process manager, exit code 143).
 - **`src/client/styles/app.css`** is the only CSS source file. There is no hand-written CSS for layout or components.
 - **`src/client/css.d.ts`** declares `*.css` modules so `import './generated/tailwind.css'` typechecks.
 - **`scripts/check-css.mjs`** is the review check. See "Verify" below.
+- **`scripts/test-sass-safe.mjs`** is the unit test for `wrapOperatorFallbacks` (`pnpm test`).
 - **`scripts/fixtures/not-scanned.tsx`** holds a class (`bg-[#123456]`) that must never be generated. It sits outside `src/client`, so the `@source` glob does not scan it.
 
 ### Purge rules
@@ -70,7 +76,15 @@ Run these from the project root:
 pnpm build && pnpm check:css
 ```
 
-Expected: the build log has a line like `Generated Tailwind CSS: src/client/generated/tailwind.css (37146 bytes)`, followed by `Build completed successfully`. `check:css` prints `check:css passed (1 shipped CSS file(s) checked)` and exits 0.
+Unit test for the fallback rewrite:
+
+```sh
+pnpm test
+```
+
+Expected: `test-sass-safe passed (9 cases)`. A failing case prints the input and the assertion diff.
+
+Expected build output: the build log has a line like `Generated Tailwind CSS: src/client/generated/tailwind.css (37146 bytes)`, followed by `Build completed successfully`. `check:css` prints `check:css passed (1 shipped CSS file(s) checked)` and exits 0.
 
 `check:css` enforces four rules and reports every failure:
 
@@ -88,7 +102,7 @@ For the dev watch, run `pnpm dev`, add a class to a component, and within a few 
 1. Install the pinned packages: `pnpm add -D -E tailwindcss@4 @tailwindcss/cli@4 daisyui@5 lightningcss` (in this repo: 4.3.5, 4.3.5, 5.8.3, 1.33.0). Check the `package.json` pins afterwards.
 2. Copy `now.tailwind.mjs` to the project root, and `scripts/check-css.mjs` and `scripts/fixtures/not-scanned.tsx` to `scripts/`.
 3. Add the entry CSS at `src/client/styles/app.css` (see the file in this repo).
-4. Wire `now.prebuild.mjs` (export the array of steps) and `now.dev.mjs` as in this repo.
+4. Wire `now.prebuild.mjs` (export the array of steps) and `now.dev.mjs` as in this repo. In both hooks, `sassSafeCssPlugin()` must be the first plugin, before `servicenowFrontEndPlugins(...)`. Copy `scripts/test-sass-safe.mjs` too, and add its `test` script.
 5. Add `src/client/generated/` to `.gitignore`.
 6. Import `./generated/tailwind.css` from your entry point, and add `src/client/css.d.ts` if you typecheck.
 7. Run `pnpm build && pnpm check:css`.
