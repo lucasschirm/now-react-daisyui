@@ -38,7 +38,7 @@ export default function Hover3dPage(): JSX.Element {
 
             <DemoSection title="Tilt card" description="The face follows the pointer across its nine zones.">
                 <TiltCard
-                    className="h-48 w-80 rounded-2xl bg-linear-to-br from-primary to-secondary text-primary-content"
+                    className="h-48 w-64 rounded-2xl sm:w-80 bg-linear-to-br from-primary to-secondary text-primary-content"
                     label="Hover me"
                 />
             </DemoSection>
@@ -64,7 +64,7 @@ export default function Hover3dPage(): JSX.Element {
                 <div className="flex flex-wrap items-end gap-8">
                     <TiltCard className="h-32 w-48 rounded-xl bg-base-300 text-base-content" label="Small" />
                     <TiltCard className="h-48 w-72 rounded-2xl bg-base-300 text-base-content" label="Medium" />
-                    <TiltCard className="h-64 w-96 rounded-3xl bg-base-300 text-base-content" label="Large" />
+                    <TiltCard className="h-64 w-64 rounded-3xl sm:w-96 bg-base-300 text-base-content" label="Large" />
                 </div>
             </DemoSection>
         </div>

@@ -43,29 +43,31 @@ export default function NavbarPage(): JSX.Element {
             </DemoSection>
 
             <DemoSection title="Start, center and end" description="The center section holds a horizontal menu.">
-                <div className={COLOR_CLASS.base}>
-                    <div className="navbar-start">
-                        <RouteLink component={SLUG} className="btn btn-ghost text-xl">
-                            Brand
-                        </RouteLink>
-                    </div>
-                    <div className="navbar-center">
-                        <ul className="menu menu-horizontal px-1">
-                            <li>
-                                <RouteLink component={SLUG}>Home</RouteLink>
-                            </li>
-                            <li>
-                                <RouteLink component={SLUG}>Reports</RouteLink>
-                            </li>
-                            <li>
-                                <RouteLink component={SLUG}>Settings</RouteLink>
-                            </li>
-                        </ul>
-                    </div>
-                    <div className="navbar-end">
-                        <button type="button" className="btn btn-ghost">
-                            Menu
-                        </button>
+                <div className="w-full overflow-x-auto">
+                    <div className={`${COLOR_CLASS.base} min-w-max`}>
+                        <div className="navbar-start">
+                            <RouteLink component={SLUG} className="btn btn-ghost text-xl">
+                                Brand
+                            </RouteLink>
+                        </div>
+                        <div className="navbar-center">
+                            <ul className="menu menu-horizontal px-1">
+                                <li>
+                                    <RouteLink component={SLUG}>Home</RouteLink>
+                                </li>
+                                <li>
+                                    <RouteLink component={SLUG}>Reports</RouteLink>
+                                </li>
+                                <li>
+                                    <RouteLink component={SLUG}>Settings</RouteLink>
+                                </li>
+                            </ul>
+                        </div>
+                        <div className="navbar-end">
+                            <button type="button" className="btn btn-ghost">
+                                Menu
+                            </button>
+                        </div>
                     </div>
                 </div>
             </DemoSection>
