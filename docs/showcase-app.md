@@ -74,7 +74,20 @@ Notes per category: which components need JavaScript, which are pure CSS, and an
 
 ### Actions
 
-_Added by Task 5._
+Six pages: Button, Dropdown, FAB / Speed Dial, Modal, Swap, Theme Controller. Verified in a headless browser (`pnpm dev`).
+
+- **Pure CSS, no JavaScript:** Button (every color, style, size and shape; the `loading` spinner and `btn-active` are CSS too),
+  and the open and close behaviour of Dropdown and FAB. Those two open when they get focus (`:focus-within`), so a click on the
+  trigger opens them and a click outside closes them.
+- **Needs JavaScript for Escape:** Dropdown. CSS cannot react to a key, so the page blurs the focused element on Escape. FAB needs
+  no key handling.
+- **Needs JavaScript (`showModal`):** Modal. The button calls `showModal()` on a ref, and Escape comes from the native dialog. A click
+  on the backdrop (the `<dialog>` itself, not the `.modal-box`) calls `close()`.
+- **Pure CSS swap, React state for text:** Swap. The toggle is a hidden checkbox inside a label, so the CSS swaps the on and off content
+  without JavaScript. The page keeps the checkbox controlled only to print its state.
+- **Theme Controller uses shared state:** its inputs are controlled by `useTheme()`. daisyUI's theme controller is global (`:root:has(input.theme-controller:checked)`),
+  so the page's inputs change the whole app and the navbar switcher follows them. Each input is a checkbox, radio, or toggle with a `value` naming a theme.
+- **FAB is static on this page:** daisyUI's `.fab` is `position: fixed` (the viewport corner), so the demo sets `static` to keep it in its card.
 
 ### Data display (part 1)
 
