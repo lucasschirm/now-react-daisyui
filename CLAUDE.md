@@ -47,7 +47,7 @@ Two source trees, configured by `now.config.json` together with SDK defaults:
 
 ### Routing
 
-The UI page is one URL, `x_2350307_twdaisy_showcase.do`. Each component page is `x_2350307_twdaisy_showcase.do?component=<slug>`, and no slug or an unknown slug shows the home page. Use query strings only, never hash routes (`#...`), because hash routes break inside the Polaris iframe. `useRouteParam` reads `location.search`. Links inside the app use `RouteLink`.
+The UI page is one URL, `x_2350307_twdaisy_showcase.do`. Each component page is `x_2350307_twdaisy_showcase.do?component=<slug>`, and no slug or an unknown slug shows the home page. The Employee Slate experience is `?experience=employee-slate`, with `&section=<home|canvas|inbox|orgchart>` (a missing or unknown section shows `home`, and an unknown experience shows the showcase). It replaces the showcase shell; see `docs/employee-slate-experience.md`. Use query strings only, never hash routes (`#...`), because hash routes break inside the Polaris iframe. `useRouteParam` reads `location.search`, and `setRouteParams` sets several keys in one history entry. Links inside the app use `RouteLink`.
 
 ### How the front end is built
 

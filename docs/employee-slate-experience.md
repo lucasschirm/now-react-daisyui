@@ -39,3 +39,179 @@ set under the `data-theme` element, so a `:root` lookup would not see them. With
 
 The classes are generated only when a source file uses them. The purge scans `src/client` only, so the utilities appear
 in the built CSS once the experience components use them.
+
+## Routing
+
+The experience is selected by two query parameters. Both are query strings, never hash routes, because hash routes break
+inside the Polaris iframe (see [showcase-app.md](showcase-app.md)).
+
+| URL | Shows |
+|---|---|
+| `?experience=employee-slate` | The experience, section `home` |
+| `?experience=employee-slate&section=canvas` | Section `canvas` (also `inbox`, `orgchart`) |
+| `?experience=employee-slate&section=nope` | Section `home` (an unknown or missing section) |
+| `?experience=nope` | The showcase home (an unknown experience) |
+| `?component=button` | The showcase, as before |
+
+How it works:
+
+- `App.tsx` reads `useRouteParam('experience')`. When the value is `employee-slate` it returns `<EmployeeSlatePage />`
+  instead of the drawer shell. Every hook in `App` runs before that return, so the hook order does not change.
+- The title is `Employee Slate · Tailwind CSS + daisyUI showcase`. The existing title effect covers it, and the Polaris
+  permalink uses the same query string.
+- The section is read with `useRouteParam('section')` and `parseSection` (in `nav.ts`). Unknown values become `home`.
+- `setRouteParams({ ... })` (in `useRouteParam.ts`) sets several keys in one `pushState`. A `null` value deletes the key.
+  The home card calls `setRouteParams({ experience: 'employee-slate', component: null })`, so a showcase `component`
+  does not stay in the URL. Browser back returns to the previous URL, so Back from a section returns to the home view.
+- Every link is an `<a href="?experience=employee-slate&section=<id>">`. A plain left click is prevented and calls the
+  router. Modifier and middle clicks keep the browser's default, as `RouteLink` does.
+
+## Shell and sidebar
+
+Files: `src/client/experiences/employee-slate/` (`SlateShell.tsx`, `SlateSidebar.tsx`, `nav.ts`, `icons.tsx`,
+`storage.ts`, `EmployeeSlatePage.tsx`).
+
+### Why the theme is nested
+
+The experience sets `data-theme="sand"` (or `sand-dark`) on its own root `div`. It never changes `<html>` or the
+`showcase-theme` key, so leaving the experience restores the showcase theme exactly as it was. Nesting also keeps the
+Sand palette scoped to the experience: the root paints its own background (`bg-es-surface`) and text colour, so it does
+not depend on the page-level `:root` rule in `app.css`, or on the ServiceNow platform's unlayered `html, body` paint.
+
+### Layout
+
+`SlateShell` is a grid, `grid h-screen grid-cols-[auto_1fr] overflow-hidden`. The first column is the sidebar `aside`,
+and the second is the content area. The page card has `rounded-t-[27.2px]`, and its sticky header holds the Back button.
+When `pageKey` (the section) changes, the old content fades out over 150ms, then the new content renders with no enter
+animation. With reduced motion the swap is immediate.
+
+### Sidebar
+
+The `aside` is the grid column. It is 52px wide when collapsed and 18rem (288px) when expanded above 1024px, so the
+content moves. The width transition is `duration-250` with `cubic-bezier(0.3,0,0.29,1)`, on both the `aside` and the
+`nav`. Between 769px and 1024px the `aside` stays 52px, and the expanded `nav` overlays the content (see "Mobile" for
+the phone case).
+
+Values used (from the capture, spec sections 2, 3 and 5):
+
+- Section item: 40×40 (`h-10 w-10`), `rounded-[9999px]`, icon 24×24 with a 20×20 SVG, label `text-sm leading-5`.
+- Rail padding `py-4 px-3`, so the first item sits at x = 12.
+- Active and hover background `bg-secondary` (`#e3e2df` in Sand light). Focus outline 2px `primary` with offset 2px.
+- Divider `h-px self-stretch mx-2 bg-es-divider`.
+- Expanded `nav` border `border-r border-es-divider`.
+- Surface `bg-es-surface` (`#edece9` light, `#0d0d0c` dark), from Task 1.
+- Tooltips on the collapsed rail only: `tooltip tooltip-right` with `data-tip`. While a tray is open they are hidden
+  with `before:hidden after:hidden`, and the rail background becomes `bg-base-300`.
+
+Expanded state is kept in `EmployeeSlatePage`. It starts from `localStorage['slate-sidebar-expanded'] === '1'` and is
+written on every change as `'1'` or `'0'`. Every storage access goes through `storage.ts`, which wraps it in try/catch.
+When storage is blocked the rail still expands and collapses, and it simply does not remember the state.
+
+Reduced motion: every transition in the experience has `motion-reduce:transition-none`, and the page fade in JS swaps at
+once when `prefers-reduced-motion: reduce` matches.
+
+### Scheme
+
+`scheme` starts from `localStorage['slate-color-scheme']` (`light` or `dark`). With no stored value, it follows
+`matchMedia('(prefers-color-scheme: dark)')`. Task 3 adds the switch.
+
+### Deviations from the brief's literal classes
+
+- `rounded-[9999px]` instead of `rounded-full`. Tailwind 4's `rounded-full` computes to `3.35544e+07px` in Chromium, so
+  the capture's `9999px` is written out.
+- The `nav` has `overflow-hidden` only when expanded. When collapsed the tooltips extend past the 52px rail (see
+  `hover-collapsed.png`), so `overflow-hidden` would clip them. Tooltips are hidden while expanded anyway.
+- The expanded label has `max-w-full`. Without a `max-width` value the capture's `max-width` transition cannot run.
+- The labels and tray items have `text-left`. A `button` centres its text by default, which moved "Chat history" and
+  "Notifications" to the middle of the expanded rail.
+
+### Verify
+
+`e2e/employee-slate.spec.ts`, desktop rail group. At 1440×900: the rail is 52px. The first item is 40×40 at x = 12,
+the root background is `rgb(237, 236, 233)`, and the item's `border-radius` is `9999px`. The expand test samples the nav
+width inside the page at 100ms (between 52 and 288) and at 400ms (exactly 288). The `main` element then sits at x = 288.
+
+## Mobile
+
+At 768px and below there is no rail. `SlateMobileMenu` renders a top bar and the menu. The page card gets
+`max-[768px]:pt-[52px]`, so the top bar does not cover the content.
+
+### Top bar and menu
+
+- The top bar is `absolute inset-x-0 top-0 z-[3] flex h-16 px-4 py-3`, and holds the `Expand Menu` button
+  (`tooltip tooltip-bottom`, `data-tip="Open"`).
+- The menu overlay is `fixed inset-0 z-[9999] bg-black/40 backdrop-blur-[2px]`, with `role="dialog"` and
+  `aria-label="Navigation"`. Its panel is `w-4/5` (312px at 390px wide) with `bg-es-surface`.
+- The menu opens and closes at once, with no animation. It closes on a pick (which also calls `setRouteParams`), on a
+  click on the dimmed area outside the panel, on the close button, on Escape, and when the viewport grows past 768px.
+
+### Layout check
+
+At 390px the grid has one visible child (the sidebar is `display: none`). The content therefore sits in the `auto`
+column, which stretches to the full width, and the `1fr` column stays empty. The e2e suite checks that the page does not
+overflow horizontally at 390px for each section.
+
+### Diagrams
+
+Widths are CSS pixels. `|` marks an edge, and `[..]` marks a control.
+
+1440 collapsed (rail 52px, content from x = 52):
+
+```
+ 0    52
+ +----+-----------------------------------------+
+ |[=] | [<]                                     |  rail: 52px, icons only
+ |(H) |                                         |  content starts at x = 52
+ |( ) |   Canvas          (h1, text-3xl)        |
+ |( ) |                                         |
+ |----|                                         |
+ |( ) |                                         |
+ |    |                                         |
+ |(bl)|                                         |  Notifications
+ |(us)|                                         |  user avatar
+ +----+-----------------------------------------+
+```
+
+1440 expanded (rail 288px, the content moves to x = 288):
+
+```
+|[=]  Employee Slate     |  [<]
+| Home                   |  Canvas
+| Canvas                 |
+| Tasks and requests     |
+| Org chart              |
+|------------------------|
+| Chat history           |
+|                        |
+| Notifications          |
+| [user]                 |
+```
+
+900 expanded (tablet overlay, the aside stays 52px and the content does not move):
+
+```
+|[=] |  main x = 52, unchanged
+|Home|  (the nav is 288px wide and sits over the content, z 9999)
+|Cvs |
+|Tsk |
+```
+
+390 menu (no rail; the top bar is 64px; the panel is 80%, 312px):
+
+```
++-----------------------------+----------+
+| [=] Employee Slate          | dimmed   |  overlay, bg-black/40
+| (Home)                      |          |  panel 312px, bg-es-surface
+| Canvas                      |          |
+| Tasks and requests          |          |
+| Org chart                   |          |
+| ----------------------      |          |
+| Chat history                |          |
++-----------------------------+----------+
+```
+
+### Verify
+
+`e2e/employee-slate.spec.ts`: the phone menu test (390×844) checks that the nav is hidden, the dialog is open with a
+312px panel, a pick closes it and sets the section, and Escape and a click at (370, 400) close it. The shrink test
+expands at 1280 and then resizes to 375, and checks that the page has no horizontal overflow and no open dialog.
