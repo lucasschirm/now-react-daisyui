@@ -58,6 +58,8 @@ Deploy first (`pnpm run deploy`). If the CSS changed, open `https://<instance>/c
 instance serves the previous stylesheet and the theme tests fail (see `docs/tailwind-daisyui-integration.md`, "ServiceNow
 page runtime quirks", (d)). Expected result: `159 passed`.
 
+The Employee Slate tests in `e2e/employee-slate.spec.ts` open each page through `gotoSlate`, which waits for the stylesheet to apply before a test interacts, because on the instance the `/uxta/` CSS can land after the first React render.
+
 Set `E2E_BASE_URL` to the showcase UI page and give the login through the environment. Never put credentials in a file
 that is committed:
 

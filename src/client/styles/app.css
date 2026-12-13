@@ -4,32 +4,32 @@
   themes: light --default, dark --prefersdark;
 }
 
-/* ServiceNow Next Experience "Sand" theme (Lux), mapped to daisyUI. See docs/sand-theme.md for the token mapping. */
+/* ServiceNow Lux (AIUX) Employee Slate theme, captured from /aiux/employeeslate on 2026-12-13. See docs/sand-theme.md. */
 @plugin "daisyui/theme" {
   name: "sand";
   color-scheme: light;
-  --color-base-100: rgb(255 255 255);
-  --color-base-200: rgb(244 243 241);
-  --color-base-300: rgb(233 232 229);
-  --color-base-content: rgb(0 0 0);
-  --color-primary: rgb(0 40 60);
-  --color-primary-content: rgb(255 255 255);
-  --color-secondary: rgb(228 227 224);
-  --color-secondary-content: rgb(0 0 0);
-  --color-accent: rgb(134 246 115);
-  --color-accent-content: rgb(22 21 19);
-  --color-neutral: rgb(42 42 39);
-  --color-neutral-content: rgb(249 248 246);
-  --color-info: rgb(39 114 234);
-  --color-info-content: rgb(255 255 255);
-  --color-success: rgb(13 135 91);
-  --color-success-content: rgb(255 255 255);
-  --color-warning: rgb(200 173 66);
-  --color-warning-content: rgb(40 33 8);
-  --color-error: rgb(233 30 30);
-  --color-error-content: rgb(255 255 255);
+  --color-base-100: #ffffff;
+  --color-base-200: #f4f3f0;
+  --color-base-300: #edece9;
+  --color-base-content: #000000;
+  --color-primary: #0e4e69;
+  --color-primary-content: #ffffff;
+  --color-secondary: #e3e2df;
+  --color-secondary-content: #343331;
+  --color-accent: #68e353;
+  --color-accent-content: #000000;
+  --color-neutral: #171614;
+  --color-neutral-content: #ffffff;
+  --color-info: #2a6edc;
+  --color-info-content: #f4f9ff;
+  --color-success: #00834f;
+  --color-success-content: #f1fcf5;
+  --color-warning: #8d6e00;
+  --color-warning-content: #fffbc9;
+  --color-error: #e2161c;
+  --color-error-content: #fff7f6;
   --radius-selector: 0.5rem;
-  --radius-field: 0.5rem;
+  --radius-field: 0.75rem;
   --radius-box: 2rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
@@ -41,34 +41,44 @@
 @plugin "daisyui/theme" {
   name: "sand-dark";
   color-scheme: dark;
-  --color-base-100: rgb(31 31 29);
-  --color-base-200: rgb(26 25 23);
-  --color-base-300: rgb(13 13 12);
-  --color-base-content: rgb(233 232 229);
-  --color-primary: rgb(138 159 172);
-  --color-primary-content: rgb(0 40 60);
-  --color-secondary: rgb(62 61 59);
-  --color-secondary-content: rgb(233 232 229);
-  --color-accent: rgb(134 246 115);
-  --color-accent-content: rgb(22 21 19);
-  --color-neutral: rgb(216 215 212);
-  --color-neutral-content: rgb(31 31 29);
-  --color-info: rgb(122 163 227);
-  --color-info-content: rgb(14 35 67);
-  --color-success: rgb(39 182 130);
-  --color-success-content: rgb(9 40 29);
-  --color-warning: rgb(188 159 40);
-  --color-warning-content: rgb(41 35 9);
-  --color-error: rgb(229 135 135);
-  --color-error-content: rgb(69 15 15);
+  --color-base-100: #0d0d0c;
+  --color-base-200: #1a1917;
+  --color-base-300: #1f1f1d;
+  --color-base-content: #e8e7e5;
+  --color-primary: #0b4d67;
+  --color-primary-content: #ffffff;
+  --color-secondary: #282725;
+  --color-secondary-content: #d0cfcd;
+  --color-accent: #69e454;
+  --color-accent-content: #000000;
+  --color-neutral: #d0cfcd;
+  --color-neutral-content: #1f1f1d;
+  --color-info: #347bed;
+  --color-info-content: #011335;
+  --color-success: #009159;
+  --color-success-content: #00180a;
+  --color-warning: #9c7a00;
+  --color-warning-content: #1b1300;
+  --color-error: #f22e2b;
+  --color-error-content: #340000;
   --radius-selector: 0.5rem;
-  --radius-field: 0.5rem;
+  --radius-field: 0.75rem;
   --radius-box: 2rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
   --depth: 0;
   --noise: 0;
+}
+
+/* Employee Slate values daisyUI has no variable for (AIUX --theme-background and --neutral-400). See docs/employee-slate-experience.md. */
+@layer base {
+  [data-theme="sand"] { --es-surface: #edece9; --es-divider: #c2c1be; }
+  [data-theme="sand-dark"] { --es-surface: #0d0d0c; --es-divider: #3e3e3b; }
+}
+@theme inline {
+  --color-es-surface: var(--es-surface);
+  --color-es-divider: var(--es-divider);
 }
 
 /* The ServiceNow platform's global theme CSS paints html and body (background and text) from the platform's own tokens.

@@ -38,15 +38,27 @@ Below `lg` the navbar's start and end groups size to their content and the title
 |---|---|
 | `src/client/themes.ts` | `themes` (the four daisyUI themes enabled in `styles/app.css`: `light`, `dark`, `sand`, `sand-dark`), the `Theme` type, and `THEME_LABELS` (the switcher labels: Light, Dark, Sand, Sand dark). |
 | `src/client/types/polaris.d.ts` | The `fireTop` type for the Polaris host. |
-| `src/client/hooks/useRouteParam.ts` | `useRouteParam(name)`: a `useSyncExternalStore` over `location.search`. The setter writes with `pushState` and dispatches `showcase:routechange`. Exports `PAGE_PATH`. |
+| `src/client/hooks/useRouteParam.ts` | `useRouteParam(name)`: a `useSyncExternalStore` over `location.search`. The setter writes with `pushState` and dispatches `showcase:routechange`. `setRouteParams(next)` sets several keys in one history entry (`null` deletes a key). Exports `PAGE_PATH`. |
 | `src/client/components/RouteLink.tsx` | `<a href="?component=<slug>">` (`href="?"` for home). A plain left-click calls the setter. Modifier and middle clicks use the browser. |
 | `src/client/components/ThemeProvider.tsx` | `ThemeProvider` / `useTheme()`: owns the `showcase-theme` storage and `data-theme` on `<html>`. |
 | `src/client/registry.ts` | `categories`, `components`, and the `Category` / `ComponentEntry` types. |
 | `src/client/components/DemoSection.tsx` | A titled daisyUI card that wraps one example. |
-| `src/client/pages/HomePage.tsx` | The home page: an intro, a link to the integration doc, and one card group per non-empty category. |
-| `src/client/App.tsx` | The shell: drawer (controlled, closes on navigation), navbar, theme dropdown, sidebar (empty categories hidden), and routing. Sets `document.title` and notifies Polaris. |
+| `src/client/pages/HomePage.tsx` | The home page: an intro, a link to the integration doc, an "Experiences" card group (Employee Slate, first), and one card group per non-empty category. |
+| `src/client/App.tsx` | The shell: drawer (controlled, closes on navigation), navbar, theme dropdown, sidebar (empty categories hidden), and routing. Sets `document.title` and notifies Polaris. With `?experience=employee-slate` it returns `EmployeeSlatePage` instead (see [employee-slate-experience.md](employee-slate-experience.md), "Routing"). |
 | `src/client/main.tsx` | Renders `<ThemeProvider><App /></ThemeProvider>`. |
 | `scripts/check-css.mjs` | `REQUIRED_CLASSES` now includes the shell's classes (`.drawer-toggle`, `.menu-title`, `.theme-controller`, `.dropdown`, `.card`). |
+
+### Routing: the experience parameter
+
+The showcase has one experience so far, selected by `?experience=employee-slate`. `App` reads that parameter next to
+`component`, and renders `EmployeeSlatePage` in place of the drawer shell when it matches. Every other value, including
+an unknown one, shows the showcase as before. The experience has its own `section` parameter (`home`, `canvas`, `inbox`,
+`orgchart`; missing or unknown means `home`). The full routing rules are in
+[employee-slate-experience.md](employee-slate-experience.md), "Routing".
+The experience's section pages (Home, Canvas, Tasks and requests, Org chart) and the floating ask bar are described in [employee-slate-experience.md](employee-slate-experience.md), "Pages".
+
+All hooks in `App` run before the early return for the experience, so switching between the two views does not change
+the hook order.
 
 ### Flow: registry to sidebar, home, and router
 

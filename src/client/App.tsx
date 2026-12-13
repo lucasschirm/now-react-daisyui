@@ -4,6 +4,7 @@ import RouteLink from './components/RouteLink'
 import { useTheme } from './components/ThemeProvider'
 import { PAGE_PATH, useRouteParam } from './hooks/useRouteParam'
 import HomePage from './pages/HomePage'
+import EmployeeSlatePage from './experiences/employee-slate/EmployeeSlatePage'
 import { categories, components } from './registry'
 import { THEME_LABELS, themes } from './themes'
 import type { CustomEventWithFireTop } from './types/polaris'
@@ -42,9 +43,16 @@ function ThemeSwitcher(): JSX.Element {
 
 export default function App(): JSX.Element {
     const [slug] = useRouteParam('component')
+    // An experience replaces the whole showcase shell. See docs/employee-slate-experience.md.
+    const [experience] = useRouteParam('experience')
+    const inExperience = experience === 'employee-slate'
     const active = components.find((entry) => entry.slug === slug)
     const ActivePage = active ? active.Page : HomePage
-    const title = active ? `${active.name} · ${SITE_TITLE}` : SITE_TITLE
+    const title = inExperience
+        ? `Employee Slate · ${SITE_TITLE}`
+        : active
+          ? `${active.name} · ${SITE_TITLE}`
+          : SITE_TITLE
     // Controlled, so a sidebar pick can close the drawer on narrow screens.
     const [drawerOpen, setDrawerOpen] = useState(false)
 
@@ -63,6 +71,9 @@ export default function App(): JSX.Element {
     useEffect(() => {
         setDrawerOpen(false)
     }, [slug])
+
+    // Hooks above, so this early return does not skip any.
+    if (inExperience) return <EmployeeSlatePage />
 
     const visibleCategories = categories.filter((category) =>
         components.some((entry) => entry.category === category)
