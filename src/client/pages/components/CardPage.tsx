@@ -44,7 +44,7 @@ export default function CardPage(): JSX.Element {
             </div>
 
             <DemoSection title="Basic card" description="card-body holds the title, the text and the actions.">
-                <div className="card w-96 bg-base-200 shadow-sm">
+                <div className="card w-full max-w-sm bg-base-200 shadow-sm sm:w-96">
                     <div className="card-body">
                         <h3 className="card-title">Card title</h3>
                         <p>A short paragraph that explains what the card holds.</p>
@@ -56,7 +56,7 @@ export default function CardPage(): JSX.Element {
             </DemoSection>
 
             <DemoSection title="Image and actions" description="figure holds the image at the top of the card.">
-                <div className="card w-96 bg-base-200 shadow-sm">
+                <div className="card w-full max-w-sm bg-base-200 shadow-sm sm:w-96">
                     <figure>
                         <img src={ART_SRC} alt="Abstract landscape" />
                     </figure>
@@ -104,9 +104,9 @@ export default function CardPage(): JSX.Element {
             </DemoSection>
 
             <DemoSection title="Side by side" description="card-side puts the image beside the body, for wide screens.">
-                <div className="card card-side w-full max-w-xl bg-base-200 shadow-sm">
-                    <figure className="w-1/2">
-                        <img src={ART_SRC} alt="Abstract landscape, side" className="h-full w-full object-cover" />
+                <div className="card w-full max-w-xl bg-base-200 shadow-sm sm:card-side">
+                    <figure className="w-full sm:w-1/2">
+                        <img src={ART_SRC} alt="Abstract landscape, side" className="h-48 w-full object-cover sm:h-full" />
                     </figure>
                     <div className="card-body">
                         <h3 className="card-title">Side card</h3>

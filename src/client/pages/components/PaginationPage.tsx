@@ -32,38 +32,40 @@ function PaginationDemo({ size = 'default' }: { size?: keyof typeof ITEM_CLASS }
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="join" role="group" aria-label="Pagination">
-                <button
-                    type="button"
-                    className={classes.idle}
-                    disabled={current === 1}
-                    onClick={() => setCurrent((page) => Math.max(1, page - 1))}
-                >
-                    «
-                </button>
-                {pages.map((page) => {
-                    const isCurrent = page === current
-                    return (
-                        <button
-                            key={page}
-                            type="button"
-                            className={isCurrent ? classes.active : classes.idle}
-                            aria-current={isCurrent ? 'page' : undefined}
-                            aria-label={`Page ${page}`}
-                            onClick={() => setCurrent(page)}
-                        >
-                            {page}
-                        </button>
-                    )
-                })}
-                <button
-                    type="button"
-                    className={classes.idle}
-                    disabled={current === PAGE_COUNT}
-                    onClick={() => setCurrent((page) => Math.min(PAGE_COUNT, page + 1))}
-                >
-                    »
-                </button>
+            <div className="w-full overflow-x-auto">
+                <div className="join" role="group" aria-label="Pagination">
+                    <button
+                        type="button"
+                        className={classes.idle}
+                        disabled={current === 1}
+                        onClick={() => setCurrent((page) => Math.max(1, page - 1))}
+                    >
+                        «
+                    </button>
+                    {pages.map((page) => {
+                        const isCurrent = page === current
+                        return (
+                            <button
+                                key={page}
+                                type="button"
+                                className={isCurrent ? classes.active : classes.idle}
+                                aria-current={isCurrent ? 'page' : undefined}
+                                aria-label={`Page ${page}`}
+                                onClick={() => setCurrent(page)}
+                            >
+                                {page}
+                            </button>
+                        )
+                    })}
+                    <button
+                        type="button"
+                        className={classes.idle}
+                        disabled={current === PAGE_COUNT}
+                        onClick={() => setCurrent((page) => Math.min(PAGE_COUNT, page + 1))}
+                    >
+                        »
+                    </button>
+            </div>
             </div>
             <p className="text-base-content/70">
                 Page {current} of {PAGE_COUNT}

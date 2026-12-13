@@ -4,6 +4,7 @@ The shell is the frame every component page sits in: a daisyUI drawer layout, a 
 `?component=<slug>` routing, and a home page. It is built only from daisyUI classes and Tailwind utilities,
 so the component pages only add registry entries. The CSS comes from the Tailwind build (see `tailwind-daisyui-integration.md`).
 Below `lg` the navbar's start and end groups size to their content and the title truncates, so the bar stays within narrow screens and pages do not scroll horizontally.
+- Demos must fit a 375px screen. Inherently wide demos (many buttons, a full navbar, a megamenu bar) sit in an `overflow-x-auto` wrapper so the page itself never scrolls horizontally.
 
 ## Why
 

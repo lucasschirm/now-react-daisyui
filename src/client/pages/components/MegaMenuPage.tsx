@@ -22,43 +22,45 @@ function MegaMenuDemo({ className, prefix }: { className: string; prefix: string
     const solutions = `${prefix}-solutions`
 
     return (
-        <nav className={className} aria-label="Mega menu demo">
-            <span className="megamenu-active" aria-hidden="true" />
-            <button type="button" popoverTarget={products}>
-                Products
-            </button>
-            <div id={products} popover="auto" className="w-72 rounded-box bg-base-100 p-4 shadow-xl">
-                <ul className="menu w-full">
-                    <li>
-                        <RouteLink component={SLUG}>Analytics</RouteLink>
-                    </li>
-                    <li>
-                        <RouteLink component={SLUG}>Automation</RouteLink>
-                    </li>
-                    <li>
-                        <RouteLink component={SLUG}>Integrations</RouteLink>
-                    </li>
-                    <li>
-                        <RouteLink component={SLUG}>Security</RouteLink>
-                    </li>
-                </ul>
-            </div>
-            <button type="button" popoverTarget={solutions}>
-                Solutions
-            </button>
-            <div id={solutions} popover="auto" className="w-72 rounded-box bg-base-100 p-4 shadow-xl">
-                <ul className="menu w-full">
-                    <li>
-                        <RouteLink component={SLUG}>Small business</RouteLink>
-                    </li>
-                    <li>
-                        <RouteLink component={SLUG}>Enterprise</RouteLink>
-                    </li>
-                </ul>
-            </div>
-            <RouteLink component={SLUG}>Pricing</RouteLink>
-            <RouteLink component={SLUG}>Docs</RouteLink>
-        </nav>
+        <div className="w-full overflow-x-auto">
+            <nav className={className} aria-label="Mega menu demo">
+                <span className="megamenu-active" aria-hidden="true" />
+                <button type="button" popoverTarget={products}>
+                    Products
+                </button>
+                <div id={products} popover="auto" className="w-72 rounded-box bg-base-100 p-4 shadow-xl">
+                    <ul className="menu w-full">
+                        <li>
+                            <RouteLink component={SLUG}>Analytics</RouteLink>
+                        </li>
+                        <li>
+                            <RouteLink component={SLUG}>Automation</RouteLink>
+                        </li>
+                        <li>
+                            <RouteLink component={SLUG}>Integrations</RouteLink>
+                        </li>
+                        <li>
+                            <RouteLink component={SLUG}>Security</RouteLink>
+                        </li>
+                    </ul>
+                </div>
+                <button type="button" popoverTarget={solutions}>
+                    Solutions
+                </button>
+                <div id={solutions} popover="auto" className="w-72 rounded-box bg-base-100 p-4 shadow-xl">
+                    <ul className="menu w-full">
+                        <li>
+                            <RouteLink component={SLUG}>Small business</RouteLink>
+                        </li>
+                        <li>
+                            <RouteLink component={SLUG}>Enterprise</RouteLink>
+                        </li>
+                    </ul>
+                </div>
+                <RouteLink component={SLUG}>Pricing</RouteLink>
+                <RouteLink component={SLUG}>Docs</RouteLink>
+            </nav>
+        </div>
     )
 }
 
