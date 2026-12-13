@@ -26,6 +26,16 @@ function slateUrl(section?: string): string {
     return url.toString()
 }
 
+// Opens the experience and waits for the stylesheet to apply before a test interacts. On the instance the generated CSS
+// is served from /uxta/ and can land after React's first render, so an early click can focus a control without firing.
+// The root has bg-es-surface once the CSS applies.
+async function gotoSlate(page: Page, section?: string): Promise<void> {
+    await page.goto(slateUrl(section))
+    await expect
+        .poll(() => page.locator('[data-theme^="sand"]').first().evaluate((el) => getComputedStyle(el).backgroundColor))
+        .not.toBe('rgba(0, 0, 0, 0)')
+}
+
 // The nav width, sampled inside the page so the number is read at the same moment as the rest of the page.
 async function navWidth(page: Page): Promise<number> {
     return page.locator(NAV).evaluate((el) => el.getBoundingClientRect().width)
@@ -44,7 +54,7 @@ test.describe('routing', () => {
 
     test('sections switch from the rail', async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 })
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         const canvas = page.locator('[role=tab][aria-label="Canvas"]')
         await canvas.click()
         await expect(page).toHaveURL(/section=canvas/)
@@ -62,7 +72,7 @@ test.describe('routing', () => {
     test('unknown params fall back', async ({ page }) => {
         await page.goto(`${baseUrl()}?experience=nope`)
         await expect(page.locator('main')).toContainText(HOME_TEXT)
-        await page.goto(slateUrl('nope'))
+        await gotoSlate(page, 'nope')
         await expect(page.locator('main h1')).toContainText(GREETING_TEXT)
     })
 })
@@ -71,7 +81,7 @@ test.describe('desktop rail', () => {
     test.use({ viewport: { width: 1440, height: 900 } })
 
     test('rail matches the capture', async ({ page }) => {
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         await expect(page.locator(NAV)).toBeVisible()
         expect(await navWidth(page)).toBe(52)
         const home = page.getByRole('tab', { name: 'Home', exact: true })
@@ -89,7 +99,7 @@ test.describe('desktop rail', () => {
 
     test('expand animates to 288px and pushes content', async ({ page }) => {
         const errors = collectErrors(page)
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         // One evaluate: the click and both samples happen in the page, so Node-to-browser latency cannot skew the timing.
         const samples = await page.evaluate(
             () =>
@@ -123,7 +133,7 @@ test.describe('desktop rail', () => {
     })
 
     test('hover uses the secondary colour', async ({ page }) => {
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         const canvas = page.locator('[role=tab][aria-label="Canvas"]')
         await canvas.hover()
         await page.waitForTimeout(300)
@@ -131,7 +141,7 @@ test.describe('desktop rail', () => {
     })
 
     test('collapses again and keeps the stored state', async ({ page }) => {
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         await page.locator(TOGGLE).click()
         await expect.poll(() => navWidth(page)).toBe(288)
         await page.locator(COLLAPSE).click()
@@ -142,7 +152,7 @@ test.describe('desktop rail', () => {
     })
 
     test('rapid toggling settles', async ({ page }) => {
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         // Three clicks with no waits. An odd count ends expanded.
         await page.locator(TOGGLE).click()
         await page.locator(COLLAPSE).click()
@@ -160,7 +170,7 @@ test.describe('desktop rail', () => {
             Storage.prototype.setItem = blocked
         })
         const errors = collectErrors(page)
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         await page.locator(TOGGLE).click()
         await expect.poll(() => navWidth(page)).toBe(288)
         // The dev runtime logs "Failed to clear all caches" when storage is blocked. The showcase home does the same,
@@ -173,7 +183,7 @@ test.describe('tablet', () => {
     test.use({ viewport: { width: 900, height: 800 } })
 
     test('tablet expand overlays the content', async ({ page }) => {
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         await page.locator(TOGGLE).click()
         await expect.poll(() => navWidth(page)).toBe(288)
         expect(await page.locator('main').evaluate((el) => el.getBoundingClientRect().x)).toBe(52)
@@ -184,7 +194,7 @@ test.describe('phone', () => {
     test.use({ viewport: { width: 390, height: 844 } })
 
     test('phone menu', async ({ page }) => {
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         await expect(page.locator(NAV)).toBeHidden()
         const dialog = page.getByRole('dialog', { name: 'Navigation' })
 
@@ -210,7 +220,7 @@ test.describe('phone', () => {
 
     test('shrink after expand', async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 900 })
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         await page.locator(TOGGLE).click()
         await expect.poll(() => navWidth(page)).toBe(288)
         await page.setViewportSize({ width: 375, height: 800 })
@@ -225,7 +235,7 @@ for (const width of [1440, 390]) {
         test(`no errors and no overflow: ${section.label} at ${width}`, async ({ page }) => {
             await page.setViewportSize({ width, height: 900 })
             const errors = collectErrors(page)
-            await page.goto(slateUrl(section.id))
+            await gotoSlate(page, section.id)
             await expect(page.locator('main h1')).toContainText(section.h1)
             expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
             expect(errors).toEqual([])
@@ -250,7 +260,7 @@ test.describe('trays', () => {
     test.use({ viewport: { width: 1440, height: 900 } })
 
     test('notifications tray wipes in and fades out', async ({ page }) => {
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         // The wipe and the fade are sampled inside the page, so Node latency does not skew the timing.
         const wipe = await page.evaluate(
             () =>
@@ -305,7 +315,7 @@ test.describe('trays', () => {
     })
 
     test('tray toggled twice quickly ends closed', async ({ page }) => {
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         await page.locator(BELL_TAB).click()
         await page.locator(BELL_TAB).click()
         await page.waitForTimeout(400)
@@ -314,7 +324,7 @@ test.describe('trays', () => {
     })
 
     test('a tray reopened during its fade stays open', async ({ page }) => {
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         await page.locator(BELL_TAB).click()
         await page.waitForTimeout(400)
         await page.locator(BELL_TAB).click()
@@ -326,7 +336,7 @@ test.describe('trays', () => {
     })
 
     test('the close button and Escape close the tray', async ({ page }) => {
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         const dialog = page.getByRole('dialog', { name: 'Chat history' })
         await page.locator(CHAT_TAB).click()
         await expect(dialog).toBeVisible()
@@ -340,7 +350,7 @@ test.describe('trays', () => {
     })
 
     test('tray next to the expanded sidebar', async ({ page }) => {
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         await expect(page.locator(`${CHAT_TAB} .bg-error`)).toHaveCount(1)
         await page.locator(TOGGLE).click()
         await expect.poll(() => navWidth(page)).toBe(288)
@@ -351,7 +361,7 @@ test.describe('trays', () => {
     })
 
     test('mark all as read clears the bell dot', async ({ page }) => {
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         await page.locator(BELL_TAB).click()
         const dialog = page.getByRole('dialog', { name: 'Notifications' })
         await expect(dialog.locator('.status-primary')).toHaveCount(3)
@@ -362,7 +372,7 @@ test.describe('trays', () => {
     })
 
     test('a pick closes the open tray', async ({ page }) => {
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         await page.locator(CHAT_TAB).click()
         await expect(page.getByRole('dialog', { name: 'Chat history' })).toBeVisible()
         await page.locator('[role=tab][aria-label="Canvas"]').click()
@@ -373,7 +383,7 @@ test.describe('trays', () => {
 test.describe('tray on resize', () => {
     test('tray resize to phone', async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 900 })
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         await page.locator(BELL_TAB).click()
         await expect(page.getByRole('dialog', { name: 'Notifications' })).toBeVisible()
         await page.setViewportSize({ width: 375, height: 800 })
@@ -388,7 +398,7 @@ test.describe('phone tray', () => {
     test.use({ viewport: { width: 390, height: 844 } })
 
     test('phone chat history opens a full-width tray', async ({ page }) => {
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         await page.getByRole('button', { name: 'Expand Menu' }).click()
         await page.getByRole('dialog', { name: 'Navigation' }).getByRole('button', { name: 'Chat history' }).click()
         await expect(page.getByRole('dialog', { name: 'Navigation' })).toHaveCount(0)
@@ -404,7 +414,7 @@ test.describe('user menu', () => {
         await page.goto(pageUrl())
         await pickTheme(page, 'dark')
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         await expect(page.locator('div[data-theme="sand"]')).toBeVisible()
 
         await page.locator(USER_BUTTON).click()
@@ -424,7 +434,7 @@ test.describe('user menu', () => {
     })
 
     test('user menu closes on Escape and leaves the tray open', async ({ page }) => {
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         await page.locator(CHAT_TAB).click()
         await page.locator(USER_BUTTON).click()
         await expect(page.getByRole('menu')).toBeVisible()
@@ -434,7 +444,7 @@ test.describe('user menu', () => {
     })
 
     test('user menu closes on an outside click', async ({ page }) => {
-        await page.goto(slateUrl())
+        await gotoSlate(page)
         await page.locator(USER_BUTTON).click()
         await expect(page.getByRole('menu')).toBeVisible()
         await page.mouse.click(700, 400)
@@ -450,13 +460,13 @@ test.describe('pages', () => {
     test.use({ viewport: { width: 1440, height: 900 } })
 
     test('home ask bar echoes', async ({ page }) => {
-        await page.goto(slateUrl('home'))
+        await gotoSlate(page, 'home')
         const ask = page.getByRole('textbox', { name: ASK_LABEL })
         await ask.fill('vpn')
         await ask.press('Enter')
         await expect(page.locator(STATUS)).toHaveText('You asked: vpn')
 
-        await page.goto(slateUrl('home'))
+        await gotoSlate(page, 'home')
         await page.getByRole('textbox', { name: ASK_LABEL }).press('Enter')
         await expect(page.locator(STATUS)).toHaveCount(0)
 
@@ -465,7 +475,7 @@ test.describe('pages', () => {
     })
 
     test('home ask bar matches the capture', async ({ page }) => {
-        await page.goto(slateUrl('home'))
+        await gotoSlate(page, 'home')
         const form = page.locator('form').first()
         const box = await form.evaluate((el) => {
             const style = getComputedStyle(el)
@@ -481,7 +491,7 @@ test.describe('pages', () => {
     })
 
     test('canvas view more lists five', async ({ page }) => {
-        await page.goto(slateUrl('canvas'))
+        await gotoSlate(page, 'canvas')
         const titles = page.locator('main p.truncate')
         await expect(titles).toHaveCount(2)
         await page.getByRole('button', { name: 'View more' }).click()
@@ -490,7 +500,7 @@ test.describe('pages', () => {
     })
 
     test('approvals empty state', async ({ page }) => {
-        await page.goto(slateUrl('inbox'))
+        await gotoSlate(page, 'inbox')
         const approve = page.getByRole('button', { name: 'Approve' })
         await expect(approve).toHaveCount(3)
         for (const remaining of [2, 1, 0]) {
@@ -503,7 +513,7 @@ test.describe('pages', () => {
     })
 
     test('org chart search', async ({ page }) => {
-        await page.goto(slateUrl('orgchart'))
+        await gotoSlate(page, 'orgchart')
         const search = page.getByRole('searchbox', { name: 'Search for an employee' })
         await search.fill('zzz')
         await expect(page.getByText('No contents to show')).toBeVisible()
@@ -512,7 +522,7 @@ test.describe('pages', () => {
     })
 
     test('floating ask bar sends to home', async ({ page }) => {
-        await page.goto(slateUrl('canvas'))
+        await gotoSlate(page, 'canvas')
         await page.getByRole('textbox', { name: ASK_LABEL }).fill('printer')
         await page.getByRole('textbox', { name: ASK_LABEL }).press('Enter')
         await expect(page).toHaveURL(/section=home/)
@@ -524,7 +534,7 @@ test.describe('pages', () => {
             const box = await page.locator('form').filter({ has: page.getByRole('textbox', { name: ASK_LABEL }) }).boundingBox()
             return box ? box.x + box.width / 2 : -1
         }
-        await page.goto(slateUrl('canvas'))
+        await gotoSlate(page, 'canvas')
         await expect(page.locator(NAV)).toBeVisible()
         expect(Math.abs((await centre()) - 746)).toBeLessThanOrEqual(1)
         await page.locator(TOGGLE).click()
@@ -534,7 +544,7 @@ test.describe('pages', () => {
 
     test('floating ask bar stays in the phone viewport', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 })
-        await page.goto(slateUrl('canvas'))
+        await gotoSlate(page, 'canvas')
         const box = await page.locator('form').filter({ has: page.getByRole('textbox', { name: ASK_LABEL }) }).boundingBox()
         expect(box).not.toBeNull()
         expect(box!.x).toBeGreaterThanOrEqual(0)
@@ -543,7 +553,7 @@ test.describe('pages', () => {
     })
 
     test('page fade on navigation', async ({ page }) => {
-        await page.goto(slateUrl('home'))
+        await gotoSlate(page, 'home')
         // Sampled inside one evaluate, so Node round trips do not hide the fade. The fade starts on the next animation
         // frame, so a single sample at 40ms is timing-dependent under load. The test keeps the lowest opacity seen while
         // the old content is still mounted, then reads the settled page after the 150ms fade.
