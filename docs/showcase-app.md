@@ -78,7 +78,16 @@ _Added by Task 5._
 
 ### Data display (part 1)
 
-_Added by Task 6._
+Pages: Avatar, Badge, Card, Carousel, Chat bubble, Collapse, Countdown, Diff. Accordion is not in daisyUI 5.8.3, so it has no page.
+
+- **Pure CSS (no JavaScript):** Avatar, Badge, Card, Chat bubble. Also the arrow and plus Collapse examples (a plain checkbox toggles them; checked in the browser), the fixed `collapse-open` and `collapse-close` examples, and the Diff resizer, which is the browser's native `resize: horizontal`.
+- **JavaScript:**
+  - Countdown ticks with `setInterval` and writes the digits into `--value` through a cast style. The interval is cleared on unmount.
+  - Carousel buttons call `scrollBy` on the carousel element. The carousel itself is CSS scroll snapping. The buttons are `<button>`s, not `#item` anchors, so the URL keeps only its `?component=` query.
+  - Collapse keeps its state in React where the page shows the state as text ("State: open", "Open item: ...").
+- **Accordion (one open at a time):** daisyUI has no accordion component. The Collapse page shows the pattern: radio inputs that share one `name`, so the browser allows only one checked item. React state only drives the text.
+- **Diff dragging:** the handle is a 12px native CSS resize grip at the bottom-right of the diff. Mouse drag works (checked in headless Chromium). Touch drag also worked in headless Chromium with synthetic CDP touch events, but this was not tried on a real phone or tablet, and the grip is small, so touch precision is limited.
+
 
 ### Data display (part 2)
 

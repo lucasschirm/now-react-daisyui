@@ -30,7 +30,7 @@ const REQUIRED_CLASSES = [
     // Actions (Task 5)
     ...[],
     // Data display, part 1 (Task 6)
-    ...[],
+    ...['.collapse-arrow', '.avatar', '.avatar-group', '.badge', '.card-body', '.carousel', '.carousel-item', '.chat', '.chat-bubble', '.countdown', '.diff'],
     // Data display, part 2 (Task 7)
     ...[],
     // Navigation (Task 8)
