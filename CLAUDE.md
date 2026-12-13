@@ -23,6 +23,7 @@ The package manager is pnpm (v12).
 | Build app + package (runs Tailwind first) | `pnpm build` (`now-sdk build`) |
 | Check the built CSS | `pnpm check:css` (run after `pnpm build`) |
 | Unit tests for the CSS rewrites, and the Prototype.js source scan | `pnpm test` |
+| CI build (no instance needed; also runs in GitHub Actions) | `pnpm exec now-sdk build --frozenKeys` |
 | Deploy to instance | `pnpm run deploy` (`now-sdk install`). **Not** `pnpm deploy`: that is a built-in pnpm command and does something else. |
 | Local dev server (proxies to instance) | `pnpm dev` (`now-sdk run dev`) |
 | Instance auth | `npx now-sdk auth --add` (needed before deploy/dev) |

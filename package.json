@@ -3,6 +3,7 @@
     "version": "0.0.1",
     "description": "",
     "license": "UNLICENSED",
+    "packageManager": "pnpm@12.18.0",
     "imports": {
         "#now:*": "./@types/servicenow/fluent/*/index.js"
     },

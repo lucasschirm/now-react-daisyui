@@ -122,6 +122,17 @@ Also check that a failed Tailwind run fails the build: break the first line of `
 
 For the dev watch, run `pnpm dev`, add a class to a component, and within a few seconds `src/client/generated/tailwind.css` contains it, with no restart. Stopping dev with Ctrl+C leaves no `tailwindcss` process behind.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. It needs no ServiceNow instance and no credentials. It runs these steps in order:
+
+1. `pnpm typecheck`: `tsc --noEmit`.
+2. `pnpm test`: the CSS-compat unit tests and the Prototype.js source scan. These catch the two runtime bugs above before an instance does.
+3. `pnpm exec now-sdk build --frozenKeys`: the prebuild (Tailwind, then Rollup) and the SDK build. It fails if `src/fluent/generated/keys.ts` would change, so a missing or stale committed key is caught here.
+4. `pnpm check:css`: checks the shipped CSS.
+
+The job does not run the end-to-end checks. They need an instance, so they stay in "Verification on an instance".
+
 ## Copy this into your own now-sdk app
 
 Work through the list in order. Each item names the file in this repo to copy from.
