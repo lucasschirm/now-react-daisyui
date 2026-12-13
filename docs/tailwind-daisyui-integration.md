@@ -24,13 +24,15 @@ This is the build integration for a now-sdk React app. It explains why the pipel
 
 ## ServiceNow page runtime quirks
 
-Two problems come from the ServiceNow page runtime, not from Tailwind or React. Neither shows on the local dev server, so both are easy to miss until the page runs on the instance.
+Three problems come from the ServiceNow page runtime, not from Tailwind or React. None shows on the local dev server, so all are easy to miss until the page runs on the instance.
 
 **(a) Quirks mode breaks `:hover` and `:active`.** A UI page must not have a doctype. The SDK guide says so (`node_modules/@servicenow/sdk/docs/guides/ui-page-patterns-guide.md`: "Never add `<!DOCTYPE html>`"). The page therefore always renders in quirks mode (`document.compatMode === 'BackCompat'`, checked on the dev server and on the instance). In quirks mode, `:hover` and `:active` follow the [hover/active quirk](https://quirks.spec.whatwg.org/#the-active-and-hover-quirk): they match only links when the compound selector has no type, class, id, attribute or other pseudo-class. In Chromium quirks mode, `.hover-gallery > *:hover` and `.hover-gallery:has(:hover) > :nth-child(1)` do not match a hovered `<div>`. daisyUI's Hover Gallery depends on both selectors, so it never reacts to the mouse.
 
 The fix is `fixQuirksModeHover()` in `now.tailwind.mjs`, which `cssCompatPlugin()` applies to the generated CSS. It inserts `:where(*)` before each `:hover` or `:active` that starts a compound selector: `.a > *:hover` becomes `.a > :where(*):hover`, and `.a:has(:hover)` becomes `.a:has(:where(*):hover)`. `:where(*)` has zero specificity and matches every element, so the cascade is unchanged, and the selector now matches in quirks mode. `.btn:hover`, `&:hover` and `@media (hover:hover)` are left alone, because they need no rewrite. Every case is in `scripts/test-css-compat.mjs`.
 
 **(b) Prototype.js replaces `Array.from`.** The instance's UI page loads Prototype.js 1.7.3 (`window.Prototype.Version === '1.7.3'`). Its `Array.from` ignores the map function, so `Array.from({ length: 3 }, fn)` returns `[null, null, null]`. Prototype also adds enumerable methods to `Array.prototype` (`first`, `last`, `each`, ...), so a `for...in` loop over an array visits them too. The dev server does not load Prototype, so this bug appears only on the instance. Hover Gallery and Hover 3D render empty, and Pagination has no page buttons.
+
+**(c) The platform's global theme CSS paints `html` and `body`.** The UI page loads the instance's global theme stylesheet (from `<sdk:now-ux-globals>`), which sets `html, body` to `background-color: RGB(var(--now-color_background--primary, 255, 255, 255))` and a text colour from `--now-color_text--primary`, with white and dark-teal fallbacks. Those tokens follow the platform's own theme, not the daisyUI `data-theme`, so a dark daisyUI theme showed a white page with dark text. The platform rule is unlayered, so it beats every `@layer` rule, including daisyUI's own `:root` base rule. The fix is one unlayered rule in the entry CSS, `src/client/styles/app.css`: `html, body { background-color: var(--color-base-100); color: var(--color-base-content); }`, placed after the theme blocks. The dev server shows the same problem, because the global stylesheet loads there too.
 
 The rules for `src/client`:
 
