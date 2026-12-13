@@ -79,19 +79,21 @@ export default function App(): JSX.Element {
             />
             <div className="drawer-content flex min-h-screen flex-col">
                 <div className="navbar bg-base-200 sticky top-0 z-10 gap-2">
-                    <div className="navbar-start">
+                    {/* Below lg the start and end groups size to their content and the title takes the rest, truncated.
+                        From lg the groups split the bar 50/50 and the title is centered, as before. */}
+                    <div className="navbar-start w-auto shrink-0 lg:w-1/2 lg:shrink">
                         <label htmlFor="showcase-drawer" aria-label="Open sidebar" className="btn btn-square btn-ghost lg:hidden">
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                             </svg>
                         </label>
                     </div>
-                    <div className="navbar-center">
-                        <RouteLink component={null} className="btn btn-ghost text-lg font-bold">
-                            {SITE_TITLE}
+                    <div className="navbar-center min-w-0 shrink lg:shrink-0">
+                        <RouteLink component={null} className="btn btn-ghost min-w-0 max-w-full text-lg font-bold">
+                            <span className="truncate">{SITE_TITLE}</span>
                         </RouteLink>
                     </div>
-                    <div className="navbar-end">
+                    <div className="navbar-end w-auto shrink-0 lg:w-1/2 lg:shrink">
                         <ThemeSwitcher />
                     </div>
                 </div>
