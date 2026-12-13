@@ -101,6 +101,7 @@ For the dev watch, run `pnpm dev`, add a class to a component, and within a few 
 
 Work through the list in order. Each item names the file in this repo to copy from.
 
+- [ ] **Scope.** Pick a scope name that starts with your instance's vendor prefix: `x_<company code>_<name>`, at most 18 characters. Find the code in the instance's `glide.appcreator.company.code` system property. Set it in `now.config.json` (`scope`), and keep `scopeId` as the scope's own ID. The example uses `x_2350307_twdaisy` (17 characters) on an instance whose code is `2350307`.
 - [ ] **Dependencies.** Install the four packages pinned exactly: `pnpm add -D -E tailwindcss@4.3.5 @tailwindcss/cli@4.3.5 daisyui@5.8.3 lightningcss@1.33.0`. Check that `package.json` has no `^` or `~` on them. Also add `"typecheck": "tsc --noEmit"` if you use it.
 - [ ] **`allowBuilds`.** Copy the `allowBuilds` block from `pnpm-workspace.yaml`. Only packages with install scripts need an entry. This example lists `@parcel/watcher` and `@swc/core`. Tailwind and lightningcss have no install script (they ship platform binaries as optional packages), so they need no entry.
 - [ ] **`now.tailwind.mjs`.** Copy it to the project root unchanged. It holds `buildTailwindCss`, `watchTailwindCss`, `wrapOperatorFallbacks`, `sassSafeCssPlugin` and `minifyCssPlugin`.
@@ -124,6 +125,7 @@ Work through the list in order. Each item names the file in this repo to copy fr
 - **The CSS is inlined into the JS and not served from `/uxta/`.** The SDK extracts a stylesheet only when it is over 14,336 characters (`14 * 1024`). Smaller CSS is inlined into the bundle, which is correct but not what this example expects. Check the size with `wc -c src/client/generated/tailwind.css`, and compare it with 14,336.
 - **Sass error "Operators aren't allowed in plain CSS".** A `var()` fallback contains math, which the Sass plain-CSS parser rejects (see "Why"). `sassSafeCssPlugin()` is missing from one of the two hooks, or it is not the first plugin. Put it first in both.
 - **Dev leaves a Tailwind watcher running.** Stop dev by sending SIGINT or SIGTERM to the node process that runs `.../@servicenow/sdk/bin/index.js run dev` (find it with `ps`). Do not signal the `sh` wrapper above it, because the hook's exit handlers run only in the node process. If a `tailwindcss` process is still running afterwards, stop it by its PID from `ps`.
+- **`Unable to install third party application '<scope>'`.** The instance rejects the scope before it installs anything. The scope must start with the instance's vendor prefix (`glide.appcreator.company.code`), as `x_<company code>_<name>`, and be at most 18 characters. A scope without the instance's prefix (for example `x_<other-name>_app`) is treated as a third-party Store app and refused. Rename the scope in `now.config.json`, then grep the repo for the old name (`git grep -n <old-scope>`), because the scope appears in `src/fluent/ui-pages`, `src/client/hooks/useRouteParam.ts` and the generated `src/fluent/generated/keys.ts`. Delete `keys.ts` and run `pnpm build` to regenerate it. The error message names the scope but not the cause, so check the prefix first. The execution tracker link that `now-sdk` prints has the detail.
 - **`pnpm deploy` does something else.** `pnpm deploy` is a pnpm built-in. Use `pnpm run deploy`.
 - **The dev page goes blank after `pnpm build`.** The build deletes and rewrites `src/client/generated/tailwind.css` and `dist/static`, which the running dev server serves. Stop dev and start it again with `pnpm dev`.
 
@@ -133,14 +135,14 @@ Run these on a dev instance that the repo owner has approved. Do not use a produ
 
 1. Add the instance credential: `npx now-sdk auth --add` (interactive). In a container, use the environment-variable setup from the checklist above.
 2. Deploy: `pnpm run deploy`. Expected: exit 0, and the install summary reports success.
-3. Open `https://<instance>/x_tailwind_daisyui_showcase.do` in a browser. In devtools, confirm the CSS is requested from `/uxta/…assetx` and not inlined in the JS. Confirm the CSS response is minified (no indented lines).
+3. Open `https://<instance>/x_2350307_twdaisy_showcase.do` in a browser. In devtools, confirm the CSS is requested from `/uxta/…assetx` and not inlined in the JS. Confirm the CSS response is minified (no indented lines).
 4. Confirm the theme switcher changes the theme and the choice survives a reload. Confirm every `?component=<slug>` page for every slug in the registry renders. Confirm `?component=nope` shows the home page.
 5. Confirm that Tailwind preflight does not visibly clash with what `<sdk:now-ux-globals>` loads. Compare the ServiceNow chrome on the page with and without the showcase CSS, or state what you observed.
 
 Without a browser login, a command-line check gives a first signal. An unauthenticated request to the page should redirect to the login or session page, not return the page.
 
 ```sh
-curl -s -o /dev/null -w "%{http_code}\n" https://<instance>/x_tailwind_daisyui_showcase.do
+curl -s -o /dev/null -w "%{http_code}\n" https://<instance>/x_2350307_twdaisy_showcase.do
 ```
 
 Results: Verified by the controller on <date>: see PR

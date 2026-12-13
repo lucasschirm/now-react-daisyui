@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project goal
 
-This is a ServiceNow scoped app (`x_tailwind_daisyui`) built with the ServiceNow SDK (`now-sdk`). It is a reference example of **Tailwind CSS + daisyUI** running inside the `now-sdk` build and deploy flow. Its UI is a React 19 + TypeScript UI Page, a showcase of daisyUI components.
+This is a ServiceNow scoped app (`x_2350307_twdaisy`) built with the ServiceNow SDK (`now-sdk`). It is a reference example of **Tailwind CSS + daisyUI** running inside the `now-sdk` build and deploy flow. Its UI is a React 19 + TypeScript UI Page, a showcase of daisyUI components.
 
 - `pnpm build` runs Tailwind (with daisyUI), minifies the output, and produces only the CSS the app uses.
 - That CSS is bundled and packaged into the scope by the normal SDK build, so `pnpm run deploy` ships it. There are no CDN links and no manual uploads.
@@ -34,7 +34,7 @@ Packages that run install scripts must be listed under `allowBuilds` in `pnpm-wo
 
 Two source trees, configured by `now.config.json` together with SDK defaults:
 
-- `src/fluent/**/*.now.ts`: **Fluent** metadata (ServiceNow records written in TypeScript). `src/fluent/ui-pages/showcase.now.ts` defines the `UiPage` record. It imports `src/client/index.html` and serves it at `x_tailwind_daisyui_showcase.do`.
+- `src/fluent/**/*.now.ts`: **Fluent** metadata (ServiceNow records written in TypeScript). `src/fluent/ui-pages/showcase.now.ts` defines the `UiPage` record. It imports `src/client/index.html` and serves it at `x_2350307_twdaisy_showcase.do`.
 - `src/client/`: the React + TypeScript front end. `index.html` includes `<sdk:now-ux-globals>` and loads `main.tsx` as a module.
   - `main.tsx` imports the generated CSS and renders `<ThemeProvider><App /></ThemeProvider>`.
   - `App.tsx` is the shell: a daisyUI drawer, a navbar with the theme switcher, the sidebar, and the page for the current route.
@@ -45,7 +45,7 @@ Two source trees, configured by `now.config.json` together with SDK defaults:
 
 ### Routing
 
-The UI page is one URL, `x_tailwind_daisyui_showcase.do`. Each component page is `x_tailwind_daisyui_showcase.do?component=<slug>`, and no slug or an unknown slug shows the home page. Use query strings only, never hash routes (`#...`), because hash routes break inside the Polaris iframe. `useRouteParam` reads `location.search`. Links inside the app use `RouteLink`.
+The UI page is one URL, `x_2350307_twdaisy_showcase.do`. Each component page is `x_2350307_twdaisy_showcase.do?component=<slug>`, and no slug or an unknown slug shows the home page. Use query strings only, never hash routes (`#...`), because hash routes break inside the Polaris iframe. `useRouteParam` reads `location.search`. Links inside the app use `RouteLink`.
 
 ### How the front end is built
 

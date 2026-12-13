@@ -8,7 +8,7 @@ import { useCallback, useSyncExternalStore } from 'react'
 // after pushState, and the store listens to both popstate (back/forward) and that event.
 
 // The Polaris page path. The parent frame uses it for the permalink. See docs/showcase-app.md.
-export const PAGE_PATH = 'x_tailwind_daisyui_showcase.do'
+export const PAGE_PATH = 'x_2350307_twdaisy_showcase.do'
 
 const ROUTE_CHANGE_EVENT = 'showcase:routechange'
 
