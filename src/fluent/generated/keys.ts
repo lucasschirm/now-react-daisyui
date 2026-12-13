@@ -28,7 +28,15 @@ declare global {
                     },
                     {
                         table: 'sys_ux_lib_asset'
+                        id: '0bc72c5525c84da7a05b1a555da943a4'
+                        key: {
+                            name: 'x_tailwind_daisyui/vendor-react-dom--f2587a67'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
                         id: '7ed2006d2f7045a5957d90afa888c675'
+                        deleted: true
                         key: {
                             name: 'x_tailwind_daisyui/vendor-react-dom--37d902c4'
                         }
@@ -36,6 +44,7 @@ declare global {
                     {
                         table: 'sys_ux_lib_asset'
                         id: '922cf366201248dc80f4a416cb287761'
+                        deleted: true
                         key: {
                             name: 'x_tailwind_daisyui/vendor-react-dom--37d902c4.js.map'
                         }
@@ -45,6 +54,13 @@ declare global {
                         id: 'a4a24f4d469f4a5a825e3a670c9c8f38'
                         key: {
                             endpoint: 'x_tailwind_daisyui_showcase.do'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
+                        id: 'a7781d253c79436eb55d51ed91df1a6a'
+                        key: {
+                            name: 'x_tailwind_daisyui/vendor-react-dom--f2587a67.js.map'
                         }
                     },
                     {

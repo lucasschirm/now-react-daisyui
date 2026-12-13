@@ -30,6 +30,7 @@
     },
     "dependencies": {
         "react": "19.x",
+        "react-day-picker": "9.13.1",
         "react-dom": "19.x"
     }
 }

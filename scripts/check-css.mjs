@@ -38,7 +38,7 @@ const REQUIRED_CLASSES = [
     // Feedback (Task 9)
     ...['.alert', '.alert-success', '.loading', '.loading-spinner', '.progress', '.radial-progress', '.skeleton', '.toast', '.tooltip'],
     // Data input (Task 10)
-    ...[],
+    ...['.checkbox', '.fieldset', '.file-input', '.filter', '.label', '.radio', '.range', '.rating', '.select', '.input', '.textarea', '.toggle', '.validator', '.otp', '.react-day-picker'],
     // Layout (Task 11)
     ...['.divider', '.footer', '.hero', '.hero-content', '.indicator', '.indicator-item', '.join-item', '.mask', '.mask-squircle', '.stack'],
     // Mockup (Task 12)
