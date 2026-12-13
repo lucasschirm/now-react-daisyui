@@ -1,5 +1,5 @@
 import { servicenowFrontEndPlugins, rollup, glob } from '@servicenow/isomorphic-rollup'
-import { buildTailwindCss, minifyCssPlugin, sassSafeCssPlugin } from './now.tailwind.mjs'
+import { buildTailwindCss, minifyCssPlugin, cssCompatPlugin } from './now.tailwind.mjs'
 
 /**
  * Prebuild script for building the client assets of the application before running the rest of the build.
@@ -46,8 +46,9 @@ async function buildClient({ rootDir, config, fs, path, logger, registerExplicit
         // Search all HTML files in the client directory to find entry points
         input: htmlFilePattern,
         plugins: [
-            // Rewrite operator fallbacks before the SDK's Sass step. It must be first (see now.tailwind.mjs).
-            sassSafeCssPlugin(),
+            // Rewrite the Tailwind CSS (operator fallbacks, quirks-mode hover) before the SDK's Sass step.
+            // It must be first (see now.tailwind.mjs).
+            cssCompatPlugin(),
             // Use the default set of ServiceNow plugins for Rollup
             // configured for the scope name and root directory
             servicenowFrontEndPlugins({

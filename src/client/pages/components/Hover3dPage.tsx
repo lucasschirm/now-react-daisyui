@@ -10,7 +10,7 @@ function TiltCard({ className, label }: { className: string; label: string }): J
             <figure className={className}>
                 <div className="flex h-full w-full items-center justify-center text-xl font-bold">{label}</div>
             </figure>
-            {Array.from({ length: 8 }, (_, index) => (
+            {[...Array(8).keys()].map((index) => (
                 <div key={index} />
             ))}
         </div>

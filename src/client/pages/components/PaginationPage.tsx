@@ -28,7 +28,7 @@ const ITEM_CLASS = {
 function PaginationDemo({ size = 'default' }: { size?: keyof typeof ITEM_CLASS }): JSX.Element {
     const [current, setCurrent] = useState(1)
     const classes = ITEM_CLASS[size]
-    const pages = Array.from({ length: PAGE_COUNT }, (_, index) => index + 1)
+    const pages = [...Array(PAGE_COUNT).keys()].map((index) => index + 1)
 
     return (
         <div className="flex flex-col gap-3">

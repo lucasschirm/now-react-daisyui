@@ -13,7 +13,7 @@ function FileInputDemo({ className, label, multiple = false, disabled = false }:
                 aria-label={label}
                 multiple={multiple}
                 disabled={disabled}
-                onChange={(event) => setNames(Array.from(event.target.files ?? []).map((file) => file.name))}
+                onChange={(event) => setNames([...(event.target.files ?? [])].map((file) => file.name))}
             />
             <p className="text-sm text-base-content/70">
                 Value: {names.length > 0 ? names.join(', ') : 'no file selected'}
