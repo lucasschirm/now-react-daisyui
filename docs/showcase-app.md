@@ -130,7 +130,38 @@ The slugs match the daisyUI docs URLs (`hover-3d` maps to Hover 3D), not the "Ho
 
 ### Navigation
 
-_Added by Task 8._
+Pages: Breadcrumbs (`breadcrumbs`), Dock (`dock`), Link (`link`), Menu (`menu`), Navbar (`navbar`), Pagination (`pagination`), Steps (`steps`), Tabs (`tabs`), Mega Menu (`megamenu`).
+
+- **Why the Dock is overridden.** daisyUI's `.dock` is `position: fixed` at the bottom of the viewport, so a dock
+  on a demo page would cover the showcase's own content. Each dock demo sits in a `relative` box with a fixed height
+  (`h-40`, `overflow-hidden`), and the dock gets the Tailwind `absolute` utility on top of `dock`. The utility layer
+  wins over daisyUI's component layer, so the dock stays inside its box. The `dock-active` class marks the selected item.
+- **Which components need JavaScript.** Dock, Tabs, Steps and Pagination keep their active item in React state (`useState`)
+  and change it on click, so they need JavaScript. Mega Menu needs no React state: its panels use the browser's Popover API
+  (`popover="auto"` on the panel, `popoverTarget` on the trigger), which opens, closes and dismisses them. Breadcrumbs,
+  Menu and Navbar are CSS only: no state, only daisyUI classes.
+  Link is CSS only for its links. Its one button styled as a link counts clicks with state, to show that the page stays put.
+- **Steps.** The state is the count of completed steps. Steps before the count get `step-primary`. Next completes
+  the following step, and Back un-completes the last one. Both buttons are disabled at their end.
+- **Pagination is a pattern, not a class.** daisyUI documents pagination but ships no `pagination.css`. The page builds
+  it from a `join` group of `join-item btn` buttons, and the current page gets `btn-active`. Previous and Next are
+  disabled at the ends. The current page is React state, and the buttons are not links, so the URL does not change.
+  `join`, `join-item` and `btn-active` are in `REQUIRED_CLASSES`. `btn-active` is also emitted by daisyUI's own
+  button stylesheet, so its RED check can never fail; the other two do.
+- **Mega Menu.** The top-level items are `button popoverTarget="<id>"`, and each panel is a sibling `div popover="auto" id="<id>"`.
+  The Popover API handles the click-to-open, switch-on-another-item, outside-click and Escape behavior. Each demo has its own
+  id prefix, so ids stay unique. `megamenu-vertical` is itself a popover: the nav carries `popover` and a button outside it
+  opens it, because the vertical variant's `[popovertarget]` items are headings, not triggers. Panel links are `RouteLink`s to
+  this page.
+- **Demo links stay on the showcase.** Links that navigate use `RouteLink` with this page's own slug, so a click
+  sets `?component=<this page>` and the page stays the same. The Dock and Tabs demos use buttons, and the Steps
+  demo uses buttons, so they never change the URL. No demo uses `href="#..."`, because hash routes break the
+  query-string router.
+- **Tabs docs link.** The Tabs page is slug `tabs`, but daisyUI's docs page is `/components/tab/`, so the link uses that path.
+  Each tab is followed by its own `tab-content` panel, because daisyUI shows a panel only when it directly follows its
+  active tab (`.tab-active + .tab-content`).
+- **Full class names.** Variants and sizes come from lookup objects of full strings (for example `SIZE_CLASS.sm`),
+  never from template strings, so Tailwind's scanner sees every class.
 
 ### Feedback
 
