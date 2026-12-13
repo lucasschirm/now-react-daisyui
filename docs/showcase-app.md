@@ -177,4 +177,7 @@ _Added by Task 11._
 
 ### Mockup
 
-_Added by Task 12._
+These four components are pure CSS (no JavaScript). Each one is a frame: the content goes inside it, and the frame adds the chrome (dots, an address bar, a camera notch or a code background). The pages keep the content static.
+
+- **Mockup Code** shows a string constant, not a runtime read: the first lines of `src/client/styles/app.css`. If `app.css` changes, update the constant in `src/client/pages/components/MockupCodePage.tsx` to match.
+- **Mockup Phone** is sized by its container. The page puts it in a fixed-width box (`w-64`) so it does not fill the card.
