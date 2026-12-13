@@ -27,7 +27,7 @@ export default function HomeSection(props: { question: string | null; onAsk: (te
     return (
         <div className="flex flex-col items-center gap-6 py-8">
             <h1 className="flex items-center gap-3 text-4xl leading-10 font-normal">
-                <SlateIcon name="sparkle" />
+                <SlateIcon name="sparkle" size={32} />
                 {`Hi ${USER.first}, Let's get it done!`}
             </h1>
 

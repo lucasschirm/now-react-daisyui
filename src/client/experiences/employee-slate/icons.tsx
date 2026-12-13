@@ -113,13 +113,20 @@ const GLYPHS: Record<SlateIconName, JSX.Element> = {
     ),
 }
 
-// Only the four section icons have a filled form, so `filled` is used for them alone.
-export function SlateIcon({ name, filled }: { name: SlateIconName; filled?: boolean }): JSX.Element {
+// Only the four section icons have a filled form, so `filled` is used for them alone. `size` 32 is the greeting's
+// sparkle (its wrapper is 32px and the 20x20 viewBox scales up). The wrapper classes are literal strings, for the purge.
+export function SlateIcon({ name, filled, size = 20 }: { name: SlateIconName; filled?: boolean; size?: 20 | 32 }): JSX.Element {
     return (
-        <span className="inline-flex size-6 items-center justify-center shrink-0">
+        <span
+            className={
+                size === 32
+                    ? 'inline-flex size-8 items-center justify-center shrink-0'
+                    : 'inline-flex size-6 items-center justify-center shrink-0'
+            }
+        >
             <svg
-                width="20"
-                height="20"
+                width={size}
+                height={size}
                 viewBox="0 0 20 20"
                 fill={filled ? 'currentColor' : 'none'}
                 stroke="currentColor"

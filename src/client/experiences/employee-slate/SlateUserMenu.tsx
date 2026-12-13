@@ -78,7 +78,7 @@ export default function SlateUserMenu(props: {
                 <div role="menu" aria-label="User menu" className="absolute bottom-full left-0 mb-2 w-[13.5rem] rounded-2xl bg-base-100 p-2 shadow-lg z-[1001]">
                     <MenuItem icon="user" label="Profile" role="menuitem" onClick={() => setOpen(false)} />
                     <MenuItem icon="moon" label="Dark theme" role="menuitemcheckbox" checked={dark} onClick={onToggleScheme}>
-                        <input type="checkbox" className="toggle toggle-sm ml-auto" tabIndex={-1} readOnly checked={dark} />
+                        <input type="checkbox" className="toggle toggle-sm ml-auto" tabIndex={-1} readOnly checked={dark} aria-hidden="true" />
                     </MenuItem>
                     <MenuItem icon="gear" label="Preferences" role="menuitem" onClick={() => setOpen(false)} />
                     <MenuItem icon="logout" label="Back to showcase" role="menuitem" onClick={onExit} />

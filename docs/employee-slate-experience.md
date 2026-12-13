@@ -81,7 +81,7 @@ not depend on the page-level `:root` rule in `app.css`, or on the ServiceNow pla
 ### Layout
 
 `SlateShell` is a grid, `grid h-screen grid-cols-[auto_1fr] overflow-hidden`. The first column is the sidebar `aside`,
-and the second is the content area. The page card has `rounded-t-[27.2px]`, and its sticky header holds the Back button.
+and the second is the content area. The page card has `rounded-t-[27.2px]`, and its sticky header holds the Back button, which is hidden on the top-level sections (see "Back").
 When `pageKey` (the section) changes, the old content fades out over 150ms, then the new content renders with no enter
 animation. With reduced motion the swap is immediate.
 
@@ -92,14 +92,14 @@ content moves. The width transition is `duration-250` with `cubic-bezier(0.3,0,0
 `nav`. Between 769px and 1024px the `aside` stays 52px, and the expanded `nav` overlays the content (see "Mobile" for
 the phone case).
 
-Values used (from the capture, spec sections 2, 3 and 5):
+Values used (from the capture, see Source):
 
 - Section item: 40×40 (`h-10 w-10`), `rounded-[9999px]`, icon 24×24 with a 20×20 SVG, label `text-sm leading-5`.
 - Rail padding `py-4 px-3`, so the first item sits at x = 12.
 - Active and hover background `bg-secondary` (`#e3e2df` in Sand light). Focus outline 2px `primary` with offset 2px.
 - Divider `h-px w-11/12 mx-2 bg-es-divider`: 11/12 of the items column, so it is 25.7px wide collapsed (x = 20) and about 242px expanded.
 - Expanded `nav` border `border-r border-es-divider`.
-- Surface `bg-es-surface` (`#edece9` light, `#0d0d0c` dark), from Task 1.
+- Surface `bg-es-surface` (`#edece9` light, `#0d0d0c` dark), from the capture (see Source).
 - Tooltips on the collapsed rail only: `tooltip tooltip-right` with `data-tip`. While a tray is open they are hidden
   with `before:hidden after:hidden`, and the rail background becomes `bg-base-300`.
 
@@ -115,7 +115,7 @@ once when `prefers-reduced-motion: reduce` matches.
 `scheme` starts from `localStorage['slate-color-scheme']` (`light` or `dark`). With no stored value, it follows
 `matchMedia('(prefers-color-scheme: dark)')`. The user menu switches it (see "User menu and dark mode").
 
-### Deviations from the brief's literal classes
+### Deviations from the capture's literal classes
 
 - `rounded-[9999px]` instead of `rounded-full`. Tailwind 4's `rounded-full` computes to `3.35544e+07px` in Chromium, so
   the capture's `9999px` is written out.
@@ -326,10 +326,10 @@ button and extends to the right of the rail. Its items are 40px tall buttons wit
 3. Preferences (inert; it closes the menu).
 4. Back to showcase: calls `onExit`, which clears `experience` and `section` from the URL.
 
-The Dark theme toggle is an `input` inside the menu button, as the capture's structure has it. It is `tabIndex={-1}` and
-`readOnly`, so the menu item alone takes focus and the input only shows the state. This nests interactive content inside
-a `button`, which is not valid HTML. It is kept because the brief specifies it, and the item's name and state are
-exposed by the `menuitemcheckbox` role.
+The Dark theme toggle is an `input` inside the menu button, as the capture's structure has it. It is `tabIndex={-1}`,
+`readOnly` and `aria-hidden="true"`, so the menu item alone takes focus and is announced, and the input only shows the
+state. This nests interactive content inside a `button`, which is not valid HTML. It is kept to match the capture's
+structure, and the item's name and state are exposed by the `menuitemcheckbox` role.
 
 The menu closes on an outside click (a `mousedown` listener on the document), and on Escape (see "Trays" for the Escape
 ordering). Dismissing with Escape returns focus to the button.
@@ -364,9 +364,9 @@ Everything on these pages is mock data in `data.ts`. No page calls an instance, 
 
 ### Home
 
-Mimics spec section 7. A centred column with the greeting "Hi <first name>, Let's get it done!", where the first name is
+Matches the capture's Home page. A centred column with the greeting "Hi <first name>, Let's get it done!", where the first name is
 `USER.first`. Below it is the ask bar: a rounded form with a textarea, a ghost "+" and a green mic. Three chips sit under
-it.
+it. The sparkle beside the greeting is `SlateIcon size={32}`, 32×32 as in the capture.
 
 - Enter submits, Shift+Enter adds a newline, and blank text does nothing.
 - Submitting, or clicking a chip, shows "You asked: <text>" in a `role="status"` line and clears the textarea.
@@ -374,12 +374,12 @@ it.
 
 ### Canvas
 
-Mimics spec section 8. The header is "Canvas", with its subtitle and a pencil button that does nothing. The Requests
+Matches the capture. The header is "Canvas", with its subtitle and a pencil button that does nothing. The Requests
 widget shows the first two of `REQUESTS`, and "View more" shows all five and hides itself.
 
 ### Tasks and requests
 
-Mimics spec section 8. There are two tabs, Tasks and Requests. The Requests tab lists `REQUESTS` with the same rows as
+Matches the capture. There are two tabs, Tasks and Requests. The Requests tab lists `REQUESTS` with the same rows as
 Canvas. The Tasks tab lists `APPROVALS`.
 
 - Approve or Reject fades the card out over 150ms, then removes it. With reduced motion the card leaves at once.
@@ -389,7 +389,7 @@ Canvas. The Tasks tab lists `APPROVALS`.
 
 ### Org chart
 
-Mimics spec section 8. The tree is built from `PEOPLE` by `levelsOf`, one row per level: the top manager, then Alex
+Matches the capture. The tree is built from `PEOPLE` by `levelsOf`, one row per level: the top manager, then Alex
 Morgan (highlighted with `ring-2 ring-primary`), then Alex's reports.
 
 - The search keeps the people whose name contains the query, ignoring case. A match is shown on its own row.
@@ -407,8 +407,10 @@ Pages other than Home get `pb-28`, so the bar never covers the last content.
 
 ### Back
 
-Back calls `history.back()`, as the brief specifies. It goes to the previous history entry, not to Home. On a page
-opened directly from a link, that entry can be outside the experience.
+Hidden on the four top-level sections (Home, Canvas, Tasks and requests, Org chart), as in the capture, so
+`showBack` is `false` there. The button stays in the header as `invisible`, which keeps the header height. It is
+reserved for drill-down pages. Its `onBack` calls `history.back()`, which can leave the experience when a section was
+opened directly from a link. The "sections switch from the rail" test checks that the button is hidden on Canvas.
 
 ### What is not mimicked
 
@@ -419,7 +421,6 @@ opened directly from a link, that entry can be outside the experience.
 - The Canvas pencil and the Priorities sort. Both are inert.
 - The illustrations in the empty states. The capture uses an artwork image, which is not copied. The empty states use
   text only.
-- The mic is `btn btn-circle` (48px), the brief's class. The capture's button is about 40px.
 
 ### Verify
 
@@ -432,7 +433,7 @@ E2E_CHROMIUM_PATH=... SN_SDK_KEY_SOURCE=env SN_SDK_ENCRYPTION_KEY="$(cat ~/.conf
 
 - "home ask bar echoes": Enter shows "You asked: vpn", a blank Enter shows no status, and a chip echoes its text.
 - "home ask bar matches the capture": the form has `border-radius: 32px` and background `rgb(244, 243, 240)`, the mic is
-  `rgb(104, 227, 83)`, and the greeting is 36px.
+  `rgb(104, 227, 83)` and 40×40, the greeting is 36px, and the sparkle's SVG is 32×32.
 - "canvas view more lists five" and "approvals empty state" check the counts and the completed list.
 - "org chart search": "zzz" shows "No contents to show", and "alex" shows one card.
 - "floating ask bar sends to home": the bar on Canvas sends `printer` to Home.

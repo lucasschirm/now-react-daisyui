@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { baseUrl, collectErrors, pageUrl } from './helpers'
 
 // The Employee Slate experience: routing, the sidebar rail (52px, expands to 288px), the tablet overlay and the phone
-// menu. Values come from docs/superpowers/specs/2026-12-13-employee-slate-capture.md, sections 2, 3 and 5.
+// menu. Values come from the capture (see "Source" and "Shell and sidebar" in docs/employee-slate-experience.md).
 
 const NAV = 'nav[aria-label="Sidebar Navigation"]'
 const TOGGLE = 'button[aria-label="Expand sidebar navigation"]'
@@ -51,6 +51,9 @@ test.describe('routing', () => {
         expect(page.url()).not.toContain('#')
         await expect(canvas).toHaveAttribute('aria-selected', 'true')
         await expect(page.locator('main h1')).toHaveText('Canvas')
+        // Canvas is a top-level section, so its Back button stays in the header but is hidden, as in the capture.
+        await expect(page.locator('header button[aria-label="Back"]')).toHaveCount(1)
+        await expect(page.locator('header button[aria-label="Back"]')).toBeHidden()
         await page.goBack()
         await expect(page.locator('[role=tab][aria-label="Home"]')).toHaveAttribute('aria-selected', 'true')
         await expect(page.locator('main h1')).toContainText(GREETING_TEXT)
@@ -77,7 +80,7 @@ test.describe('desktop rail', () => {
         const root = page.locator('[data-theme="sand"]')
         expect(await root.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(237, 236, 233)')
         expect(await home.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('9999px')
-        // The divider is w-11/12 with mx-2 (capture spec section 3): x = 20, width about 25.7px collapsed.
+        // The divider is w-11/12 with mx-2 (see "Sidebar" in the doc): x = 20, width about 25.7px collapsed.
         const divider = await page.locator(`${NAV} .h-px`).first().boundingBox()
         expect(divider?.x).toBe(20)
         expect(divider?.width).toBeGreaterThanOrEqual(25)
@@ -230,7 +233,7 @@ for (const width of [1440, 390]) {
     }
 }
 
-// Trays and the user menu. Values come from docs/superpowers/specs/2026-12-13-employee-slate-capture.md, sections 4 and 6.
+// Trays and the user menu. Values come from the capture (see "Trays" and "User menu and dark mode" in docs/employee-slate-experience.md).
 const CHAT_TAB = '[role=tab][aria-label="Chat history"]'
 const BELL_TAB = '[role=tab][aria-label="Notifications"]'
 const USER_BUTTON = 'div[role=button][aria-label="Alex Morgan"]'
@@ -439,7 +442,7 @@ test.describe('user menu', () => {
     })
 })
 
-// Section pages. Values come from docs/superpowers/specs/2026-12-13-employee-slate-capture.md, sections 7 and 8.
+// Section pages. Values come from the capture (see "Pages" in docs/employee-slate-experience.md).
 const ASK_LABEL = 'Ask or search for anything'
 const STATUS = '[role=status]'
 
@@ -474,6 +477,7 @@ test.describe('pages', () => {
         await expect(mic).toHaveCSS('background-color', 'rgb(104, 227, 83)')
         expect(await mic.boundingBox()).toMatchObject({ width: 40, height: 40 })
         await expect(page.locator('main h1')).toHaveCSS('font-size', '36px')
+        expect(await page.locator('main h1 svg').boundingBox()).toMatchObject({ width: 32, height: 32 })
     })
 
     test('canvas view more lists five', async ({ page }) => {

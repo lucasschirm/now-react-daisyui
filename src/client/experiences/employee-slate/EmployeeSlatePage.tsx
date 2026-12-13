@@ -118,7 +118,9 @@ export default function EmployeeSlatePage(): JSX.Element {
                     onNewChat={() => undefined}
                 />
             }
-            showBack={section !== 'home'}
+            // All four sections are top-level rail destinations, so none shows Back (as in the capture). The button is
+            // kept as invisible. The showBack prop and onBack serve future drill-down pages.
+            showBack={false}
             onBack={() => window.history.back()}
             pageKey={section}
             overlay={section === 'home' ? null : <FloatingAskBar onAsk={ask} />}

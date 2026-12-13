@@ -12,7 +12,7 @@ It is for developers who want Tailwind and daisyUI in their own `now-sdk` app. C
 - The generated CSS is purged to the classes the app uses and minified. The SDK packages it into the scope. On the instance it is served from `/uxta/`. There are no CDN links and no manual uploads.
 - `pnpm dev` runs Tailwind in watch mode, so a class change shows up without a restart.
 - 68 component pages, one for each daisyUI component, and a home page. Each page is a `?component=<slug>` URL inside one UI page.
-- Four themes: `light`, `dark`, `sand` and `sand-dark`. The Sand themes map ServiceNow's Sand palette to daisyUI. See [docs/sand-theme.md](docs/sand-theme.md).
+- Four themes: `light`, `dark`, `sand` and `sand-dark`. The Sand themes use the colours captured from ServiceNow's Employee Slate (Lux) experience. See [docs/sand-theme.md](docs/sand-theme.md).
 - An Employee Slate experience (`?experience=employee-slate`): a ServiceNow-style home, canvas, tasks and org chart with mock data, built on the same Tailwind and daisyUI pipeline. See [docs/employee-slate-experience.md](docs/employee-slate-experience.md).
 - A CI workflow that needs no instance (`.github/workflows/ci.yml`), and a browser suite (`pnpm e2e`) that checks the themes, routing, hover effects and layout.
 
