@@ -1,0 +1,33 @@
+import { expect, test } from '@playwright/test'
+import { collectErrors, componentSlugs, pageUrl } from './helpers'
+
+// Every component page, at desktop and phone width. One test per page and width, so a failure names the page.
+
+const HOME_TITLE = 'Tailwind CSS + daisyUI showcase'
+
+for (const width of [1280, 375]) {
+    test.describe(`at ${width}px`, () => {
+        test.use({ viewport: { width, height: 900 } })
+
+        for (const slug of componentSlugs()) {
+            test(`${slug} @ ${width}px`, async ({ page }) => {
+                const errors = collectErrors(page)
+                await page.goto(pageUrl(slug), { waitUntil: 'networkidle' })
+
+                // The page's own heading, not the home page.
+                const heading = page.locator('main h1').first()
+                await expect(heading).toBeVisible()
+                expect(await heading.textContent()).not.toBe(HOME_TITLE)
+
+                // Every page links to its daisyUI documentation.
+                await expect(page.locator('main a[href^="https://daisyui.com/components/"]').first()).toBeAttached()
+
+                // The page never scrolls sideways, at either width.
+                const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+                expect(overflow, 'horizontal overflow in px').toBeLessThanOrEqual(0)
+
+                expect(errors).toEqual([])
+            })
+        }
+    })
+}
