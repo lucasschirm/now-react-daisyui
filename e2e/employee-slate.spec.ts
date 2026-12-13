@@ -85,14 +85,17 @@ test.describe('desktop rail', () => {
         await expect(page.locator(NAV)).toBeVisible()
         expect(await navWidth(page)).toBe(52)
         const home = page.getByRole('tab', { name: 'Home', exact: true })
+        // Poll: the late /uxta/ CSS on the instance starts the rail transitions from the unstyled state.
+        await expect.poll(async () => (await home.boundingBox())?.x).toBe(12)
         const box = await home.boundingBox()
-        expect(box).toMatchObject({ x: 12, width: 40, height: 40 })
+        expect(box).toMatchObject({ width: 40, height: 40 })
         const root = page.locator('[data-theme="sand"]')
         expect(await root.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(237, 236, 233)')
         expect(await home.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('9999px')
         // The divider is w-11/12 with mx-2 (see "Sidebar" in the doc): x = 20, width about 25.7px collapsed.
+        // Poll for the same reason as the Home tab above: wait for the settled divider position.
+        await expect.poll(async () => (await page.locator(`${NAV} .h-px`).first().boundingBox())?.x).toBe(20)
         const divider = await page.locator(`${NAV} .h-px`).first().boundingBox()
-        expect(divider?.x).toBe(20)
         expect(divider?.width).toBeGreaterThanOrEqual(25)
         expect(divider?.width).toBeLessThanOrEqual(26.5)
     })
