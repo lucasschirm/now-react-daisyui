@@ -86,7 +86,29 @@ _Added by Task 7._
 
 ### Navigation
 
-_Added by Task 8._
+Pages: Breadcrumbs (`breadcrumbs`), Dock (`dock`), Link (`link`), Menu (`menu`), Navbar (`navbar`), Steps (`steps`), Tabs (`tabs`).
+
+- **Why the Dock is overridden.** daisyUI's `.dock` is `position: fixed` at the bottom of the viewport, so a dock
+  on a demo page would cover the showcase's own content. Each dock demo sits in a `relative` box with a fixed height
+  (`h-40`, `overflow-hidden`), and the dock gets the Tailwind `absolute` utility on top of `dock`. The utility layer
+  wins over daisyUI's component layer, so the dock stays inside its box. The `dock-active` class marks the selected item.
+- **Which components need JavaScript.** Dock, Tabs and Steps keep their active item in React state (`useState`) and
+  change it on click, so they need JavaScript. Breadcrumbs, Menu and Navbar are CSS only: no state, only daisyUI classes.
+  Link is CSS only for its links. Its one button styled as a link counts clicks with state, to show that the page stays put.
+- **Steps.** The state is the count of completed steps. Steps before the count get `step-primary`. Next completes
+  the following step, and Back un-completes the last one. Both buttons are disabled at their end.
+- **Pagination is skipped.** daisyUI 5.8.3 has no pagination component (there is no `pagination.css` and no
+  pagination class in the package). So there is no `PaginationPage` and no registry entry. `join`, which the brief
+  listed for pagination, is therefore not in `REQUIRED_CLASSES`.
+- **Demo links stay on the showcase.** Links that navigate use `RouteLink` with this page's own slug, so a click
+  sets `?component=<this page>` and the page stays the same. The Dock and Tabs demos use buttons, and the Steps
+  demo uses buttons, so they never change the URL. No demo uses `href="#..."`, because hash routes break the
+  query-string router.
+- **Tabs docs link.** The Tabs page is slug `tabs`, but daisyUI's docs page is `/components/tab/`, so the link uses that path.
+  Each tab is followed by its own `tab-content` panel, because daisyUI shows a panel only when it directly follows its
+  active tab (`.tab-active + .tab-content`).
+- **Full class names.** Variants and sizes come from lookup objects of full strings (for example `SIZE_CLASS.sm`),
+  never from template strings, so Tailwind's scanner sees every class.
 
 ### Feedback
 
