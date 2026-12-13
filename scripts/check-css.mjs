@@ -34,7 +34,7 @@ const REQUIRED_CLASSES = [
     // Data display, part 2 (Task 7)
     ...[],
     // Navigation (Task 8)
-    ...['.breadcrumbs', '.dock', '.link', '.menu-horizontal', '.steps', '.step-primary', '.tabs', '.tab', '.tab-active'],
+    ...['.breadcrumbs', '.dock', '.link', '.menu-horizontal', '.join', '.join-item', '.btn-active', '.steps', '.step-primary', '.tabs', '.tab', '.tab-active', '.megamenu'],
     // Feedback (Task 9)
     ...[],
     // Data input (Task 10)
