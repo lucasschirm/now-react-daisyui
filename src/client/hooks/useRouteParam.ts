@@ -1,23 +1,32 @@
-import { useCallback, useEffect, useState } from 'react'
-import type { CustomEventWithFireTop } from '../types/polaris'
+import { useCallback, useSyncExternalStore } from 'react'
 
-// Query-string routing without a router library. Reads the parameter from location.search.
-// The setter writes it with history.pushState (never a hash) and popstate re-reads it, so back and forward work.
-// The page path is the Polaris-required `x_tailwind_daisyui_showcase.do`. See docs/showcase-app.md.
-const PAGE_PATH = 'x_tailwind_daisyui_showcase.do'
+// Query-string routing without a router library. The URL is the single source of truth.
+// Every component that calls useRouteParam reads location.search through useSyncExternalStore.
+//
+// Why a custom event: history.pushState does not fire popstate, so a link that pushes a new URL would never
+// notify the other readers (App, the sidebar, the page). The setter therefore dispatches ROUTE_CHANGE_EVENT
+// after pushState, and the store listens to both popstate (back/forward) and that event.
+
+// The Polaris page path. The parent frame uses it for the permalink. See docs/showcase-app.md.
+export const PAGE_PATH = 'x_tailwind_daisyui_showcase.do'
+
+const ROUTE_CHANGE_EVENT = 'showcase:routechange'
 
 function readParam(name: string): string | null {
     return new URLSearchParams(window.location.search).get(name)
 }
 
-export function useRouteParam(name: string): [string | null, (value: string | null) => void] {
-    const [value, setValue] = useState<string | null>(() => readParam(name))
+function subscribe(callback: () => void): () => void {
+    window.addEventListener('popstate', callback)
+    window.addEventListener(ROUTE_CHANGE_EVENT, callback)
+    return () => {
+        window.removeEventListener('popstate', callback)
+        window.removeEventListener(ROUTE_CHANGE_EVENT, callback)
+    }
+}
 
-    useEffect(() => {
-        const onPopState = () => setValue(readParam(name))
-        window.addEventListener('popstate', onPopState)
-        return () => window.removeEventListener('popstate', onPopState)
-    }, [name])
+export function useRouteParam(name: string): [string | null, (value: string | null) => void] {
+    const value = useSyncExternalStore(subscribe, () => readParam(name), () => null)
 
     const set = useCallback(
         (next: string | null) => {
@@ -27,16 +36,7 @@ export function useRouteParam(name: string): [string | null, (value: string | nu
             const search = params.toString() ? `?${params.toString()}` : ''
 
             window.history.pushState({}, '', `${window.location.pathname}${search}`)
-            setValue(next)
-
-            // Inside Polaris (iframe), also tell the parent so its address bar and history match.
-            const ce = window.CustomEvent as CustomEventWithFireTop | undefined
-            if (window.self !== window.top && ce?.fireTop) {
-                ce.fireTop('magellanNavigator.permalink.set', {
-                    relativePath: PAGE_PATH + search,
-                    title: document.title,
-                })
-            }
+            window.dispatchEvent(new Event(ROUTE_CHANGE_EVENT))
         },
         [name]
     )

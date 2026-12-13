@@ -1,11 +1,12 @@
-import { Fragment, useEffect } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import type { JSX } from 'react'
 import RouteLink from './components/RouteLink'
 import { useTheme } from './components/ThemeProvider'
-import { useRouteParam } from './hooks/useRouteParam'
+import { PAGE_PATH, useRouteParam } from './hooks/useRouteParam'
 import HomePage from './pages/HomePage'
 import { categories, components } from './registry'
 import { themes } from './themes'
+import type { CustomEventWithFireTop } from './types/polaris'
 
 const SITE_TITLE = 'Tailwind CSS + daisyUI showcase'
 
@@ -44,14 +45,38 @@ export default function App(): JSX.Element {
     const active = components.find((entry) => entry.slug === slug)
     const ActivePage = active ? active.Page : HomePage
     const title = active ? `${active.name} · ${SITE_TITLE}` : SITE_TITLE
+    // Controlled, so a sidebar pick can close the drawer on narrow screens.
+    const [drawerOpen, setDrawerOpen] = useState(false)
 
     useEffect(() => {
         document.title = title
-    }, [title])
+        // Inside Polaris (an iframe), tell the parent the new permalink. The title is current here, after the render.
+        const ce = window.CustomEvent as CustomEventWithFireTop | undefined
+        if (window.self !== window.top && ce?.fireTop) {
+            ce.fireTop('magellanNavigator.permalink.set', {
+                relativePath: PAGE_PATH + window.location.search,
+                title,
+            })
+        }
+    }, [title, slug])
+
+    useEffect(() => {
+        setDrawerOpen(false)
+    }, [slug])
+
+    const visibleCategories = categories.filter((category) =>
+        components.some((entry) => entry.category === category)
+    )
 
     return (
         <div className="drawer lg:drawer-open">
-            <input id="showcase-drawer" type="checkbox" className="drawer-toggle" />
+            <input
+                id="showcase-drawer"
+                type="checkbox"
+                className="drawer-toggle"
+                checked={drawerOpen}
+                onChange={(event) => setDrawerOpen(event.target.checked)}
+            />
             <div className="drawer-content flex min-h-screen flex-col">
                 <div className="navbar bg-base-200 sticky top-0 z-10 gap-2">
                     <div className="navbar-start">
@@ -78,7 +103,7 @@ export default function App(): JSX.Element {
                 <label htmlFor="showcase-drawer" aria-label="Close sidebar" className="drawer-overlay"></label>
                 <aside className="bg-base-200 min-h-full w-64 p-4">
                     <ul className="menu w-full">
-                        {categories.map((category) => (
+                        {visibleCategories.map((category) => (
                             <Fragment key={category}>
                                 <li className="menu-title">{category}</li>
                                 {components
