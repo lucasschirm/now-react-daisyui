@@ -176,7 +176,13 @@ Seven pages: Alert, Loading, Progress, Radial progress, Skeleton, Toast, Tooltip
 
 ### Data input
 
-_Added by Task 10._
+Fifteen pages (Calendar, Checkbox, Fieldset, File input, Filter, Label, Radio, Range, Rating, Select, Input, Textarea, Toggle, Validator, OTP). daisyUI 5.8.3 ships a CSS file for each of them.
+
+- **Pure CSS vs React state.** Every control shows its value next to it, so each one is a controlled React component. Several components are styled entirely by CSS: Fieldset and Label are layout only; the Filter hides its unchecked buttons with CSS (`:has(:checked)`); the Validator hint is shown by CSS from the browser's validation state. The OTP and Calendar pages need JavaScript for their behavior (see below).
+- **Validator** uses daisyUI's `:user-invalid` state, which applies after the user has changed the field, so the hint appears on blur or after an edit, not on page load. The hint is driven by the input's own `type`, `min`, `max` and `pattern` attributes. No custom CSS or validation code.
+- **Calendar** uses `react-day-picker` **9.13.1**, pinned exactly. daisyUI 5.8.3's `calendar.css` styles react-day-picker's v9 class names (`rdp-*`) under the `.react-day-picker` root class, so the page passes that root class through `className` and needs no other CSS. The native `<input type="date">` fallback was not needed.
+- **OTP** renders one daisyUI `otp` label per digit (one span and one input each), not one input for the whole code. That is what lets focus move between boxes. Typing a digit moves focus forward; Backspace on an empty box moves back and clears the previous digit.
+- **File input** works only because of the Sass-safe rewrite. daisyUI 5.8.3's `file-input` CSS has math inside a `var()` fallback that the Sass step rejects. See [Sass rejects math inside a var() fallback](tailwind-daisyui-integration.md#why).
 
 ### Layout
 
