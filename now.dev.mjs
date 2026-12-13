@@ -1,5 +1,5 @@
 import { servicenowFrontEndPlugins, watch } from '@servicenow/isomorphic-rollup'
-import { buildTailwindCss, watchTailwindCss } from './now.tailwind.mjs'
+import { buildTailwindCss, sassSafeCssPlugin, watchTailwindCss } from './now.tailwind.mjs'
 
 export default async ({ rootDir, config, fs, path, logger, credential }) => {
     const clientDir = path.join(rootDir, config.clientDir)
@@ -31,13 +31,18 @@ export default async ({ rootDir, config, fs, path, logger, credential }) => {
     const watcher = watch({
         fs,
         input: path.join(clientDir, '**', '*.html'),
-        plugins: servicenowFrontEndPlugins({
-            dev: true,
-            scope: config.scope,
-            rootDir: clientDir,
-            watchPaths: [staticContentDir],
-            credential,
-        }),
+        // The array form lets sassSafeCssPlugin() run first (see now.tailwind.mjs). Rollup accepts a
+        // promise as an array item, and servicenowFrontEndPlugins(...) returns one.
+        plugins: [
+            sassSafeCssPlugin(),
+            servicenowFrontEndPlugins({
+                dev: true,
+                scope: config.scope,
+                rootDir: clientDir,
+                watchPaths: [staticContentDir],
+                credential,
+            }),
+        ],
         output: {
             dir: staticContentDir,
             sourcemap: true,

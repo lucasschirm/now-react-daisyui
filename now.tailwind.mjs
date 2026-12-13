@@ -59,6 +59,123 @@ export function watchTailwindCss({ rootDir, path, logger }) {
 }
 
 /**
+ * Rewrites math inside a var() fallback into calc(), so the Sass plain-CSS parser accepts it.
+ *
+ * Why it is needed: the SDK's Sass step parses CSS in plain-CSS mode, which rejects operators
+ * outside calc(). daisyUI's file-input rule has `var(--join-ss,var(--radius-field) - var(--border))`,
+ * and Sass fails with "Operators aren't allowed in plain CSS".
+ *
+ * The rewrite is equivalent CSS. var() is substituted as text, so the fallback is evaluated
+ * exactly as if it were written inside calc(). calc() may also be nested inside var(), so the
+ * wrapped value is still valid where the original was.
+ *
+ * Only a top-level binary operator triggers the wrap: " + ", " - ", " * " or " / " with whitespace on
+ * both sides, at paren depth 0 inside the fallback. A unary minus (`-1px`) is not an operator.
+ * A fallback that is already one calc(...) has its operator inside parens, so it is left alone.
+ * Nested var() calls inside a fallback are handled by recursion.
+ *
+ * The scanner tracks parentheses only. It does not parse CSS strings, so a "(" inside a quoted
+ * string would confuse it. Tailwind and daisyUI output does not contain one in a var() fallback.
+ */
+export function wrapOperatorFallbacks(css) {
+    let out = ''
+    let index = 0
+    while (index < css.length) {
+        const start = css.indexOf('var(', index)
+        if (start === -1) break
+        // Skip a longer name that ends in "var(", such as "myvar(".
+        if (start > 0 && /[\w-]/.test(css[start - 1])) {
+            out += css.slice(index, start + 4)
+            index = start + 4
+            continue
+        }
+        const close = findClosingParen(css, start + 3)
+        if (close === -1) break
+        out += css.slice(index, start) + wrapVarArguments(css.slice(start + 4, close))
+        index = close + 1
+    }
+    return out + css.slice(index)
+}
+
+// Rebuilds one var(...) call from its argument text (everything between its parentheses).
+function wrapVarArguments(args) {
+    const comma = findTopLevelComma(args)
+    if (comma === -1) return `var(${args})`
+    const name = args.slice(0, comma)
+    return `var(${name},${wrapFallback(args.slice(comma + 1))})`
+}
+
+// Wraps a fallback in calc() when it has a top-level operator. Leading and trailing whitespace is kept outside calc().
+function wrapFallback(fallback) {
+    const inner = wrapOperatorFallbacks(fallback)
+    if (!hasTopLevelOperator(inner)) return inner
+    const body = inner.trim()
+    const lead = inner.slice(0, inner.indexOf(body))
+    const trail = inner.slice(lead.length + body.length)
+    return `${lead}calc(${body})${trail}`
+}
+
+// True when a binary operator (whitespace on both sides) appears at paren depth 0.
+function hasTopLevelOperator(text) {
+    let depth = 0
+    for (let i = 0; i < text.length; i++) {
+        const char = text[i]
+        if (char === '(') depth++
+        else if (char === ')') depth--
+        else if (
+            depth === 0 &&
+            /\s/.test(char) &&
+            i + 2 < text.length &&
+            '+-*/'.includes(text[i + 1]) &&
+            /\s/.test(text[i + 2])
+        ) {
+            return true
+        }
+    }
+    return false
+}
+
+// Index of the first comma at paren depth 0, or -1.
+function findTopLevelComma(text) {
+    let depth = 0
+    for (let i = 0; i < text.length; i++) {
+        if (text[i] === '(') depth++
+        else if (text[i] === ')') depth--
+        else if (text[i] === ',' && depth === 0) return i
+    }
+    return -1
+}
+
+// Index of the ')' that closes the '(' at openIndex, or -1 when it is never closed.
+function findClosingParen(text, openIndex) {
+    let depth = 0
+    for (let i = openIndex; i < text.length; i++) {
+        if (text[i] === '(') depth++
+        else if (text[i] === ')' && --depth === 0) return i
+    }
+    return -1
+}
+
+/**
+ * A Rollup plugin that rewrites operator fallbacks (see wrapOperatorFallbacks) before the SDK's Sass step.
+ *
+ * It must come BEFORE servicenowFrontEndPlugins(...) in the plugins list. Rollup runs transform
+ * hooks in plugin order, and the preset's Sass step is a transform. If this plugin ran later,
+ * Sass would already have rejected the file.
+ *
+ * It only touches the generated Tailwind file, so other CSS is not changed.
+ */
+export function sassSafeCssPlugin() {
+    return {
+        name: 'sass-safe-css',
+        transform(code, id) {
+            if (!id.replace(/\\/g, '/').endsWith('generated/tailwind.css')) return null
+            return { code: wrapOperatorFallbacks(code), map: null }
+        },
+    }
+}
+
+/**
  * A Rollup plugin that minifies every CSS asset in the bundle with lightningcss.
  *
  * It must run after servicenowFrontEndPlugins(...). The SDK's Sass step re-expands CSS
