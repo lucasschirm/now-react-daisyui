@@ -72,7 +72,8 @@ export default function SlateShell(props: {
     showBack: boolean
     onBack: () => void
     pageKey: string
-    // Fixed UI that must not fade with the page, such as the floating ask bar. It renders after the tray.
+    // Fixed UI that must not fade with the page, such as the floating ask bar. It renders inside the content column
+    // (which is relative), so it centres on that column and follows the rail when it expands.
     overlay?: ReactNode
     children: ReactNode
 }): JSX.Element {
@@ -102,9 +103,9 @@ export default function SlateShell(props: {
                         </div>
                     </div>
                 </main>
+                {overlay}
             </div>
             {tray}
-            {overlay}
         </div>
     )
 }

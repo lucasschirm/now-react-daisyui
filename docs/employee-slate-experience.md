@@ -397,8 +397,10 @@ Morgan (highlighted with `ring-2 ring-primary`), then Alex's reports.
 
 ### Floating ask bar
 
-On every page except Home. It is rendered by `SlateShell` through its `overlay` slot, not inside the page content. The
-page content fades on navigation, so a bar inside it would fade too. Submitting sends the text to Home through
+On every page except Home. `SlateShell` renders it through its `overlay` slot, inside the content column, not inside the
+page content. The page content fades on navigation, so a bar inside it would fade too. The bar is `absolute bottom-6
+left-1/2 -translate-x-1/2`, so it centres on the content column: at 1440 with the rail collapsed that is x = 746 (the
+capture's 52 + 1388/2), and with the rail expanded it moves to 864. At 390 it fits the viewport. Submitting sends the text to Home through
 `ask()` in `EmployeeSlatePage`, which sets `question` and the section.
 
 Pages other than Home get `pb-28`, so the bar never covers the last content.

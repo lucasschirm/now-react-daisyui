@@ -17,7 +17,7 @@ export default function FloatingAskBar(props: { onAsk: (text: string) => void })
     return (
         <form
             onSubmit={submit}
-            className="fixed bottom-6 left-1/2 z-[5] flex w-[336px] -translate-x-1/2 items-center gap-1 rounded-full bg-base-200 p-1 shadow-lg"
+            className="absolute bottom-6 left-1/2 z-[5] flex w-[336px] -translate-x-1/2 items-center gap-1 rounded-full bg-base-200 p-1 shadow-lg"
         >
             <button type="button" aria-label="Open chat panel" className="btn btn-ghost btn-circle btn-sm relative">
                 <SlateIcon name="panel" />

@@ -472,6 +472,7 @@ test.describe('pages', () => {
         expect(box.background).toBe('rgb(244, 243, 240)')
         const mic = page.getByRole('button', { name: 'Voice input' })
         await expect(mic).toHaveCSS('background-color', 'rgb(104, 227, 83)')
+        expect(await mic.boundingBox()).toMatchObject({ width: 40, height: 40 })
         await expect(page.locator('main h1')).toHaveCSS('font-size', '36px')
     })
 
@@ -512,6 +513,29 @@ test.describe('pages', () => {
         await page.getByRole('textbox', { name: ASK_LABEL }).press('Enter')
         await expect(page).toHaveURL(/section=home/)
         await expect(page.locator(STATUS)).toHaveText('You asked: printer')
+    })
+
+    test('floating ask bar centres on the content column', async ({ page }) => {
+        const centre = async () => {
+            const box = await page.locator('form').filter({ has: page.getByRole('textbox', { name: ASK_LABEL }) }).boundingBox()
+            return box ? box.x + box.width / 2 : -1
+        }
+        await page.goto(slateUrl('canvas'))
+        await expect(page.locator(NAV)).toBeVisible()
+        expect(Math.abs((await centre()) - 746)).toBeLessThanOrEqual(1)
+        await page.locator(TOGGLE).click()
+        await expect.poll(() => navWidth(page)).toBe(288)
+        expect(Math.abs((await centre()) - 864)).toBeLessThanOrEqual(1)
+    })
+
+    test('floating ask bar stays in the phone viewport', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.goto(slateUrl('canvas'))
+        const box = await page.locator('form').filter({ has: page.getByRole('textbox', { name: ASK_LABEL }) }).boundingBox()
+        expect(box).not.toBeNull()
+        expect(box!.x).toBeGreaterThanOrEqual(0)
+        expect(box!.x + box!.width).toBeLessThanOrEqual(390)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
     })
 
     test('page fade on navigation', async ({ page }) => {
