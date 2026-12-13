@@ -74,9 +74,10 @@ Sand light is the "Colors" style. Sand dark is the "Dark" style. Values are RGB.
 The ServiceNow platform stylesheet (loaded by `<sdk:now-ux-globals>`) sets `html, body` to
 `background-color: RGB(var(--now-color_background--primary, 255, 255, 255))` and a text colour from `--now-color_text--primary`,
 with white and dark-teal fallbacks. The platform's tokens follow the platform's own theme, not the daisyUI `data-theme`,
-so a dark daisyUI theme showed a white page with dark text. `app.css` therefore sets `html, body` to
-`background-color: var(--color-base-100)` and `color: var(--color-base-content)`. It comes after the platform rule, so it
-wins. Without it, `sand-dark` and the stock `dark` theme are unreadable.
+so a dark daisyUI theme showed a white page with dark text. `app.css` therefore sets `:root, :root > body` to
+`background-color: var(--color-base-100)` and `color: var(--color-base-content)`. Those selectors are more specific than
+the platform's `html, body`, so the rule wins whichever stylesheet loads last.
+Without it, `sand-dark` and the stock `dark` theme are unreadable.
 
 ## Not mapped
 
@@ -90,7 +91,7 @@ wins. Without it, `sand-dark` and the stock `dark` theme are unreadable.
 1. On the instance, open the `Sand` UX theme and its linked styles (`m2m_theme_style`). Read the `--now-*` tokens from
    "Colors" and "Dark", resolving any references to their final RGB values.
 2. Fill in the table above, one row per daisyUI variable, using the token column as the source.
-3. Put the values in the two `@plugin "daisyui/theme"` blocks in `src/client/styles/app.css`. Keep the names `sand` and `sand-dark`. Keep the `html, body` rule after them (see Page background and text).
+3. Put the values in the two `@plugin "daisyui/theme"` blocks in `src/client/styles/app.css`. Keep the names `sand` and `sand-dark`. Keep the `:root, :root > body` rule after them (see Page background and text).
 4. Run `pnpm build && pnpm check:css`. The check fails if a theme is missing from the generated CSS.
 5. Check contrast on the component pages in both themes. `btn-primary` should read as `--color-primary`, and
    the page background as `--color-base-100`.

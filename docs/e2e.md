@@ -54,6 +54,10 @@ Instance-only tests are skipped. The run prints the `list` reporter summary.
 
 ### Against an instance
 
+Deploy first (`pnpm run deploy`). If the CSS changed, open `https://<instance>/cache.do` as an admin before the run, or the
+instance serves the previous stylesheet and the theme tests fail (see `docs/tailwind-daisyui-integration.md`, "ServiceNow
+page runtime quirks", (d)). Expected result: `159 passed`.
+
 Set `E2E_BASE_URL` to the showcase UI page and give the login through the environment. Never put credentials in a file
 that is committed:
 

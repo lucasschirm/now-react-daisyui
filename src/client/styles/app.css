@@ -74,9 +74,11 @@
 /* The ServiceNow platform's global theme CSS paints html and body (background and text) from the platform's own tokens.
    That CSS is unlayered, so it beats every @layer rule (daisyUI's :root base rule included). This one unlayered rule
    sets the page to the active daisyUI theme, so dark themes do not show a white page with dark text.
+   The platform rule is also `html, body`. :root and :root > body are more specific, so this rule wins whichever
+   stylesheet loads last, and does not depend on the order the platform happens to use.
    See docs/tailwind-daisyui-integration.md, "ServiceNow page runtime quirks", item (c). */
-html,
-body {
+:root,
+:root > body {
   background-color: var(--color-base-100);
   color: var(--color-base-content);
 }
