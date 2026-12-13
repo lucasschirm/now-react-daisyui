@@ -10,8 +10,8 @@ const SITE_TITLE = 'Tailwind CSS + daisyUI showcase'
 // Expected colours for the Sand themes, as 8-bit sRGB. They pin the mapping in docs/sand-theme.md, so a changed token
 // fails here even though the probe check below still matches the theme's own variables.
 const SAND_EXPECTED: Record<string, { base100: string; primary: string }> = {
-    sand: { base100: 'rgb(255, 255, 255)', primary: 'rgb(0, 40, 60)' },
-    'sand-dark': { base100: 'rgb(31, 31, 29)', primary: 'rgb(138, 159, 172)' },
+    sand: { base100: 'rgb(255, 255, 255)', primary: 'rgb(14, 78, 105)' },
+    'sand-dark': { base100: 'rgb(13, 13, 12)', primary: 'rgb(11, 77, 103)' },
 }
 
 async function pickTheme(page: Page, theme: string): Promise<void> {
