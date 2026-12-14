@@ -184,6 +184,7 @@ test('help drawer opens from the page and from a card, and its other topics swit
     await targetHelp.getByRole('button', { name: 'Critical', exact: true }).click()
     const criticalHelp = drawer(page, 'Critical incidents')
     await expect(criticalHelp.getByRole('heading', { name: 'Critical incidents', level: 2 })).toBeVisible()
+    await expect(criticalHelp.getByRole('heading', { name: 'Critical incidents', level: 2 })).toBeFocused()
 })
 
 test('a filter with no matches shows the empty state, and its button restores the list', async ({ page }) => {

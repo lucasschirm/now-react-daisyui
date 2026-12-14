@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { JSX } from 'react'
 import { CircleHelp, X } from 'lucide-react'
 import { HELP, type HelpTopic } from './incidents'
@@ -16,6 +17,15 @@ export default function HelpContent({
 }): JSX.Element {
     const help = HELP[topic]
     const others = TOPICS.filter((name) => name !== topic)
+    const headingRef = useRef<HTMLHeadingElement>(null)
+    const shownTopic = useRef(topic)
+
+    // Switching topic removes the clicked button, so focus moves to the new heading. Opening the drawer leaves focus to DetailDrawer.
+    useEffect(() => {
+        if (shownTopic.current === topic) return
+        shownTopic.current = topic
+        headingRef.current?.focus()
+    }, [topic])
 
     return (
         <>
@@ -29,7 +39,7 @@ export default function HelpContent({
                     </span>
                     <div className="flex min-w-0 flex-col">
                         <span className="text-xs font-semibold text-base-content/70">Help</span>
-                        <h2 id="dashboard-help-title" className="text-xl leading-tight font-bold">
+                        <h2 id="dashboard-help-title" ref={headingRef} tabIndex={-1} className="text-xl leading-tight font-bold">
                             {help.title}
                         </h2>
                     </div>

@@ -1,6 +1,6 @@
 import type { JSX } from 'react'
 import { X } from 'lucide-react'
-import { PRIORITY_BADGE, STATUS_DOT } from './IncidentTable'
+import { PRIORITY_BADGE, STATUS_DOT } from './badges'
 import { PRIORITY_LABEL, formatDate, type Incident } from './incidents'
 
 type SlaTone = 'success' | 'warning' | 'error'

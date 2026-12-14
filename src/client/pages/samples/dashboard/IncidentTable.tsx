@@ -1,22 +1,9 @@
 import type { JSX } from 'react'
 import { ArrowDown, ArrowUp, ChevronsUpDown, SlidersHorizontal } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { COLUMNS, PRIORITY_LABEL, formatDate, type ColumnKey, type Incident, type IncidentState, type Priority, type Sort, type SortDir } from './incidents'
+import { COLUMNS, PRIORITY_LABEL, formatDate, type ColumnKey, type Incident, type Sort, type SortDir } from './incidents'
 import { useDropdown } from './useDropdown'
-
-export const PRIORITY_BADGE: Record<Priority, string> = {
-    1: 'badge badge-error',
-    2: 'badge badge-warning',
-    3: 'badge badge-info',
-    4: 'badge badge-neutral badge-soft',
-}
-
-export const STATUS_DOT: Record<IncidentState, string> = {
-    New: 'status status-info',
-    'In progress': 'status status-warning',
-    'On hold': 'status status-neutral',
-    Resolved: 'status status-success',
-}
+import { PRIORITY_BADGE, STATUS_DOT } from './badges'
 
 const SORT_ICON: Record<SortDir | 'none', LucideIcon> = {
     none: ChevronsUpDown,
