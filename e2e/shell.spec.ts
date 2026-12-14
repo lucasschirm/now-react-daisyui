@@ -532,6 +532,38 @@ test.describe('rail at 1280x600', () => {
         await expect(page.locator(':focus')).toHaveAttribute('href', '?component=dropdown')
     })
 
+    // The instance serves the generated CSS from /uxta/, and it can apply after React's first render. Here the
+    // stylesheet response is held until the test releases it, so the rail's first effect runs unstyled, as on the instance.
+    test('a deep link stays in view when the stylesheet loads late', async ({ page }) => {
+        let release: () => void = () => {}
+        const gate = new Promise<void>((resolve) => {
+            release = resolve
+        })
+        await page.route('**/generated/tailwind.css', async (route) => {
+            await gate
+            await route.continue()
+        })
+        const slug = componentSlugs().at(-1) ?? ''
+        // 'commit', not 'load': the load event waits for the held stylesheet.
+        await page.goto(pageUrl(slug), { waitUntil: 'commit' })
+        await expect(page.locator(NAV)).toBeAttached()
+        await page.waitForTimeout(300)
+        expect(await page.locator(NAV).evaluate((el) => getComputedStyle(el).position)).toBe('static')
+        release()
+        await expect.poll(() => page.locator(NAV).evaluate((el) => getComputedStyle(el).position)).toBe('absolute')
+
+        const inView = () =>
+            page.evaluate((slugValue) => {
+                const scroller = document.querySelector<HTMLElement>('[data-rail-scroll]')
+                const item = document.querySelector<HTMLElement>(`nav a[href="?component=${slugValue}"]`)
+                if (!scroller || !item) return false
+                const box = scroller.getBoundingClientRect()
+                const row = item.getBoundingClientRect()
+                return row.top >= box.top && row.bottom <= box.bottom
+            }, slug)
+        await expect.poll(inView).toBe(true)
+    })
+
     test('the rail scrollbar takes no width', async ({ page }) => {
         await gotoShell(page)
         expect(await page.locator(SCROLL).evaluate((el: HTMLElement) => el.offsetWidth - el.clientWidth)).toBe(0)

@@ -22,6 +22,16 @@ export const PAGE_GROUPS: ReadonlyArray<{ category: Category; entries: Component
     .map((category) => ({ category, entries: components.filter((entry) => entry.category === category) }))
     .filter((group) => group.entries.length > 0)
 
+// Scrolls the rail's own region (never the page) just enough to show the active item.
+function bringActiveIntoView(scroller: HTMLElement): void {
+    const item = scroller.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!item) return
+    const box = scroller.getBoundingClientRect()
+    const row = item.getBoundingClientRect()
+    if (row.top < box.top) scroller.scrollTop -= box.top - row.top
+    else if (row.bottom > box.bottom) scroller.scrollTop += row.bottom - box.bottom
+}
+
 // One page link. The label stays in the DOM in both states, so its width and opacity can transition. The tooltip is
 // the rail's single RailTooltip (its bindings come from the caller), shown only while collapsed.
 function RailLink(props: {
@@ -58,16 +68,36 @@ export default function Sidebar(props: {
     const scrollRef = useRef<HTMLDivElement>(null)
     const rail = useRailTooltip(!expanded)
 
+    // Set once the user scrolls the rail (wheel, touch or a key), so a later resize does not move it back.
+    const userScrolled = useRef(false)
+
     // On load and on every page change, the active item is brought into the scrolling middle section.
     useEffect(() => {
+        userScrolled.current = false
         const scroller = scrollRef.current
-        const item = scroller?.querySelector<HTMLElement>('[aria-current="page"]')
-        if (!scroller || !item) return
-        const box = scroller.getBoundingClientRect()
-        const row = item.getBoundingClientRect()
-        if (row.top < box.top) scroller.scrollTop -= box.top - row.top
-        else if (row.bottom > box.bottom) scroller.scrollTop += row.bottom - box.bottom
+        if (scroller) bringActiveIntoView(scroller)
     }, [activeSlug])
+
+    // The first pass can run before the rail is styled. On the instance the generated CSS is served from /uxta/ and can apply
+    // after React's first render, so the rail is not yet a fixed-height scroll box and the pass does nothing. Each time the
+    // scroll region changes size, the pass runs again, until the user scrolls the rail. See docs/e2e.md and docs/showcase-shell.md.
+    useEffect(() => {
+        const scroller = scrollRef.current
+        if (!scroller) return
+        const markUserScrolled = () => {
+            userScrolled.current = true
+        }
+        const events = ['wheel', 'touchmove', 'keydown'] as const
+        for (const name of events) scroller.addEventListener(name, markUserScrolled, { passive: true })
+        const observer = new ResizeObserver(() => {
+            if (!userScrolled.current) bringActiveIntoView(scroller)
+        })
+        observer.observe(scroller)
+        return () => {
+            observer.disconnect()
+            for (const name of events) scroller.removeEventListener(name, markUserScrolled)
+        }
+    }, [])
 
     return (
         <aside className={classes('relative h-full w-[52px] max-[768px]:hidden', EASE, 'bg-es-surface', expanded && 'min-[1025px]:w-[18rem]')}>

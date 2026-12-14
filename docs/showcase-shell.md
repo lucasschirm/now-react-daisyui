@@ -102,7 +102,9 @@ through 390px and back.
   (`data-group="<Category>"`) and that category's pages. The group row is a divider plus the category name. The name
   fades and collapses like the item labels, and the row has the same height in both states, so **no item moves
   vertically** when the rail expands. The scrollbar is hidden. On load and on a page change the active item is brought
-  into view.
+  into view. The instance serves the CSS from `/uxta/`, which can apply after the first render, so the rail is re-checked
+  on each resize of the scroll region (a ResizeObserver) until the user scrolls the rail (wheel, touch or a key). The
+  `deep link keeps the active item in view` and `a deep link stays in view when the stylesheet loads late` tests cover it.
 - **Bottom (fixed, `data-rail-footer`):** the light/dark switch and the theme menu. See "Theme controls".
 
 Each page is a `RouteLink`, so a plain left click routes in-app, and modifier clicks open normally. The active item has
