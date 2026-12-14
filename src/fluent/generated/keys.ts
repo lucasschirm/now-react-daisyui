@@ -21,9 +21,30 @@ declare global {
                 composite: [
                     {
                         table: 'sys_ux_lib_asset'
+                        id: '5268fc73d0914109bb2a71b4f71234cc'
+                        key: {
+                            name: 'x_2350307_twdaisy/vendor-react-dom--8204635b.js.map'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
+                        id: '6b495a7df3f64a2f9261dd8b68dc28f6'
+                        key: {
+                            name: 'x_2350307_twdaisy/vendor-lucide-react--1d1feb4e'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
                         id: '8fd28391a6b54fb7aa53c4e0fcce4973'
                         key: {
                             name: 'x_2350307_twdaisy/main'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
+                        id: 'aa956bfed83f4778bc587d72799938f9'
+                        key: {
+                            name: 'x_2350307_twdaisy/vendor-react-dom--8204635b'
                         }
                     },
                     {
@@ -36,8 +57,16 @@ declare global {
                     {
                         table: 'sys_ux_lib_asset'
                         id: 'b97b87efd0a64f489ab9a6bd44613e15'
+                        deleted: true
                         key: {
                             name: 'x_2350307_twdaisy/vendor-react-dom--f2587a67.js.map'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
+                        id: 'bcc6ac0bb173439e952a43e7aca8c0df'
+                        key: {
+                            name: 'x_2350307_twdaisy/vendor-lucide-react--1d1feb4e.js.map'
                         }
                     },
                     {
@@ -50,6 +79,7 @@ declare global {
                     {
                         table: 'sys_ux_lib_asset'
                         id: 'cadfd95ce04144ac8277f92f257ddaba'
+                        deleted: true
                         key: {
                             name: 'x_2350307_twdaisy/vendor-react-dom--f2587a67'
                         }

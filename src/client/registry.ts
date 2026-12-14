@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import type { LucideIcon } from 'lucide-react'
 import { actions } from './categories/actions'
 import { dataDisplay1 } from './categories/data-display-1'
 import { dataDisplay2 } from './categories/data-display-2'
@@ -26,6 +27,8 @@ export type ComponentEntry = {
     slug: string
     name: string
     category: Category
+    // A Lucide icon (named import from lucide-react). It is shown on the home page cards.
+    icon: LucideIcon
     Page: ComponentType
 }
 

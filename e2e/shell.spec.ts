@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { themes } from '../src/client/themes'
-import { collectErrors, pageUrl } from './helpers'
+import { collectErrors, componentSlugs, pageUrl } from './helpers'
 
 // The shell: daisyUI styles, the theme switcher, query-string routing and the phone-width drawer.
 
@@ -74,6 +74,14 @@ test.describe('shell', () => {
             els.map((el) => (el as HTMLInputElement).value)
         )
         expect(values).toEqual([...themes])
+    })
+
+    test('every home card shows its page icon', async ({ page }) => {
+        await page.goto(pageUrl())
+        const cards = page.locator('main a.card[href^="?component="]')
+        await expect(cards).toHaveCount(componentSlugs().length)
+        // Each card has exactly one lucide svg before its title.
+        for (const card of await cards.all()) await expect(card.locator('svg.lucide')).toHaveCount(1)
     })
 
     for (const theme of themes) {

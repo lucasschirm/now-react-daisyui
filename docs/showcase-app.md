@@ -62,16 +62,17 @@ the hook order.
 
 ### Flow: registry to sidebar, home, and router
 
-1. `components` (the registry) holds `{ slug, name, category, Page }`.
+1. `components` (the registry) holds `{ slug, name, category, icon, Page }`. `icon` is a `LucideIcon` (a type from `lucide-react`, used with a named import).
 2. `App` finds the entry whose `slug` matches `?component=`. If there is none, it renders `HomePage`.
 3. The sidebar (`menu`) loops over the categories that have entries, one `menu-title` each, then one `RouteLink` per entry in that category.
    The active entry gets `menu-active`.
-4. `HomePage` loops over the same `categories`, skips empty ones, and renders a `card` per entry.
+4. `HomePage` loops over the same `categories`, skips empty ones, and renders a `card` per entry, with the entry's icon (20px, stroke 1.5) before the name.
 
 ### Adding a component page (Tasks 5-12)
 
 1. Create `src/client/pages/components/<Name>Page.tsx` with a default export component.
-2. Add one entry to the category's file in `src/client/categories/` (for example `actions.ts`): `{ slug: '<slug>', name: '<Name>', category: '<Category>', Page: <Name>Page }`. `src/client/registry.ts` combines the category files into `components`, so it does not need to change.
+2. Add one entry to the category's file in `src/client/categories/` (for example `actions.ts`): `{ slug: '<slug>', name: '<Name>', category: '<Category>', icon: <LucideIcon>, Page: <Name>Page }`. `src/client/registry.ts` combines the category files into `components`, so it does not need to change.
+   - `icon` is required. Import it by name from `lucide-react` (pinned at 1.78.0) at the top of the category file, for example `import { MousePointerClick } from 'lucide-react'`. Pick an icon that hints at the component, and check it exists first with `ls node_modules/lucide-react/dist/esm/icons/ | grep <kebab-name>`. Use a different icon from the other pages where you can.
    Add the page's daisyUI classes to that task's line in `REQUIRED_CLASSES` (`scripts/check-css.mjs`).
 3. Run `pnpm build && pnpm check:css`. The sidebar, home card, and route are added automatically.
 

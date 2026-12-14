@@ -54,7 +54,10 @@ export default function HomePage(): JSX.Element {
                                     className="card bg-base-100 shadow transition hover:shadow-lg"
                                 >
                                     <div className="card-body">
-                                        <h3 className="card-title">{entry.name}</h3>
+                                        <h3 className="card-title">
+                                            <entry.icon size={20} strokeWidth={1.5} aria-hidden="true" />
+                                            {entry.name}
+                                        </h3>
                                     </div>
                                 </RouteLink>
                             ))}

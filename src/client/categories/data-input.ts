@@ -1,4 +1,5 @@
 import type { ComponentEntry } from '../registry'
+import { AlignLeft, Calendar, ChevronsUpDown, FileUp, Frame, Funnel, KeyRound, Radio, ShieldCheck, SlidersHorizontal, SquareCheck, Star, Tag, TextCursorInput, ToggleLeft } from 'lucide-react'
 import CalendarPage from '../pages/components/CalendarPage'
 import CheckboxPage from '../pages/components/CheckboxPage'
 import FieldsetPage from '../pages/components/FieldsetPage'
@@ -16,21 +17,21 @@ import ValidatorPage from '../pages/components/ValidatorPage'
 import OtpPage from '../pages/components/OtpPage'
 
 // Data input component pages (Task 10). Add one entry per page:
-// { slug: '<slug>', name: '<Name>', category: 'Data input', Page: <Name>Page }
+// { slug: '<slug>', name: '<Name>', category: 'Data input', icon: <LucideIcon>, Page: <Name>Page }
 export const dataInput: ComponentEntry[] = [
-    { slug: 'calendar', name: 'Calendar', category: 'Data input', Page: CalendarPage },
-    { slug: 'checkbox', name: 'Checkbox', category: 'Data input', Page: CheckboxPage },
-    { slug: 'fieldset', name: 'Fieldset', category: 'Data input', Page: FieldsetPage },
-    { slug: 'file-input', name: 'File input', category: 'Data input', Page: FileInputPage },
-    { slug: 'filter', name: 'Filter', category: 'Data input', Page: FilterPage },
-    { slug: 'label', name: 'Label', category: 'Data input', Page: LabelPage },
-    { slug: 'radio', name: 'Radio', category: 'Data input', Page: RadioPage },
-    { slug: 'range', name: 'Range', category: 'Data input', Page: RangePage },
-    { slug: 'rating', name: 'Rating', category: 'Data input', Page: RatingPage },
-    { slug: 'select', name: 'Select', category: 'Data input', Page: SelectPage },
-    { slug: 'input', name: 'Input', category: 'Data input', Page: InputPage },
-    { slug: 'textarea', name: 'Textarea', category: 'Data input', Page: TextareaPage },
-    { slug: 'toggle', name: 'Toggle', category: 'Data input', Page: TogglePage },
-    { slug: 'validator', name: 'Validator', category: 'Data input', Page: ValidatorPage },
-    { slug: 'otp', name: 'OTP', category: 'Data input', Page: OtpPage },
+    { slug: 'calendar', name: 'Calendar', category: 'Data input', icon: Calendar, Page: CalendarPage },
+    { slug: 'checkbox', name: 'Checkbox', category: 'Data input', icon: SquareCheck, Page: CheckboxPage },
+    { slug: 'fieldset', name: 'Fieldset', category: 'Data input', icon: Frame, Page: FieldsetPage },
+    { slug: 'file-input', name: 'File input', category: 'Data input', icon: FileUp, Page: FileInputPage },
+    { slug: 'filter', name: 'Filter', category: 'Data input', icon: Funnel, Page: FilterPage },
+    { slug: 'label', name: 'Label', category: 'Data input', icon: Tag, Page: LabelPage },
+    { slug: 'radio', name: 'Radio', category: 'Data input', icon: Radio, Page: RadioPage },
+    { slug: 'range', name: 'Range', category: 'Data input', icon: SlidersHorizontal, Page: RangePage },
+    { slug: 'rating', name: 'Rating', category: 'Data input', icon: Star, Page: RatingPage },
+    { slug: 'select', name: 'Select', category: 'Data input', icon: ChevronsUpDown, Page: SelectPage },
+    { slug: 'input', name: 'Input', category: 'Data input', icon: TextCursorInput, Page: InputPage },
+    { slug: 'textarea', name: 'Textarea', category: 'Data input', icon: AlignLeft, Page: TextareaPage },
+    { slug: 'toggle', name: 'Toggle', category: 'Data input', icon: ToggleLeft, Page: TogglePage },
+    { slug: 'validator', name: 'Validator', category: 'Data input', icon: ShieldCheck, Page: ValidatorPage },
+    { slug: 'otp', name: 'OTP', category: 'Data input', icon: KeyRound, Page: OtpPage },
 ]
