@@ -4,7 +4,7 @@ This is a ServiceNow scoped app (`x_2350307_twdaisy`) built with the ServiceNow 
 
 It is for developers who want Tailwind and daisyUI in their own `now-sdk` app. Copy the build pieces, then follow the checklist in [docs/tailwind-daisyui-integration.md](docs/tailwind-daisyui-integration.md).
 
-![Showcase home page in the sand theme](docs/images/showcase.png)
+![Showcase home page in the sand theme, with the sidebar expanded](docs/images/showcase.png)
 
 ## What you get
 
