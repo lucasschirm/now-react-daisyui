@@ -10,3 +10,17 @@ export const THEME_LABELS: Record<Theme, string> = {
     sand: 'Sand',
     'sand-dark': 'Sand dark',
 }
+
+// The light/dark switch flips within a family: light and dark, sand and sand-dark. With no stored theme (null), daisyUI
+// shows its default, which is dark when the browser prefers dark and light otherwise.
+const OTHER_SCHEME: Record<Theme, Theme> = { light: 'dark', dark: 'light', sand: 'sand-dark', 'sand-dark': 'sand' }
+
+export function isDarkTheme(theme: Theme | null, prefersDark: boolean): boolean {
+    if (theme === null) return prefersDark
+    return theme === 'dark' || theme === 'sand-dark'
+}
+
+export function toggleScheme(theme: Theme | null, prefersDark: boolean): Theme {
+    if (theme === null) return prefersDark ? 'light' : 'dark'
+    return OTHER_SCHEME[theme]
+}

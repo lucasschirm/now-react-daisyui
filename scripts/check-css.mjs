@@ -44,8 +44,13 @@ const REQUIRED_CLASSES = [
     ...['.divider', '.footer', '.hero', '.hero-content', '.indicator', '.indicator-item', '.join-item', '.mask', '.mask-squircle', '.stack'],
     // Mockup (Task 12)
     ...['.mockup-browser', '.mockup-code', '.mockup-phone', '.mockup-window'],
-    // Employee Slate experience
-    ...['.tooltip-right', '.tooltip-bottom', '.bg-es-surface', '.border-es-divider', '.bg-es-divider', '.toggle-sm', '.status-primary', '.avatar-placeholder', '.badge-soft', '.btn-accent', '.alert', '.checkbox-sm'],
+    // Showcase shell (the Employee Slate rail and phone menu)
+    // .tooltip-right stays: the daisyUI tooltip page still demos it. The rail tooltip (RailTooltip.tsx) uses no tooltip class.
+    ...['.tooltip-right', '.tooltip-bottom', '.bg-es-surface', '.bg-es-divider', '.border-es-divider', '.bg-neutral', '.text-neutral-content', '.rounded-field'],
+    // Theme controls (ThemeControls.tsx): the switch's toggle, and the theme menu's panel.
+    ...['.toggle-sm', '.rounded-2xl', '.shadow-lg', '.bg-secondary'],
+    // Neutral rail pill (the shell's item tokens and the hover variant).
+    ...['.bg-es-item', '.text-es-item-content', '.hover\\:bg-es-item'],
 ]
 
 // Check 4: shipped CSS is minified, so it must be a short single block with no indented lines.

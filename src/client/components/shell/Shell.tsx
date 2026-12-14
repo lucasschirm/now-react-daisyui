@@ -1,10 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { JSX, ReactNode } from 'react'
-import { SlateIcon } from './icons'
 
-// The experience root. Its data-theme nests the Sand theme under this element, so the showcase's own theme on <html>
-// is not changed. Leaving the experience restores the showcase theme. The tray is a direct child of this root, after
-// the content column, so its absolute position is measured from the root.
+// The showcase shell, laid out like Employee Slate (see docs/showcase-shell.md). The rail is the left column. The page
+// card (`data-card`) is the scroll container, inset 8px from the rail and the top as in the capture, with a 56px strip at its
+// top. The strip is empty: the theme controls live in the rail and the phone panel. The shell has no data-theme of its own:
+// it paints the app theme that ThemeProvider sets on <html>.
 const FADE_MS = 150
 
 function reducedMotion(): boolean {
@@ -64,48 +64,38 @@ function PageFade({ pageKey, children }: { pageKey: string; children: ReactNode 
     return <>{children}</>
 }
 
-export default function SlateShell(props: {
-    scheme: 'light' | 'dark'
+export default function Shell(props: {
     sidebar: ReactNode
     mobileMenu: ReactNode
-    tray: ReactNode
-    showBack: boolean
-    onBack: () => void
     pageKey: string
-    // Fixed UI that must not fade with the page, such as the floating ask bar. It renders inside the content column
-    // (which is relative), so it centres on that column and follows the rail when it expands.
-    overlay?: ReactNode
     children: ReactNode
 }): JSX.Element {
-    const { scheme, sidebar, mobileMenu, tray, showBack, onBack, pageKey, overlay, children } = props
+    const { sidebar, mobileMenu, pageKey, children } = props
+    const cardRef = useRef<HTMLDivElement>(null)
+
+    // A page change starts at the top of the card.
+    useEffect(() => {
+        if (cardRef.current) cardRef.current.scrollTop = 0
+    }, [pageKey])
+
     return (
-        <div
-            data-theme={scheme === 'dark' ? 'sand-dark' : 'sand'}
-            className="relative grid h-screen grid-cols-[auto_1fr] overflow-hidden bg-es-surface text-base-content font-['ServiceNow_Sans',sans-serif]"
-        >
+        <div className="relative grid h-screen grid-cols-[auto_1fr] overflow-hidden bg-es-surface text-base-content font-['ServiceNow_Sans',sans-serif]">
             {sidebar}
             <div className="relative flex min-w-0 overflow-hidden">
                 {mobileMenu}
                 <main className="flex flex-1 flex-col min-w-0 pt-2 pl-2 max-[768px]:p-0">
-                    <div className="relative flex flex-1 flex-col overflow-auto px-4 rounded-t-[27.2px] bg-es-surface max-[768px]:pt-[52px]">
-                        <header className="sticky top-0 z-[2] -mx-2 h-14 shrink-0 p-2 bg-es-surface">
-                            <button
-                                type="button"
-                                aria-label="Back"
-                                onClick={onBack}
-                                className={showBack ? 'btn btn-ghost btn-circle' : 'btn btn-ghost btn-circle invisible'}
-                            >
-                                <SlateIcon name="back" />
-                            </button>
-                        </header>
+                    <div
+                        ref={cardRef}
+                        data-card
+                        className="relative flex flex-1 flex-col overflow-auto px-4 rounded-t-[27.2px] bg-es-surface max-[768px]:pt-[52px]"
+                    >
+                        <header className="sticky top-0 z-[2] -mx-2 h-14 shrink-0 bg-es-surface" />
                         <div className="mx-auto w-full max-w-[80rem]">
                             <PageFade pageKey={pageKey}>{children}</PageFade>
                         </div>
                     </div>
                 </main>
-                {overlay}
             </div>
-            {tray}
         </div>
     )
 }

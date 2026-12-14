@@ -5,7 +5,7 @@ import { THEME_LABELS, themes } from '../../themes'
 
 // daisyUI's theme-controller is global by design: its CSS keys off `:root:has(input.theme-controller:checked)`, so any
 // theme-controller on the page changes the whole app, not just this demo box. Every input here is controlled by
-// useTheme(), so the page, the navbar switcher and localStorage (`showcase-theme`) all stay in step.
+// useTheme(), so the page, the Theme menu in the sidebar and localStorage (`showcase-theme`) all stay in step.
 export default function ThemeControllerPage(): JSX.Element {
     const { theme, setTheme } = useTheme()
 
@@ -15,7 +15,7 @@ export default function ThemeControllerPage(): JSX.Element {
                 <h1 className="text-3xl font-bold">Theme Controller</h1>
                 <p className="text-base-content/70">
                     An input (checkbox, radio or toggle) whose checked state selects a theme. Picking a theme here changes the
-                    theme of the whole showcase, the same as the navbar Theme menu, and the choice is saved for the next visit.
+                    theme of the whole showcase, the same as the Theme menu in the sidebar, and the choice is saved for the next visit.
                 </p>
                 <a
                     className="link link-primary w-fit"

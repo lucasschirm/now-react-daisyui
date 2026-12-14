@@ -10,7 +10,7 @@ blocks; `src/client/themes.ts` lists the names and `THEME_LABELS` gives the swit
 Employee Slate (instance experience `/aiux/employeeslate`), captured 2026-12-13 from runtime values. The values come from
 the running page, not from the instance's theme records, because the AIUX loader builds the palette at runtime from the
 theme seeds: primary `#004761`, accent `#63DF4E` and neutral `#f8f7f4`. Reading the seeds would not give the colours the
-user sees. See `docs/employee-slate-experience.md` for why the capture was needed.
+user sees. See `docs/showcase-shell.md` for why the capture was needed.
 
 The capture also records the font, `ServiceNow Sans`, with a system fallback. It is not added to the showcase: a font is
 an asset, not a daisyUI theme value, and it is out of scope here.
@@ -51,13 +51,22 @@ blocks held before this change (see History). Light is `sand`, dark is `sand-dar
 | --depth | 0 | 0 | 0 / 0 |
 | --noise | 0 | 0 | 0 / 0 |
 
-Two more variables are set per theme in a `@layer base` block after the theme blocks. They are the Employee Slate values
-daisyUI has no variable for, and they are described in `docs/employee-slate-experience.md`:
+Two more variables are set per theme in a `@layer base` block after the theme blocks. They are the surface and divider of
+the shell, described in `docs/showcase-shell.md`. For `sand` and `sand-dark` they are the Employee Slate values daisyUI has
+no variable for. The plain themes take them from their own tokens, so the shell is never transparent:
 
-| variable | light | dark |
-|---|---|---|
-| --es-surface | #edece9 | #0d0d0c |
-| --es-divider | #c2c1be | #3e3e3b |
+| variable | sand | sand-dark | light | dark | no `data-theme` |
+|---|---|---|---|---|---|
+| --es-surface | #edece9 | #0d0d0c | `--color-base-300` | `--color-base-100` | `--color-base-300`, or `--color-base-100` under `prefers-color-scheme: dark` |
+| --es-divider | #c2c1be | #3e3e3b | `color-mix(in oklab, --color-base-content 20%, --color-base-100)` | the same | the same as `light` (dark under the media query) |
+| --es-item | `--color-secondary` | `--color-secondary` | `color-mix(in oklab, --color-base-content 10%, transparent)` | the same | the same as `light` (dark under the media query) |
+| --es-item-content | `--color-secondary-content` | `--color-secondary-content` | `--color-base-content` | the same | the same as `light` (dark under the media query) |
+
+`--es-item` is the rail's active and hover pill. `sand` keeps daisyUI's `secondary`, which is the Employee Slate grey. The plain
+themes use a neutral mix instead, because their `secondary` is saturated pink.
+
+The surface follows `sand-dark`'s rule: it equals the theme's base-100 in dark, and base-300 in light, which is the grey
+step behind the white demo cards. The divider mixes 20% of the content colour into base-100.
 
 `color-scheme` is `light` for `sand` and `dark` for `sand-dark`, so native controls and scrollbars match the theme.
 
