@@ -219,6 +219,63 @@ These four components are pure CSS (no JavaScript). Each one is a frame: the con
 - **Mockup Code** shows a string constant, not a runtime read: the first lines of `src/client/styles/app.css`. If `app.css` changes, update the constant in `src/client/pages/components/MockupCodePage.tsx` to match.
 - **Mockup Phone** is sized by its container. The page puts it in a fixed-width box (`w-64`) so it does not fill the card.
 
+## Sample pages
+
+The last rail group, **Sample Pages**, holds full pages built from several components, not one page per daisyUI component.
+The rail, the phone menu and the home page pick the group up from `categories/sample-pages.ts` with no other change.
+
+### Files
+
+- `src/client/pages/samples/<page>/`: one folder per sample page. `DashboardPage.tsx` is the page's default export and owns its state.
+  Its other files hold the pieces it composes, the page's data and pure rules, and nothing else.
+- `src/client/categories/sample-pages.ts`: `samplePages`, one `ComponentEntry` per sample page (`slug`, `name`, `category: 'Sample Pages'`, `icon`, `Page`).
+  `registry.ts` appends it to `components`.
+- `e2e/dashboard.spec.ts`: the browser tests for the Dashboard. `pages.spec.ts` checks the page at both widths as it checks every slug.
+
+### Dashboard
+
+Slug `dashboard`. It is the React version of an approved design, with 14 sample incidents. The parts:
+
+- **Score cards** (`ScoreCards.tsx`): four `card`s with a `card-title`, a value and a help button that opens the drawer on that
+  card's topic. Two of them have a `progress` bar: Resolved within SLA (success) and Weekly target (primary, capped at 100%).
+- **State badges** (`StateBadges.tsx`): a `role="group"` of five `<button aria-pressed>` badges (All, New, In progress, On hold,
+  Resolved), each with its count. The active one is `badge-primary`.
+- **Filters** (`FilterBar.tsx`, `AssigneeTypeahead.tsx`): a priority dropdown (`dropdown`, `menu` with `menuitemradio` items), a date
+  input (`input`, "Opened on or after"), an assignee typeahead (a `role="combobox"` with a `listbox` of names that start with the
+  typed text; ArrowUp, ArrowDown, Enter and Escape), and "Clear filters" (`btn btn-ghost`). Filters combine.
+- **Table** (`IncidentTable.tsx`): `table table-zebra` in an `overflow-x-auto` box, with `hover:bg-base-300` rows. A row click selects
+  the incident (`bg-primary/15`, `data-selected="true"`) and opens its record. Each sortable header holds a button and an `aria-sort`;
+  a click cycles ascending, descending and off. "Sortable columns" (a `dropdown` with a `toggle` per column) turns a column's sorting
+  off. A column that cannot sort has no button and no `aria-sort`. An empty result shows "No incidents match these filters".
+- **Drawer** (`DetailDrawer.tsx`): a daisyUI `drawer drawer-end` wrapping the whole page. `drawer-side` holds the panel and a
+  `drawer-overlay` label ("Close panel") that closes it. Focus moves to the panel's close button (`data-drawer-close`) on open and goes
+  back to the opener on close. Escape closes it. The panel holds one of two bodies:
+  - `HelpContent.tsx`: the topic's title, intro and sections (`HELP` in `incidents.ts`), and "Other topics" buttons (`btn btn-sm btn-outline`)
+    that switch the topic inside the drawer.
+  - `RecordContent.tsx`: the incident's SLA bar (`progress` success under 50%, warning to 80%, error from 80% or on a missed SLA),
+    its details, description and activity.
+
+Data and the pure rules (filter, sort, score cards, `nextSort`, `stateCounts`) live in `incidents.ts` and have no React, so
+they are easy to reason about. The page never mutates its input arrays.
+
+Its daisyUI classes are listed in `scripts/check-css.mjs` (the `// Dashboard sample page` line). The page links to the daisyUI
+component docs it uses (`DAISYUI_COMPONENTS` in `DashboardPage.tsx`).
+
+### Adding a sample page
+
+1. Create `src/client/pages/samples/<page>/` with a `<Name>Page.tsx` default export. Keep state in that page component, and put
+   data and pure logic in their own files.
+2. Add one entry to `src/client/categories/sample-pages.ts`, with a Lucide icon no other page uses.
+3. Add the page's daisyUI classes to a `// <Name> sample page` line in `REQUIRED_CLASSES` (`scripts/check-css.mjs`).
+4. Add `e2e/<page>.spec.ts` for its behaviour, with roles and labels, and run `pnpm e2e`. `pages.spec.ts` picks up the slug.
+
+### Verify
+
+- `pnpm typecheck` and `pnpm test`: exit 0.
+- `pnpm build && pnpm check:css`: exits 0 and prints `check:css passed`.
+- `pnpm e2e e2e/dashboard.spec.ts`: `11 passed`. As a regression check, removing the Escape handler in `DetailDrawer.tsx`
+  makes the record drawer test fail (the test was run that way and then reverted).
+
 ## README screenshots
 
 The images in `docs/images/` are taken from the deployed page on the dev instance, not from `pnpm dev`, so they show

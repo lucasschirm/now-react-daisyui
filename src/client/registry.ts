@@ -8,10 +8,11 @@ import { feedback } from './categories/feedback'
 import { dataInput } from './categories/data-input'
 import { layout } from './categories/layout'
 import { mockup } from './categories/mockup'
+import { samplePages } from './categories/sample-pages'
 
 // The single source for the sidebar, the home page cards and the router.
 // To add a component page: create src/client/pages/components/<Name>Page.tsx and add one entry to its category file in ./categories.
-export type Category = 'Actions' | 'Data display' | 'Navigation' | 'Feedback' | 'Data input' | 'Layout' | 'Mockup'
+export type Category = 'Actions' | 'Data display' | 'Navigation' | 'Feedback' | 'Data input' | 'Layout' | 'Mockup' | 'Sample Pages'
 
 export const categories: Category[] = [
     'Actions',
@@ -21,6 +22,7 @@ export const categories: Category[] = [
     'Data input',
     'Layout',
     'Mockup',
+    'Sample Pages',
 ]
 
 export type ComponentEntry = {
@@ -43,4 +45,5 @@ export const components: ComponentEntry[] = [
     ...dataInput,
     ...layout,
     ...mockup,
+    ...samplePages,
 ]
