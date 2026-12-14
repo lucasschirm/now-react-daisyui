@@ -1,10 +1,12 @@
 import { Fragment, useEffect, useRef } from 'react'
-import type { JSX, ReactNode } from 'react'
+import type { JSX } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { House } from 'lucide-react'
 import RouteLink from '../RouteLink'
 import ToggleIcon from './ToggleIcon'
+import ThemeControls from './ThemeControls'
 import { useRailTooltip, type TooltipBindings } from './RailTooltip'
+import { classes, itemClass, itemLabelClass } from './railItem'
 import { categories, components, type Category, type ComponentEntry } from '../../registry'
 
 // The desktop and tablet rail (see docs/showcase-shell.md). Hidden at 768px and below, where the phone menu takes over.
@@ -13,22 +15,12 @@ import { categories, components, type Category, type ComponentEntry } from '../.
 
 const EASE = 'transition-[width] duration-250 ease-[cubic-bezier(0.3,0,0.29,1)] motion-reduce:transition-none'
 
-const ITEM_BASE =
-    'relative flex h-10 items-center rounded-[9999px] text-left text-secondary-content no-underline transition-[background-color,padding,gap] duration-[200ms,250ms,250ms] motion-reduce:transition-none hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 const TOGGLE_BASE = 'btn btn-ghost btn-circle font-normal'
 
 // The pages in the rail's order: the categories in registry order, each with its pages. Only categories with a page show.
 export const PAGE_GROUPS: ReadonlyArray<{ category: Category; entries: ComponentEntry[] }> = categories
     .map((category) => ({ category, entries: components.filter((entry) => entry.category === category) }))
     .filter((group) => group.entries.length > 0)
-
-function classes(...parts: Array<string | false | null | undefined>): string {
-    return parts.filter(Boolean).join(' ')
-}
-
-function itemClass(active: boolean, expanded: boolean): string {
-    return classes(ITEM_BASE, active && 'bg-secondary', expanded ? 'w-full px-2.5 gap-2' : 'w-10 p-2.5 justify-center')
-}
 
 // One page link. The label stays in the DOM in both states, so its width and opacity can transition. The tooltip is
 // the rail's single RailTooltip (its bindings come from the caller), shown only while collapsed.
@@ -51,14 +43,7 @@ function RailLink(props: {
             {...tip}
         >
             <Icon size={20} strokeWidth={active ? 2 : 1.5} aria-hidden="true" />
-            <span
-                className={classes(
-                    'flex-1 overflow-hidden text-sm leading-5 whitespace-nowrap transition-[opacity,max-width,margin] duration-250 ease-in-out motion-reduce:transition-none',
-                    expanded ? 'max-w-full' : 'max-w-0 opacity-0'
-                )}
-            >
-                {label}
-            </span>
+            <span className={itemLabelClass(expanded)}>{label}</span>
         </RouteLink>
     )
 }
@@ -68,9 +53,8 @@ export default function Sidebar(props: {
     expanded: boolean
     onToggleExpanded: () => void
     onNavigate: () => void
-    footer?: ReactNode
 }): JSX.Element {
-    const { activeSlug, expanded, onToggleExpanded, onNavigate, footer } = props
+    const { activeSlug, expanded, onToggleExpanded, onNavigate } = props
     const scrollRef = useRef<HTMLDivElement>(null)
     const rail = useRailTooltip(!expanded)
 
@@ -156,7 +140,7 @@ export default function Sidebar(props: {
                 </div>
 
                 <div data-rail-footer className="flex w-full shrink-0 flex-col items-start px-3 pt-2">
-                    {footer}
+                    <ThemeControls expanded={expanded} tooltip={rail.bind} />
                 </div>
             </nav>
             {rail.tooltip}

@@ -7,7 +7,7 @@ import type { CustomEventWithFireTop } from './types/polaris'
 import MobileMenu from './components/shell/MobileMenu'
 import Shell from './components/shell/Shell'
 import Sidebar from './components/shell/Sidebar'
-import ThemeSwitcher from './components/shell/ThemeSwitcher'
+import ThemeControls from './components/shell/ThemeControls'
 import { readStored, writeStored } from './components/shell/storage'
 
 const SITE_TITLE = 'Tailwind CSS + daisyUI showcase'
@@ -46,7 +46,6 @@ export default function App(): JSX.Element {
     return (
         <Shell
             pageKey={activeSlug ?? ''}
-            header={<ThemeSwitcher />}
             sidebar={
                 <Sidebar
                     activeSlug={activeSlug}
@@ -55,7 +54,7 @@ export default function App(): JSX.Element {
                     onNavigate={collapseAfterPick}
                 />
             }
-            mobileMenu={<MobileMenu activeSlug={activeSlug} />}
+            mobileMenu={<MobileMenu activeSlug={activeSlug} footer={<ThemeControls expanded />} />}
         >
             <ActivePage />
         </Shell>

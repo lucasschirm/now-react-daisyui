@@ -71,10 +71,27 @@
   --noise: 0;
 }
 
-/* Employee Slate values daisyUI has no variable for (AIUX --theme-background and --neutral-400). See docs/showcase-shell.md. */
+/* Employee Slate values daisyUI has no variable for (AIUX --theme-background and --neutral-400). See docs/showcase-shell.md.
+   The plain themes take the shell's surface and divider from their own greys (docs/sand-theme.md). With no stored theme
+   daisyUI shows light, or dark when the browser prefers dark, so the no-attribute rule has a dark copy under that media query. */
 @layer base {
   [data-theme="sand"] { --es-surface: #edece9; --es-divider: #c2c1be; }
   [data-theme="sand-dark"] { --es-surface: #0d0d0c; --es-divider: #3e3e3b; }
+  [data-theme="light"],
+  :root:not([data-theme]) {
+    --es-surface: var(--color-base-300);
+    --es-divider: color-mix(in oklab, var(--color-base-content) 20%, var(--color-base-100));
+  }
+  [data-theme="dark"] {
+    --es-surface: var(--color-base-100);
+    --es-divider: color-mix(in oklab, var(--color-base-content) 20%, var(--color-base-100));
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      --es-surface: var(--color-base-100);
+      --es-divider: color-mix(in oklab, var(--color-base-content) 20%, var(--color-base-100));
+    }
+  }
 }
 @theme inline {
   --color-es-surface: var(--es-surface);

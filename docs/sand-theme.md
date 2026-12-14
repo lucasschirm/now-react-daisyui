@@ -51,13 +51,17 @@ blocks held before this change (see History). Light is `sand`, dark is `sand-dar
 | --depth | 0 | 0 | 0 / 0 |
 | --noise | 0 | 0 | 0 / 0 |
 
-Two more variables are set per theme in a `@layer base` block after the theme blocks. They are the Employee Slate values
-daisyUI has no variable for, and they are described in `docs/showcase-shell.md`:
+Two more variables are set per theme in a `@layer base` block after the theme blocks. They are the surface and divider of
+the shell, described in `docs/showcase-shell.md`. For `sand` and `sand-dark` they are the Employee Slate values daisyUI has
+no variable for. The plain themes take them from their own tokens, so the shell is never transparent:
 
-| variable | light | dark |
-|---|---|---|
-| --es-surface | #edece9 | #0d0d0c |
-| --es-divider | #c2c1be | #3e3e3b |
+| variable | sand | sand-dark | light | dark | no `data-theme` |
+|---|---|---|---|---|---|
+| --es-surface | #edece9 | #0d0d0c | `--color-base-300` | `--color-base-100` | `--color-base-300`, or `--color-base-100` under `prefers-color-scheme: dark` |
+| --es-divider | #c2c1be | #3e3e3b | `color-mix(in oklab, --color-base-content 20%, --color-base-100)` | the same | the same as `light` (dark under the media query) |
+
+The surface follows `sand-dark`'s rule: it equals the theme's base-100 in dark, and base-300 in light, which is the grey
+step behind the white demo cards. The divider mixes 20% of the content colour into base-100.
 
 `color-scheme` is `light` for `sand` and `dark` for `sand-dark`, so native controls and scrollbars match the theme.
 

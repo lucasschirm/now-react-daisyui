@@ -3,7 +3,8 @@ import type { JSX, ReactNode } from 'react'
 
 // The showcase shell, laid out like Employee Slate (see docs/showcase-shell.md). The rail is the left column. The page
 // card (`data-card`) is the scroll container, inset 8px from the rail and the top as in the capture, with a 56px strip at its
-// top. The header prop sits at the right of that strip. The shell has no data-theme of its own: it paints the app theme that ThemeProvider sets on <html>.
+// top. The strip is empty: the theme controls live in the rail and the phone panel. The shell has no data-theme of its own:
+// it paints the app theme that ThemeProvider sets on <html>.
 const FADE_MS = 150
 
 function reducedMotion(): boolean {
@@ -67,10 +68,9 @@ export default function Shell(props: {
     sidebar: ReactNode
     mobileMenu: ReactNode
     pageKey: string
-    header?: ReactNode
     children: ReactNode
 }): JSX.Element {
-    const { sidebar, mobileMenu, pageKey, header, children } = props
+    const { sidebar, mobileMenu, pageKey, children } = props
     const cardRef = useRef<HTMLDivElement>(null)
 
     // A page change starts at the top of the card.
@@ -89,9 +89,7 @@ export default function Shell(props: {
                         data-card
                         className="relative flex flex-1 flex-col overflow-auto px-4 rounded-t-[27.2px] bg-es-surface max-[768px]:pt-[52px]"
                     >
-                        <header className="sticky top-0 z-[2] -mx-2 flex h-14 shrink-0 items-center justify-end p-2 bg-es-surface">
-                            {header}
-                        </header>
+                        <header className="sticky top-0 z-[2] -mx-2 h-14 shrink-0 bg-es-surface" />
                         <div className="mx-auto w-full max-w-[80rem]">
                             <PageFade pageKey={pageKey}>{children}</PageFade>
                         </div>

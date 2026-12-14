@@ -44,8 +44,8 @@ The page card is the only scroll container, so the page does not scroll sideways
 | `src/client/registry.ts` | `categories`, `components`, and the `Category` / `ComponentEntry` types. Each entry has a Lucide `icon`. |
 | `src/client/components/DemoSection.tsx` | A titled daisyUI card that wraps one example. |
 | `src/client/pages/HomePage.tsx` | The home page: an intro, a link to the integration doc, and one card group per non-empty category, each card with its icon. |
-| `src/client/App.tsx` | Holds the rail's expanded state (from `showcase-sidebar-expanded`) and renders `Shell` with `Sidebar`, `MobileMenu` and `ThemeSwitcher`. Sets `document.title` and notifies Polaris. |
-| `src/client/components/shell/` | `Shell.tsx` (layout and page fade), `Sidebar.tsx` (the rail), `MobileMenu.tsx` (phone menu), `ThemeSwitcher.tsx` (the theme dropdown), `storage.ts`. See [showcase-shell.md](showcase-shell.md). |
+| `src/client/App.tsx` | Holds the rail's expanded state (from `showcase-sidebar-expanded`) and renders `Shell` with `Sidebar` and `MobileMenu`. The theme controls are rendered inside both. Sets `document.title` and notifies Polaris. |
+| `src/client/components/shell/` | `Shell.tsx` (layout and page fade), `Sidebar.tsx` (the rail), `MobileMenu.tsx` (phone menu), `ThemeControls.tsx` (the light/dark switch and theme menu), `railItem.ts` (row classes), `storage.ts`. See [showcase-shell.md](showcase-shell.md). |
 | `src/client/main.tsx` | Renders `<ThemeProvider><App /></ThemeProvider>`. |
 | `scripts/check-css.mjs` | `REQUIRED_CLASSES` includes the shell's classes (`.tooltip-right`, `.tooltip-bottom`, `.bg-es-surface`, `.bg-es-divider`, `.border-es-divider`). |
 
@@ -98,7 +98,7 @@ Six pages: Button, Dropdown, FAB / Speed Dial, Modal, Swap, Theme Controller. Ve
 - **Pure CSS swap, React state for text:** Swap. The toggle is a hidden checkbox inside a label, so the CSS swaps the on and off content
   without JavaScript. The page keeps the checkbox controlled only to print its state.
 - **Theme Controller uses shared state:** its inputs are controlled by `useTheme()`. daisyUI's theme controller is global (`:root:has(input.theme-controller:checked)`),
-  so the page's inputs change the whole app and the header Theme menu follows them. Each input is a checkbox, radio, or toggle with a `value` naming a theme.
+  so the page's inputs change the whole app and the Theme menu in the sidebar follows them. Each input is a checkbox, radio, or toggle with a `value` naming a theme.
 - **FAB is static on this page:** daisyUI's `.fab` is `position: fixed` (the viewport corner), so the demo sets `static` to keep it in its card.
 
 ### Data display (part 1)

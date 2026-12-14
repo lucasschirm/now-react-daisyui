@@ -47,6 +47,8 @@ const REQUIRED_CLASSES = [
     // Showcase shell (the Employee Slate rail and phone menu)
     // .tooltip-right stays: the daisyUI tooltip page still demos it. The rail tooltip (RailTooltip.tsx) uses no tooltip class.
     ...['.tooltip-right', '.tooltip-bottom', '.bg-es-surface', '.bg-es-divider', '.border-es-divider', '.bg-neutral', '.text-neutral-content', '.rounded-field'],
+    // Theme controls (ThemeControls.tsx): the switch's toggle, and the theme menu's panel.
+    ...['.toggle-sm', '.rounded-2xl', '.shadow-lg', '.bg-secondary'],
 ]
 
 // Check 4: shipped CSS is minified, so it must be a short single block with no indented lines.

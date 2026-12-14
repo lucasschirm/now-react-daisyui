@@ -7,7 +7,7 @@ Run it with `pnpm e2e`.
 ## Why
 
 - **Theming** is applied by `data-theme` and CSS variables. A build can pass every check and still paint a theme wrong.
-  The suite picks each theme in the header's Theme menu, reloads, and compares the page and primary button colours with the theme's own
+  The suite picks each theme in the rail's Theme menu, reloads, and compares the page and primary button colours with the theme's own
   tokens. The Sand themes are also pinned to literal values, so a changed token fails even when the probe still matches.
 - **Routing** is query-string only (`?component=<slug>`). Only a browser shows that a sidebar link renders its page,
   that back and forward work, and that no `#` appears in the URL.
@@ -28,7 +28,7 @@ e2e/
   tsconfig.json               Node types for the suite only, so src/ never sees Node globals
   helpers.ts                  pageUrl(slug), componentSlugs(), collectErrors(page), isInstanceUrl()
   global-setup.ts             instance only: logs in and saves e2e/.auth/state.json
-  shell.spec.ts               rail (1440px), tablet overlay (900px), phone menu (390px), theme switcher, routing
+  shell.spec.ts               rail (1440px), tablet overlay (900px), phone menu (390px), theme controls, routing
   pages.spec.ts               every component page at 1280px and 375px (one test per slug and width)
   interactions.spec.ts        hover, modal, tabs, toast, OTP focus, pagination, theme controller
   runtime.spec.ts             instance only: quirks mode, Prototype.js, served CSS, Array.from regression

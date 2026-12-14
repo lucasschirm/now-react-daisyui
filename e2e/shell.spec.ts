@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { themes, type Theme } from '../src/client/themes'
 import { baseUrl, collectErrors, componentSlugs, pageUrl } from './helpers'
 
@@ -41,11 +41,37 @@ async function navWidth(page: Page): Promise<number> {
     return page.locator(NAV).evaluate((el) => el.getBoundingClientRect().width)
 }
 
-async function pickTheme(page: Page, theme: string): Promise<void> {
-    await page.locator('header .dropdown [role=button]').click()
-    await page.locator(`header input.theme-controller[value=${theme}]`).check()
-    // Blur the picked radio so the menu closes, as a click outside would.
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+// The theme controls (ThemeControls.tsx) sit in the rail (NAV) and in the phone panel (the open dialog). Both render the
+// same markup, so each helper takes the container to search in. The default is the rail.
+const THEME_BUTTON = 'button[aria-haspopup="menu"][aria-label="Theme"]'
+const THEME_MENU = '[role="menu"]'
+const SWITCH = '[role="switch"]'
+const PHONE_PANEL = 'Navigation'
+
+async function openThemeMenu(page: Page, scope: Locator = page.locator(NAV)): Promise<void> {
+    await scope.locator(THEME_BUTTON).click()
+    await expect(scope.locator(THEME_MENU)).toBeVisible()
+}
+
+// Opens the theme menu and picks a radio. A pick closes the menu.
+async function pickTheme(page: Page, theme: string, scope: Locator = page.locator(NAV)): Promise<void> {
+    await openThemeMenu(page, scope)
+    // A click, not check(): a pick unmounts the menu, so the radio is gone before check() could confirm it.
+    await scope.locator(`${THEME_MENU} input.theme-controller[value=${theme}]`).click()
+    await expect(scope.locator(THEME_MENU)).toHaveCount(0)
+}
+
+// The computed background of an element with the given utility class, read in the page. It is compared with the theme's
+// own tokens, so the expected colour comes from the theme, not from a literal.
+async function backgroundOf(page: Page, className: string): Promise<string> {
+    return page.evaluate((value) => {
+        const element = document.createElement('div')
+        element.className = value
+        document.body.appendChild(element)
+        const color = getComputedStyle(element).backgroundColor
+        element.remove()
+        return color
+    }, className)
 }
 
 // Reads the page's own background-color and colour through probe elements that use the utility classes. The probe
@@ -120,9 +146,10 @@ test.describe('shell', () => {
         expect(errors).toEqual([])
     })
 
-    test('the switcher offers every theme', async ({ page }) => {
+    test('the theme menu offers every theme', async ({ page }) => {
         await page.goto(pageUrl())
-        const values = await page.locator('header input.theme-controller').evaluateAll((els) =>
+        await openThemeMenu(page)
+        const values = await page.locator(`${NAV} ${THEME_MENU} input.theme-controller`).evaluateAll((els) =>
             els.map((el) => (el as HTMLInputElement).value)
         )
         expect(values).toEqual([...themes])
@@ -147,7 +174,9 @@ test.describe('shell', () => {
 
             await page.reload()
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
-            await expect(page.locator(`header input.theme-controller[value=${theme}]`)).toBeChecked()
+            await openThemeMenu(page)
+            await expect(page.locator(`${NAV} ${THEME_MENU} input.theme-controller[value=${theme}]`)).toBeChecked()
+            await page.keyboard.press('Escape')
 
             // The page background is the theme's base-100 and the primary button is its primary. The probe elements
             // carry the utility classes, so the expected colours come from the theme itself. Poll, because daisyUI
@@ -176,9 +205,72 @@ test.describe('shell', () => {
         await page.reload()
         await expect(page.locator('main')).toContainText(HOME_TEXT)
         await expect(page.locator('html')).not.toHaveAttribute('data-theme')
-        expect(await page.locator('header input.theme-controller:checked').count()).toBe(0)
+        await openThemeMenu(page)
+        expect(await page.locator(`${NAV} ${THEME_MENU} input.theme-controller:checked`).count()).toBe(0)
+        await page.keyboard.press('Escape')
         expect(errors).toEqual([])
     })
+})
+
+test.describe('theme controls', () => {
+    test('the theme menu closes on Escape and outside click, returning focus', async ({ page }) => {
+        await gotoShell(page, 'button')
+        const button = page.locator(`${NAV} ${THEME_BUTTON}`)
+        await openThemeMenu(page)
+        await page.keyboard.press('Escape')
+        await expect(page.locator(`${NAV} ${THEME_MENU}`)).toHaveCount(0)
+        await expect(button).toBeFocused()
+        await openThemeMenu(page)
+        await page.locator('main h1').click()
+        await expect(page.locator(`${NAV} ${THEME_MENU}`)).toHaveCount(0)
+    })
+
+    test('the switch flips within the family', async ({ page }) => {
+        const errors = collectErrors(page)
+        await gotoShell(page, undefined, 'sand')
+        const sw = page.locator(`${NAV} ${SWITCH}`)
+        await expect(sw).toHaveAttribute('aria-checked', 'false')
+        await sw.click()
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'sand-dark')
+        await expect(sw).toHaveAttribute('aria-checked', 'true')
+        expect(await page.evaluate(() => localStorage.getItem('showcase-theme'))).toBe('sand-dark')
+        await page.reload()
+        await expect(page.locator(`${NAV} ${SWITCH}`)).toHaveAttribute('aria-checked', 'true')
+        await page.locator(`${NAV} ${SWITCH}`).click()
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'sand')
+
+        await pickTheme(page, 'light')
+        await page.locator(`${NAV} ${SWITCH}`).click()
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+        await expect(page.locator(`${NAV} ${SWITCH}`)).toHaveAttribute('aria-checked', 'true')
+        expect(errors).toEqual([])
+    })
+
+    test('the switch follows prefers-color-scheme with no stored theme', async ({ page }) => {
+        await page.emulateMedia({ colorScheme: 'dark' })
+        await gotoShell(page)
+        const sw = page.locator(`${NAV} ${SWITCH}`)
+        await expect(sw).toHaveAttribute('aria-checked', 'true')
+        await sw.click()
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+        expect(await page.evaluate(() => localStorage.getItem('showcase-theme'))).toBe('light')
+        await expect(sw).toHaveAttribute('aria-checked', 'false')
+    })
+
+    for (const theme of ['light', 'dark', null] as const) {
+        test(`plain theme ${theme ?? 'default'} gets a surface and a divider`, async ({ page }) => {
+            await gotoShell(page, undefined, theme ?? undefined)
+            // The surface is base-300 in light and base-100 in dark (docs/sand-theme.md). With no theme the browser's
+            // preference decides, and headless Chromium prefers light.
+            const surface = theme === 'dark' ? 'bg-base-100' : 'bg-base-300'
+            const expected = await backgroundOf(page, surface)
+            await expect
+                .poll(() => page.locator(CARD).evaluate((el) => getComputedStyle(el).backgroundColor))
+                .toBe(expected)
+            const divider = await page.locator(`${NAV} .h-px`).first().evaluate((el) => getComputedStyle(el).backgroundColor)
+            expect(divider).not.toBe('rgba(0, 0, 0, 0)')
+        })
+    }
 })
 
 test.describe('rail', () => {
@@ -293,6 +385,8 @@ test.describe('rail', () => {
         await gotoShell(page)
         await page.locator(TOGGLE).click()
         await expect.poll(() => navWidth(page)).toBe(288)
+        await page.locator(`${NAV} ${SWITCH}`).click()
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
         // The dev runtime logs "Failed to clear all caches" when storage is blocked. The showcase home does the same,
         // so that one message is not the shell's. Every other error still fails the test.
         expect(errors.filter((error) => !error.includes('Failed to clear all caches'))).toEqual([])
@@ -347,6 +441,47 @@ test.describe('rail at 1280x600', () => {
         await expect(page.locator(COLLAPSE)).toHaveAttribute('aria-expanded', 'true')
         await page.locator(COLLAPSE).hover()
         await expect(page.getByRole('tooltip')).toHaveCount(0)
+    })
+
+    test('the theme controls have tooltips while collapsed', async ({ page }) => {
+        await gotoShell(page)
+        await page.locator(`${NAV} ${SWITCH}`).hover()
+        await expect(page.getByRole('tooltip')).toHaveText('Dark theme')
+        await page.locator(`${NAV} ${THEME_BUTTON}`).hover()
+        await expect(page.getByRole('tooltip')).toHaveText('Theme')
+    })
+
+    test('the theme menu is fully visible in both rail states', async ({ page }) => {
+        await gotoShell(page)
+        const menu = page.locator(`${NAV} ${THEME_MENU}`)
+        const viewport = page.viewportSize()!
+        for (const expanded of [false, true]) {
+            if (expanded) {
+                await page.locator(TOGGLE).click()
+                await expect.poll(() => navWidth(page)).toBe(288)
+            }
+            await openThemeMenu(page)
+            const box = await menu.boundingBox()
+            expect(box).not.toBeNull()
+            expect(box!.x).toBeGreaterThanOrEqual(0)
+            expect(box!.y).toBeGreaterThanOrEqual(0)
+            expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width)
+            expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
+            // Each radio's centre must hit the radio itself. A clipping ancestor would return whatever sits behind it.
+            const radios = await menu.locator('input.theme-controller').all()
+            expect(radios).toHaveLength(themes.length)
+            for (const radio of radios) {
+                const r = await radio.boundingBox()
+                expect(r).not.toBeNull()
+                const hit = await page.evaluate(
+                    ({ x, y }) => (document.elementFromPoint(x, y) as HTMLElement | null)?.closest('input.theme-controller') !== null,
+                    { x: r!.x + r!.width / 2, y: r!.y + r!.height / 2 }
+                )
+                expect(hit).toBe(true)
+            }
+            await page.keyboard.press('Escape')
+            await expect(menu).toHaveCount(0)
+        }
     })
 
     test('deep link keeps the active item in view', async ({ page }) => {
@@ -436,6 +571,30 @@ test.describe('phone width', () => {
         await expect(dialog).toBeVisible()
         await page.mouse.click(370, 400)
         await expect(dialog).toHaveCount(0)
+    })
+
+    test('phone: the theme controls sit at the bottom of the menu panel', async ({ page }) => {
+        await gotoShell(page, undefined, 'light')
+        await page.getByRole('button', { name: 'Expand Menu' }).click()
+        const dialog = page.getByRole('dialog', { name: PHONE_PANEL })
+        const panel = await dialog.locator('xpath=./div').boundingBox()
+        const sw = dialog.locator(SWITCH)
+        const menuButton = dialog.locator(THEME_BUTTON)
+        await expect(sw).toBeVisible()
+        await expect(menuButton).toBeVisible()
+        // The page list is the panel's only scrolling part; the controls sit below its bottom edge.
+        const list = await dialog.locator('.overflow-y-auto').boundingBox()
+        const switchBox = await sw.boundingBox()
+        const buttonBox = await menuButton.boundingBox()
+        expect(switchBox!.y).toBeGreaterThanOrEqual(list!.y + list!.height)
+        expect(buttonBox!.y).toBeGreaterThan(switchBox!.y)
+        expect(buttonBox!.y + buttonBox!.height).toBeLessThanOrEqual(panel!.y + panel!.height)
+
+        await sw.click()
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+        await pickTheme(page, 'sand', dialog)
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'sand')
+        await expect(dialog).toBeVisible()
     })
 
     test('resize with the rail expanded: hidden at phone width, no menu after a resize, rail still expanded', async ({ page }) => {

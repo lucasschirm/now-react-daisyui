@@ -53,10 +53,11 @@ The shell has no `data-theme` of its own. It paints the app theme that `ThemePro
 
 | File | Role |
 |---|---|
-| `src/client/components/shell/Shell.tsx` | The layout: the grid (rail column plus content column), the page card (`data-card`, the scroll container) inside the `main` column, the 56px header strip with the `header` prop at its right, and `PageFade` (150ms fade between pages). Resets the card's scroll to the top on a page change. |
+| `src/client/components/shell/Shell.tsx` | The layout: the grid (rail column plus content column), the page card (`data-card`, the scroll container) inside the `main` column, the empty 56px header strip, and `PageFade` (150ms fade between pages). Resets the card's scroll to the top on a page change. |
 | `src/client/components/shell/Sidebar.tsx` | The desktop and tablet rail, driven from the registry. Exports `PAGE_GROUPS` (the categories with their pages, in registry order). |
 | `src/client/components/shell/MobileMenu.tsx` | The phone top bar (`Expand Menu`) and the slide-over menu, from the same `PAGE_GROUPS`. |
-| `src/client/components/shell/ThemeSwitcher.tsx` | The daisyUI theme dropdown (`Theme`). It is passed to `Shell` as `header`. |
+| `src/client/components/shell/ThemeControls.tsx` | The light/dark switch and the theme menu. Rendered at the bottom of the rail (`Sidebar`) and of the phone panel (`MobileMenu`). See "Theme controls". |
+| `src/client/components/shell/railItem.ts` | The row classes shared by the page links and the theme controls (the 40px pill, its hover and label transition). |
 | `src/client/components/shell/ToggleIcon.tsx` | The two toggle icons (`menu`, `menu-close`), drawn to the capture. Everything else is Lucide. |
 | `src/client/components/shell/RailTooltip.tsx` | `useRailTooltip`: the one tooltip for the collapsed rail, a `position: fixed` element on `document.body`. See "Rail tooltips". |
 | `src/client/components/shell/storage.ts` | `readStored` and `writeStored`: the storage access for the rail's state, wrapped in try/catch. |
@@ -95,8 +96,7 @@ through 390px and back.
   fades and collapses like the item labels, and the row has the same height in both states, so **no item moves
   vertically** when the rail expands. The scrollbar is hidden. On load and on a page change the active item is brought
   into view.
-- **Bottom (fixed, `data-rail-footer`):** empty for now. The light/dark switch and the theme menu are added here in a later
-  change.
+- **Bottom (fixed, `data-rail-footer`):** the light/dark switch and the theme menu. See "Theme controls".
 
 Each page is a `RouteLink`, so a plain left click routes in-app, and modifier clicks open normally. The active item has
 `aria-current="page"`, and its icon is drawn at `strokeWidth` 2 (other icons 1.5). The nav is `aria-label="Sidebar
@@ -148,6 +148,7 @@ so no ancestor can clip it.
 - The overlay is `fixed inset-0 z-[9999] bg-black/40 backdrop-blur-[2px]` with `role="dialog"` and `aria-label="Navigation"`.
 - The panel is `w-4/5` (312px at 390px wide) with `bg-es-surface`. Its header reads **Components showcase** and is pinned.
   The page list scrolls between the header and the bottom.
+- The panel's bottom holds the theme controls, always expanded. The page list is the only part that scrolls.
 - It opens and closes at once, with no animation. It closes on a pick, a click on the dimmed area, the close button,
   Escape, and a resize past 768px.
 
@@ -167,6 +168,31 @@ so no ancestor can clip it.
 The two toggle icons (the rail button, and the phone top bar and panel close button) are our own SVGs drawn to the
 capture (`components/shell/ToggleIcon.tsx`). Lucide has no equivalent of the three-line menu with a left chevron, so the rest
 of the shell stays on Lucide.
+
+## Theme controls
+
+The rail's bottom and the phone panel's bottom both render `ThemeControls`. It has two rows, built on the same pill as the
+page links (`railItem.ts`), so they line up with the items above.
+
+- **Switch.** A `role="switch"` button with `aria-checked`, a Lucide `Moon` icon and the label **Dark theme**. Expanded, a
+  `toggle toggle-sm` sits at the right. It is `aria-hidden`, `tabIndex -1` and read-only, because the row is the control.
+  Collapsed it is the icon alone, with the tooltip **Dark theme**. A click flips within the family: `light` and `dark`,
+  `sand` and `sand-dark`. It always stores the flipped theme, so the state survives a reload.
+- **Menu.** A button with a Lucide `Palette` icon, `aria-label="Theme"`, `aria-haspopup="menu"` and `aria-expanded`. Expanded,
+  its label is `Theme: <name>` (`Theme: Default` with no stored theme). Collapsed, its tooltip is **Theme**. The menu opens
+  above the button: `role="menu"`, `absolute bottom-full left-0 mb-2 w-[13.5rem] rounded-2xl bg-base-100 p-2 shadow-lg
+  z-[1001]`, with one `input.theme-controller` radio per theme (`name="shell-theme"`). A pick stores the theme and closes the
+  menu. It closes on an outside mousedown and on Escape, and Escape returns focus to the button. The Escape is captured on
+  window and stopped there, so the phone panel does not also close.
+- **Why it is not clipped.** The rail's `nav` has `overflow-hidden` when expanded, but the footer is below the scroll box and
+  the menu sits above the footer inside the nav. It fits in both rail widths, and `shell.spec.ts` checks that each radio is
+  the element under its own centre. Collapsed, the nav is `overflow-visible` and the menu extends right of the 52px rail.
+- **Prefers dark.** With no stored theme the switch shows `prefers-color-scheme`. `usePrefersDark` follows its `change`
+  event. The first flip stores the opposite of the effective theme. `isDarkTheme` and `toggleScheme` in `themes.ts` hold
+  this rule.
+- **Surface and divider.** `light` and `dark`, and the no-theme case, get the shell's `--es-surface` and `--es-divider`
+  from their own tokens in `app.css` (see [sand-theme.md](sand-theme.md)). Without them the shell would be transparent
+  on those themes.
 
 ## Build and runtime notes
 
@@ -193,11 +219,17 @@ pnpm e2e e2e/shell.spec.ts
   The state survives a reload. A 100ms sample is strictly between 52 and 288. Every page has a rail link with one Lucide
   icon. Item positions do not change between the two states. A pick navigates, sets `aria-current`, the h1, and the title.
   The last item is in view on load. Storage that throws still lets the rail expand.
+  The theme controls have tooltips when collapsed and the theme menu is fully visible in both rail states.
+  Storage that throws still lets the switch flip the theme.
 - **rail at 1280×600:** a tip on the last page is inside the viewport, at x ≥ 52, and a tip on Home replaces it on hover.
   A scroll or a pointer leave hides it. A deep link brings the active item inside the scroll box. The footer stays inside
   the viewport, and the box scrolls. Tab order is toggle, Home, then the first Actions items. The scrollbar takes no width.
 - **tablet:** the expanded rail stays over the content (the card stays at x = 60), with z-index 9999. A pick collapses it.
-- **phone width:** the rail is hidden. The menu's panel is 312px. It lists Home and every page. A pick, an overlay click
+- **theme controls:** the menu offers all four themes and a pick applies, stores and survives a reload. Escape and an
+  outside click close it, returning focus on Escape. The switch flips within each family, follows `prefers-color-scheme`
+  with no stored theme, and gives `light`, `dark` and no-theme a surface and a divider.
+- **phone width:** the rail is hidden. The menu's panel is 312px. It lists Home and every page. The theme controls sit below
+  the list, and the switch and the menu work from there. A pick, an overlay click
   and Escape close it. A resize with the rail expanded hides the rail, and the menu closes when the width grows past 768px.
 - **pages:** `e2e/pages.spec.ts` checks every page at 1280px and 375px, including that the card (`[data-card]`) does not
   scroll sideways.
