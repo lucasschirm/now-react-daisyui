@@ -44,8 +44,8 @@ const REQUIRED_CLASSES = [
     ...['.divider', '.footer', '.hero', '.hero-content', '.indicator', '.indicator-item', '.join-item', '.mask', '.mask-squircle', '.stack'],
     // Mockup (Task 12)
     ...['.mockup-browser', '.mockup-code', '.mockup-phone', '.mockup-window'],
-    // Employee Slate experience
-    ...['.tooltip-right', '.tooltip-bottom', '.bg-es-surface', '.border-es-divider', '.bg-es-divider', '.toggle-sm', '.status-primary', '.avatar-placeholder', '.badge-soft', '.btn-accent', '.alert', '.checkbox-sm'],
+    // Showcase shell (the Employee Slate rail and phone menu)
+    ...['.tooltip-right', '.tooltip-bottom', '.bg-es-surface', '.bg-es-divider', '.border-es-divider'],
 ]
 
 // Check 4: shipped CSS is minified, so it must be a short single block with no indented lines.

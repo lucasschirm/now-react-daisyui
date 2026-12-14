@@ -1,0 +1,166 @@
+# Showcase shell (Employee Slate layout)
+
+The component showcase (`x_2350307_twdaisy_showcase.do`) uses the layout of ServiceNow's Employee Slate (Lux / AIUX)
+experience: a collapsible left rail, a page card with a 56px header strip, and a phone top bar with a slide-over menu.
+Every page of the showcase is a rail item with its own icon. This document records why the shell is built this way, how
+it is built, where its numbers come from, and how to check it.
+
+## Why
+
+- **The user asked for it.** The earlier change built a separate copy of Employee Slate, reached through an `experience`
+  query parameter, with its own sections, trays and mock data. The user wanted the component showcase itself on Employee Slate's layout,
+  so the copy was removed and its shell was moved into the showcase.
+- **Reuse the shell that already matches the capture.** The copy's shell already had Employee Slate's widths, easing,
+  item shape, tablet overlay and phone menu, each checked against the captures. Moving it kept those values.
+- **Rejected: restyle the daisyUI drawer.** A `drawer` does not do a collapsed icon rail, and every width, transition and
+  breakpoint would have been matched again by hand.
+- **Rejected: category icons with flyout panels.** The user chose one rail with every page in it, so a page is one click
+  away and no flyout is needed.
+- **Routing is still the query string.** Each page is `?component=<slug>`, and Home is `?` (no parameter). Hash routes
+  break inside the Polaris iframe (see [showcase-app.md](showcase-app.md)).
+
+## Source
+
+The values come from `/aiux/employeeslate` on a customer-style instance, captured on 2026-12-13.
+
+The capture was made at runtime, because the theme records are not the colours the page uses. The AIUX loader builds
+the palette from layered `--theme-level-*`, `--matched-*` and `--neutral-*` CSS variables. The theme records hold seeds
+(primary `#004761`, accent `#63DF4E`, neutral `#f8f7f4`), so reading them gives the wrong palette. Employee Slate also
+cannot be installed on the developer instance, because its Now Assist dependencies are blocked there. The raw capture
+is kept locally (`docs/superpowers/`, which is not committed).
+
+## Tokens
+
+The Sand themes (`sand` and `sand-dark`) hold the palette. The full token table is in [sand-theme.md](sand-theme.md).
+Two values have no daisyUI variable, so they are CSS variables that the shell reads:
+
+| variable | light (`sand`) | dark (`sand-dark`) | AIUX variable | Used for |
+|---|---|---|---|---|
+| --es-surface | #edece9 | #0d0d0c | --theme-background | rail, page card and phone panel background |
+| --es-divider | #c2c1be | #3e3e3b | --neutral-400 | dividers and the expanded rail's border |
+
+They are set per theme in a `@layer base` block in `src/client/styles/app.css`, under `[data-theme="sand"]` and
+`[data-theme="sand-dark"]`. They are exposed as the Tailwind colours `es-surface` and `es-divider` through `@theme inline`,
+which gives `bg-es-surface`, `bg-es-divider`, `border-es-divider`.
+
+Why `@theme inline`: a plain `@theme` makes Tailwind resolve `var(--es-surface)` once, at `:root`. The Sand values are set
+under the `data-theme` element, so a `:root` lookup would not see them. With `@theme inline` the utility writes
+`var(--es-surface)` where it is used, so it reads the value from the element that holds the theme.
+
+The shell has no `data-theme` of its own. It paints the app theme that `ThemeProvider` sets on `<html>`.
+
+## Files
+
+| File | Role |
+|---|---|
+| `src/client/components/shell/Shell.tsx` | The layout: the grid (rail column plus content column), the page card (`main`, the scroll container), the 56px header strip with the `header` prop at its right, and `PageFade` (150ms fade between pages). Resets the card's scroll to the top on a page change. |
+| `src/client/components/shell/Sidebar.tsx` | The desktop and tablet rail, driven from the registry. Exports `PAGE_GROUPS` (the categories with their pages, in registry order). |
+| `src/client/components/shell/MobileMenu.tsx` | The phone top bar (`Expand Menu`) and the slide-over menu, from the same `PAGE_GROUPS`. |
+| `src/client/components/shell/ThemeSwitcher.tsx` | The daisyUI theme dropdown (`Theme`). It is passed to `Shell` as `header`. |
+| `src/client/components/shell/storage.ts` | `readStored` and `writeStored`: the storage access for the rail's state, wrapped in try/catch. |
+| `src/client/components/RouteLink.tsx` | Page links. Passes other anchor attributes through, and takes `onNavigate`, which runs after an in-app navigation. |
+| `src/client/App.tsx` | Holds the rail's `expanded` state (from storage), renders `Shell`, and sets the title and the Polaris permalink. |
+| `src/client/registry.ts` | Every page's `icon` (a Lucide icon) and its category. The rail, the phone menu and the home page read the registry. |
+
+Storage key: `showcase-sidebar-expanded`, with `'1'` (expanded) or `'0'`. The default is collapsed. The theme keeps its own
+key, `showcase-theme`.
+
+## Layout
+
+The grid is `grid h-screen grid-cols-[auto_1fr] overflow-hidden`, so the page never scrolls. The page card is the
+scroll container: `main` has `overflow-auto`, `rounded-t-[27.2px]` and `bg-es-surface`, and its 56px strip is sticky.
+Tests read `main`'s scroll and background directly.
+
+### Breakpoints
+
+| Width | Rail | Content |
+|---|---|---|
+| above 1024px | 52px collapsed, or 18rem (288px) expanded | The expanded rail pushes the content, so the content moves. |
+| 769px to 1024px | The aside stays 52px. The expanded `nav` overlays the content (`z-[9999] shadow-md`). | The content does not move. The rail collapses after a page is picked. |
+| 768px and below | Hidden (`max-[768px]:hidden`) | The phone top bar and menu. The card gets `pt-[52px]` so the top bar does not cover it. |
+
+The expanded state persists across reloads. A resize keeps it: a rail expanded at 1440px is still expanded after a trip
+through 390px and back.
+
+### Rail structure (top to bottom)
+
+- **Top (fixed):** the expand/collapse button (40px circle, `aria-expanded`, `Expand sidebar navigation` /
+  `Collapse sidebar navigation`). Its icon is Lucide `Menu`, or `X` when expanded. When expanded, the text
+  **Components showcase** sits beside it.
+- **Middle (scrolls, `data-rail-scroll`):** Home first (Lucide `House`), then for each category a group row
+  (`data-group="<Category>"`) and that category's pages. The group row is a divider plus the category name. The name
+  fades and collapses like the item labels, and the row has the same height in both states, so **no item moves
+  vertically** when the rail expands. The scrollbar is hidden. On load and on a page change the active item is brought
+  into view.
+- **Bottom (fixed, `data-rail-footer`):** empty for now. The light/dark switch and the theme menu are added here in a later
+  change.
+
+Each page is a `RouteLink`, so a plain left click routes in-app, and modifier clicks open normally. The active item has
+`aria-current="page"`, and its icon is drawn at `strokeWidth` 2 (other icons 1.5). The nav is `aria-label="Sidebar
+Navigation"`.
+
+### Rail values (from the capture)
+
+- Rail item: 40px tall (`h-10`), `rounded-[9999px]`, icon 20px, label `text-sm leading-5`. Collapsed it is 40px wide and
+  centred, expanded it is full width with `px-2.5 gap-2`.
+- Rail padding `py-4 px-3`, so the first item sits at x = 12.
+- Active and hover background `bg-secondary`. Focus outline 2px `primary` with an offset of 2px.
+- Divider `h-px w-11/12 mx-2 bg-es-divider`: 11/12 of the 28px items column, so it is 25.7px wide at x = 20 when collapsed.
+- Expanded `nav` has `border-r border-es-divider`.
+- Width transition `duration-250` with `ease-[cubic-bezier(0.3,0,0.29,1)]`, on both the aside and the nav.
+- Tooltips on the collapsed rail: `tooltip tooltip-right` with `data-tip`. These still come from daisyUI's CSS, which the
+  scrolling middle section can clip. Making them escape the scroll box is a later change.
+
+### Phone menu values
+
+- The top bar is `absolute inset-x-0 top-0 z-[3] flex h-16 px-4 py-3`, with the `Expand Menu` button.
+- The overlay is `fixed inset-0 z-[9999] bg-black/40 backdrop-blur-[2px]` with `role="dialog"` and `aria-label="Navigation"`.
+- The panel is `w-4/5` (312px at 390px wide) with `bg-es-surface`. Its header reads **Components showcase** and is pinned.
+  The page list scrolls between the header and the bottom.
+- It opens and closes at once, with no animation. It closes on a pick, a click on the dimmed area, the close button,
+  Escape, and a resize past 768px.
+
+### Deviations from the capture's literal classes
+
+- `rounded-[9999px]` instead of `rounded-full`. In Chromium, Tailwind 4's `rounded-full` computes to `3.35544e+07px`, so
+  the capture's `9999px` is written out.
+- The nav has `overflow-hidden` only when expanded. When collapsed the tooltips extend past the 52px rail (see
+  `hover-collapsed.png`), so `overflow-hidden` would clip them.
+- The expanded label has `max-w-full`. Without a `max-width` value the `max-width` transition cannot run.
+- Labels have `text-left`. A `button` centres its text by default.
+- Active icons are drawn with a stroke of 2 instead of a filled glyph, because Lucide has no filled variants. The pill
+  background still marks the active item.
+
+## Build and runtime notes
+
+- The icons come from `lucide-react` (pinned to 1.78.0). Named imports only, so Rollup tree-shakes the rest.
+- Full Tailwind class names only: `src/client/**` is the purge scope.
+- Prototype.js on the instance replaces `Array.from` and adds to `Array.prototype`, so the shell uses spread and `for...of`
+  (`pnpm test` checks this).
+- `pnpm check:css` requires `.tooltip-right`, `.tooltip-bottom`, `.bg-es-surface`, `.bg-es-divider` and `.border-es-divider`
+  in the built CSS, so a purge regression in the shell fails the check.
+
+## Verify
+
+Run the browser suite. `e2e/shell.spec.ts` has these groups (1440×900 for the rail, 900×800 for the tablet, 390×844 for
+the phone):
+
+```sh
+export SN_SDK_KEY_SOURCE=env SN_SDK_ENCRYPTION_KEY="$(cat ~/.config/now-sdk/encryption.key)" \
+  E2E_CHROMIUM_PATH=~/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome
+pnpm e2e e2e/shell.spec.ts
+```
+
+- **rail:** collapsed is 52px wide. Home is 40×40 at x = 12 with a 9999px radius. The divider is at x = 20 and 25–26.5px
+  wide. The card background is `rgb(237, 236, 233)` in `sand`. Expanded is 288px after 400ms, with the card at x = 288.
+  The state survives a reload. A 100ms sample is strictly between 52 and 288. Every page has a rail link with one Lucide
+  icon. Item positions do not change between the two states. A pick navigates, sets `aria-current`, the h1, and the title.
+  The last item is in view on load. Storage that throws still lets the rail expand.
+- **tablet:** the expanded rail stays over the content (the content stays at x = 52), with z-index 9999. A pick collapses it.
+- **phone width:** the rail is hidden. The menu's panel is 312px. It lists Home and every page. A pick, an overlay click
+  and Escape close it. A resize with the rail expanded hides the rail, and the menu closes when the width grows past 768px.
+- **pages:** `e2e/pages.spec.ts` checks every page at 1280px and 375px, including that the card (`main`) does not
+  scroll sideways.
+
+`pnpm typecheck`, `pnpm test`, `pnpm build && pnpm check:css` and the full `pnpm e2e` also run as part of a change to the
+shell. The e2e run starts `pnpm dev` itself. Expected result: every test passes.

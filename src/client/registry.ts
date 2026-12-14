@@ -27,7 +27,7 @@ export type ComponentEntry = {
     slug: string
     name: string
     category: Category
-    // A Lucide icon (named import from lucide-react). It is shown on the home page cards.
+    // A Lucide icon (named import from lucide-react). It is shown in the rail, the phone menu and the home page cards.
     icon: LucideIcon
     Page: ComponentType
 }

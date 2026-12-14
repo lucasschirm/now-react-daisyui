@@ -39,15 +39,15 @@ Two source trees, configured by `now.config.json` together with SDK defaults:
 - `src/fluent/**/*.now.ts`: **Fluent** metadata (ServiceNow records written in TypeScript). `src/fluent/ui-pages/showcase.now.ts` defines the `UiPage` record. It imports `src/client/index.html` and serves it at `x_2350307_twdaisy_showcase.do`.
 - `src/client/`: the React + TypeScript front end. `index.html` includes `<sdk:now-ux-globals>` and loads `main.tsx` as a module.
   - `main.tsx` imports the generated CSS and renders `<ThemeProvider><App /></ThemeProvider>`.
-  - `App.tsx` is the shell: a daisyUI drawer, a navbar with the theme switcher, the sidebar, and the page for the current route.
+  - `App.tsx` holds the rail's expanded state and renders the shell: `components/shell/Shell.tsx` (the Employee Slate layout: the page card, the header strip with the theme switcher), `Sidebar.tsx` (the 52px rail, expanding to 288px), `MobileMenu.tsx` (the phone top bar and menu), and the page for the current route. See `docs/showcase-shell.md`.
   - `registry.ts` combines the entries of the category files in `categories/*.ts` into `components`, which drive the sidebar, the home page and the router. Add a page by adding one entry to its category file, not to `registry.ts`.
   - `pages/components/<Name>Page.tsx` holds one component page per daisyUI component. `pages/HomePage.tsx` is the home page.
-  - `components/` holds shared pieces (`ThemeProvider`, `RouteLink`, `DemoSection`). `hooks/useRouteParam.ts` is the query-string router.
+  - `components/` holds shared pieces (`ThemeProvider`, `RouteLink`, `DemoSection`), and `components/shell/` holds the shell (`Shell`, `Sidebar`, `MobileMenu`, `ThemeSwitcher`, `storage`). `hooks/useRouteParam.ts` is the query-string router.
   - `styles/app.css` is the only CSS source. It is the Tailwind entry, and it selects the daisyUI themes (light, dark, and the ServiceNow Sand theme in light and dark; see `docs/sand-theme.md`).
 
 ### Routing
 
-The UI page is one URL, `x_2350307_twdaisy_showcase.do`. Each component page is `x_2350307_twdaisy_showcase.do?component=<slug>`, and no slug or an unknown slug shows the home page. The Employee Slate experience is `?experience=employee-slate`, with `&section=<home|canvas|inbox|orgchart>` (a missing or unknown section shows `home`, and an unknown experience shows the showcase). It replaces the showcase shell; see `docs/employee-slate-experience.md`. Use query strings only, never hash routes (`#...`), because hash routes break inside the Polaris iframe. `useRouteParam` reads `location.search`, and `setRouteParams` sets several keys in one history entry. Links inside the app use `RouteLink`.
+The UI page is one URL, `x_2350307_twdaisy_showcase.do`. Each component page is `x_2350307_twdaisy_showcase.do?component=<slug>`, and no slug or an unknown slug shows the home page. The shell follows the Employee Slate layout (`docs/showcase-shell.md`), and its rail lists every page. Use query strings only, never hash routes (`#...`), because hash routes break inside the Polaris iframe. `useRouteParam` reads `location.search`. Links inside the app use `RouteLink`.
 
 ### How the front end is built
 

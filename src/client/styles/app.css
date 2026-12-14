@@ -71,7 +71,7 @@
   --noise: 0;
 }
 
-/* Employee Slate values daisyUI has no variable for (AIUX --theme-background and --neutral-400). See docs/employee-slate-experience.md. */
+/* Employee Slate values daisyUI has no variable for (AIUX --theme-background and --neutral-400). See docs/showcase-shell.md. */
 @layer base {
   [data-theme="sand"] { --es-surface: #edece9; --es-divider: #c2c1be; }
   [data-theme="sand-dark"] { --es-surface: #0d0d0c; --es-divider: #3e3e3b; }

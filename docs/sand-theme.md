@@ -10,7 +10,7 @@ blocks; `src/client/themes.ts` lists the names and `THEME_LABELS` gives the swit
 Employee Slate (instance experience `/aiux/employeeslate`), captured 2026-12-13 from runtime values. The values come from
 the running page, not from the instance's theme records, because the AIUX loader builds the palette at runtime from the
 theme seeds: primary `#004761`, accent `#63DF4E` and neutral `#f8f7f4`. Reading the seeds would not give the colours the
-user sees. See `docs/employee-slate-experience.md` for why the capture was needed.
+user sees. See `docs/showcase-shell.md` for why the capture was needed.
 
 The capture also records the font, `ServiceNow Sans`, with a system fallback. It is not added to the showcase: a font is
 an asset, not a daisyUI theme value, and it is out of scope here.
@@ -52,7 +52,7 @@ blocks held before this change (see History). Light is `sand`, dark is `sand-dar
 | --noise | 0 | 0 | 0 / 0 |
 
 Two more variables are set per theme in a `@layer base` block after the theme blocks. They are the Employee Slate values
-daisyUI has no variable for, and they are described in `docs/employee-slate-experience.md`:
+daisyUI has no variable for, and they are described in `docs/showcase-shell.md`:
 
 | variable | light | dark |
 |---|---|---|

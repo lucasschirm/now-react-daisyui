@@ -1,9 +1,9 @@
 # Showcase app shell
 
-The shell is the frame every component page sits in: a daisyUI drawer layout, a persisted theme switcher,
-`?component=<slug>` routing, and a home page. It is built only from daisyUI classes and Tailwind utilities,
+The shell is the frame every component page sits in: the Employee Slate rail (see [showcase-shell.md](showcase-shell.md)),
+a persisted theme switcher, `?component=<slug>` routing, and a home page. It is built only from daisyUI classes and Tailwind utilities,
 so the component pages only add registry entries. The CSS comes from the Tailwind build (see `tailwind-daisyui-integration.md`).
-Below `lg` the navbar's start and end groups size to their content and the title truncates, so the bar stays within narrow screens and pages do not scroll horizontally.
+The page card is the only scroll container, so the page does not scroll sideways at any width.
 - Demos must fit a 375px screen. Inherently wide demos (many buttons, a full navbar, a megamenu bar) sit in an `overflow-x-auto` wrapper so the page itself never scrolls horizontally.
 
 ## Why
@@ -38,34 +38,29 @@ Below `lg` the navbar's start and end groups size to their content and the title
 |---|---|
 | `src/client/themes.ts` | `themes` (the four daisyUI themes enabled in `styles/app.css`: `light`, `dark`, `sand`, `sand-dark`), the `Theme` type, and `THEME_LABELS` (the switcher labels: Light, Dark, Sand, Sand dark). |
 | `src/client/types/polaris.d.ts` | The `fireTop` type for the Polaris host. |
-| `src/client/hooks/useRouteParam.ts` | `useRouteParam(name)`: a `useSyncExternalStore` over `location.search`. The setter writes with `pushState` and dispatches `showcase:routechange`. `setRouteParams(next)` sets several keys in one history entry (`null` deletes a key). Exports `PAGE_PATH`. |
-| `src/client/components/RouteLink.tsx` | `<a href="?component=<slug>">` (`href="?"` for home). A plain left-click calls the setter. Modifier and middle clicks use the browser. |
+| `src/client/hooks/useRouteParam.ts` | `useRouteParam(name)`: a `useSyncExternalStore` over `location.search`. The setter writes with `pushState` and dispatches `showcase:routechange`. `null` deletes the key. Exports `PAGE_PATH`. |
+| `src/client/components/RouteLink.tsx` | `<a href="?component=<slug>">` (`href="?"` for home). A plain left-click calls the setter, then `onNavigate` if given. Modifier and middle clicks use the browser. Other anchor attributes pass through. |
 | `src/client/components/ThemeProvider.tsx` | `ThemeProvider` / `useTheme()`: owns the `showcase-theme` storage and `data-theme` on `<html>`. |
-| `src/client/registry.ts` | `categories`, `components`, and the `Category` / `ComponentEntry` types. |
+| `src/client/registry.ts` | `categories`, `components`, and the `Category` / `ComponentEntry` types. Each entry has a Lucide `icon`. |
 | `src/client/components/DemoSection.tsx` | A titled daisyUI card that wraps one example. |
-| `src/client/pages/HomePage.tsx` | The home page: an intro, a link to the integration doc, an "Experiences" card group (Employee Slate, first), and one card group per non-empty category. |
-| `src/client/App.tsx` | The shell: drawer (controlled, closes on navigation), navbar, theme dropdown, sidebar (empty categories hidden), and routing. Sets `document.title` and notifies Polaris. With `?experience=employee-slate` it returns `EmployeeSlatePage` instead (see [employee-slate-experience.md](employee-slate-experience.md), "Routing"). |
+| `src/client/pages/HomePage.tsx` | The home page: an intro, a link to the integration doc, and one card group per non-empty category, each card with its icon. |
+| `src/client/App.tsx` | Holds the rail's expanded state (from `showcase-sidebar-expanded`) and renders `Shell` with `Sidebar`, `MobileMenu` and `ThemeSwitcher`. Sets `document.title` and notifies Polaris. |
+| `src/client/components/shell/` | `Shell.tsx` (layout and page fade), `Sidebar.tsx` (the rail), `MobileMenu.tsx` (phone menu), `ThemeSwitcher.tsx` (the theme dropdown), `storage.ts`. See [showcase-shell.md](showcase-shell.md). |
 | `src/client/main.tsx` | Renders `<ThemeProvider><App /></ThemeProvider>`. |
-| `scripts/check-css.mjs` | `REQUIRED_CLASSES` now includes the shell's classes (`.drawer-toggle`, `.menu-title`, `.theme-controller`, `.dropdown`, `.card`). |
+| `scripts/check-css.mjs` | `REQUIRED_CLASSES` includes the shell's classes (`.tooltip-right`, `.tooltip-bottom`, `.bg-es-surface`, `.bg-es-divider`, `.border-es-divider`). |
 
-### Routing: the experience parameter
+### Routing
 
-The showcase has one experience so far, selected by `?experience=employee-slate`. `App` reads that parameter next to
-`component`, and renders `EmployeeSlatePage` in place of the drawer shell when it matches. Every other value, including
-an unknown one, shows the showcase as before. The experience has its own `section` parameter (`home`, `canvas`, `inbox`,
-`orgchart`; missing or unknown means `home`). The full routing rules are in
-[employee-slate-experience.md](employee-slate-experience.md), "Routing".
-The experience's section pages (Home, Canvas, Tasks and requests, Org chart) and the floating ask bar are described in [employee-slate-experience.md](employee-slate-experience.md), "Pages".
-
-All hooks in `App` run before the early return for the experience, so switching between the two views does not change
-the hook order.
+`?component=<slug>` selects a page, and no parameter (or an unknown slug) shows the home page. There is no other
+parameter. The rail and the phone menu are `RouteLink`s to these URLs, so a link is a real `href` and works with the
+browser's own open-in-new-tab.
 
 ### Flow: registry to sidebar, home, and router
 
 1. `components` (the registry) holds `{ slug, name, category, icon, Page }`. `icon` is a `LucideIcon` (a type from `lucide-react`, used with a named import).
 2. `App` finds the entry whose `slug` matches `?component=`. If there is none, it renders `HomePage`.
-3. The sidebar (`menu`) loops over the categories that have entries, one `menu-title` each, then one `RouteLink` per entry in that category.
-   The active entry gets `menu-active`.
+3. The rail (`Sidebar.tsx`) loops over `PAGE_GROUPS`, the categories that have entries. Each one gets a group row, then one `RouteLink`
+   per entry in it, with the icon drawn at stroke 2 when active. The phone menu (`MobileMenu.tsx`) loops over the same groups.
 4. `HomePage` loops over the same `categories`, skips empty ones, and renders a `card` per entry, with the entry's icon (20px, stroke 1.5) before the name.
 
 ### Adding a component page (Tasks 5-12)
@@ -81,9 +76,9 @@ the hook order.
 - `pnpm typecheck`: exits 0.
 - `pnpm build && pnpm check:css`: exits 0 and prints `check:css passed`. The build log shows the generated CSS size.
 - `pnpm dev`: serves `main.js` and `generated/tailwind.css` (both HTTP 200). Stop it afterwards. No `tailwindcss --watch` process should remain.
-- Browser checks (run in a browser against the instance): the theme switch changes colors and survives a reload;
-  `?component=nope` shows the home page; back and forward work after sidebar clicks; at a narrow width the sidebar is a drawer
-  opened by the navbar toggle; no URL contains `#`.
+- Browser checks (`pnpm e2e e2e/shell.spec.ts`): the theme switch changes colors and survives a reload;
+  `?component=nope` shows the home page; back and forward work after rail clicks; at phone width the menu opens from the top
+  bar; no URL contains `#`. The rail, tablet and phone cases are in [showcase-shell.md](showcase-shell.md), "Verify".
 
 ## Component pages
 
@@ -103,7 +98,7 @@ Six pages: Button, Dropdown, FAB / Speed Dial, Modal, Swap, Theme Controller. Ve
 - **Pure CSS swap, React state for text:** Swap. The toggle is a hidden checkbox inside a label, so the CSS swaps the on and off content
   without JavaScript. The page keeps the checkbox controlled only to print its state.
 - **Theme Controller uses shared state:** its inputs are controlled by `useTheme()`. daisyUI's theme controller is global (`:root:has(input.theme-controller:checked)`),
-  so the page's inputs change the whole app and the navbar switcher follows them. Each input is a checkbox, radio, or toggle with a `value` naming a theme.
+  so the page's inputs change the whole app and the header Theme menu follows them. Each input is a checkbox, radio, or toggle with a `value` naming a theme.
 - **FAB is static on this page:** daisyUI's `.fab` is `position: fixed` (the viewport corner), so the demo sets `static` to keep it in its card.
 
 ### Data display (part 1)
@@ -211,8 +206,7 @@ Eight pages: Divider, Drawer, Footer, Hero, Indicator, Join, Mask, Stack. Verifi
   The stack is a `<button>` so it is keyboard-operable.
 - **Drawer uses a checkbox, so it needs no JavaScript to open:** the demo's toggle label and overlay label work on the hidden checkbox.
   The page only mirrors the checkbox into React state to print whether it is open.
-- **Drawer demo is self-contained:** the app shell's drawer is a separate instance with the id `showcase-drawer`. The demo uses the id
-  `layout-demo-drawer`, so the two never share a checkbox. Opening one does not affect the other.
+- **Drawer demo is self-contained:** the demo uses its own checkbox id, `layout-demo-drawer`, so its labels control only this drawer.
 - **Drawer demo containment:** daisyUI's `drawer-side` is `position: fixed` to the viewport, so it would escape the demo box. The demo
   puts the drawer in a `relative h-64 overflow-hidden` box, sets the `.drawer` wrapper to `h-full`, and overrides the demo's `drawer-side`
   with `absolute h-full`. The drawer then stays inside the box.
@@ -233,4 +227,4 @@ what ships. To retake them:
 1. Deploy (`pnpm run deploy`), then open `<instance>/cache.do` as admin so `/uxta/` serves the new stylesheet.
 2. Open `x_2350307_twdaisy_showcase.do` at a 1280×800 viewport, with the theme set to `sand` (the Theme menu, or
    `localStorage['showcase-theme'] = 'sand'`).
-3. `showcase.png` is the home page. `employee-slate.png` is `?experience=employee-slate` with the sidebar collapsed.
+3. `showcase.png` is the home page with the rail expanded (`localStorage['showcase-sidebar-expanded'] = '1'`), taken at 1280×800 in `sand`. It is the only image in `docs/images/`.

@@ -1,0 +1,163 @@
+import { Fragment, useEffect, useRef } from 'react'
+import type { JSX, ReactNode } from 'react'
+import type { LucideIcon } from 'lucide-react'
+import { House, Menu, X } from 'lucide-react'
+import RouteLink from '../RouteLink'
+import { categories, components, type Category, type ComponentEntry } from '../../registry'
+
+// The desktop and tablet rail (see docs/showcase-shell.md). Hidden at 768px and below, where the phone menu takes over.
+// Collapsed it is 52px wide. Expanded it is 18rem wide: above 1024px it pushes the content, and from 769px to 1024px it
+// overlays the content (the aside stays 52px).
+
+const EASE = 'transition-[width] duration-250 ease-[cubic-bezier(0.3,0,0.29,1)] motion-reduce:transition-none'
+
+const ITEM_BASE =
+    'relative flex h-10 items-center rounded-[9999px] text-left text-secondary-content no-underline transition-[background-color,padding,gap] duration-[200ms,250ms,250ms] motion-reduce:transition-none hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const TIP = 'tooltip tooltip-right'
+const TOGGLE_BASE = 'btn btn-ghost btn-circle font-normal'
+
+// The pages in the rail's order: the categories in registry order, each with its pages. Only categories with a page show.
+export const PAGE_GROUPS: ReadonlyArray<{ category: Category; entries: ComponentEntry[] }> = categories
+    .map((category) => ({ category, entries: components.filter((entry) => entry.category === category) }))
+    .filter((group) => group.entries.length > 0)
+
+function classes(...parts: Array<string | false | null | undefined>): string {
+    return parts.filter(Boolean).join(' ')
+}
+
+function itemClass(active: boolean, expanded: boolean): string {
+    return classes(
+        ITEM_BASE,
+        active && 'bg-secondary',
+        expanded ? 'w-full px-2.5 gap-2' : 'w-10 p-2.5 justify-center',
+        !expanded && TIP
+    )
+}
+
+// One page link. The label stays in the DOM in both states, so its width and opacity can transition.
+function RailLink(props: {
+    component: string | null
+    label: string
+    icon: LucideIcon
+    active: boolean
+    expanded: boolean
+    onNavigate: () => void
+}): JSX.Element {
+    const { component, label, icon: Icon, active, expanded, onNavigate } = props
+    return (
+        <RouteLink
+            component={component}
+            className={itemClass(active, expanded)}
+            aria-current={active ? 'page' : undefined}
+            data-tip={expanded ? undefined : label}
+            onNavigate={onNavigate}
+        >
+            <Icon size={20} strokeWidth={active ? 2 : 1.5} aria-hidden="true" />
+            <span
+                className={classes(
+                    'flex-1 overflow-hidden text-sm leading-5 whitespace-nowrap transition-[opacity,max-width,margin] duration-250 ease-in-out motion-reduce:transition-none',
+                    expanded ? 'max-w-full' : 'max-w-0 opacity-0'
+                )}
+            >
+                {label}
+            </span>
+        </RouteLink>
+    )
+}
+
+export default function Sidebar(props: {
+    activeSlug: string | null
+    expanded: boolean
+    onToggleExpanded: () => void
+    onNavigate: () => void
+    footer?: ReactNode
+}): JSX.Element {
+    const { activeSlug, expanded, onToggleExpanded, onNavigate, footer } = props
+    const scrollRef = useRef<HTMLDivElement>(null)
+
+    // On load and on every page change, the active item is brought into the scrolling middle section.
+    useEffect(() => {
+        const scroller = scrollRef.current
+        const item = scroller?.querySelector<HTMLElement>('[aria-current="page"]')
+        if (!scroller || !item) return
+        const box = scroller.getBoundingClientRect()
+        const row = item.getBoundingClientRect()
+        if (row.top < box.top) scroller.scrollTop -= box.top - row.top
+        else if (row.bottom > box.bottom) scroller.scrollTop += row.bottom - box.bottom
+    }, [activeSlug])
+
+    return (
+        <aside className={classes('relative h-full w-[52px] max-[768px]:hidden', EASE, 'bg-es-surface', expanded && 'min-[1025px]:w-[18rem]')}>
+            <nav
+                aria-label="Sidebar Navigation"
+                className={classes(
+                    'absolute inset-y-0 left-0 flex flex-col py-4 transition-[width] duration-250 ease-[cubic-bezier(0.3,0,0.29,1)] motion-reduce:transition-none bg-es-surface',
+                    expanded ? 'w-[18rem] overflow-hidden border-r border-es-divider max-[1024px]:z-[9999] max-[1024px]:shadow-md' : 'w-[52px] overflow-visible'
+                )}
+            >
+                <div className="flex h-10 shrink-0 items-center px-3">
+                    <button
+                        type="button"
+                        aria-label={expanded ? 'Collapse sidebar navigation' : 'Expand sidebar navigation'}
+                        aria-expanded={expanded}
+                        data-tip={expanded ? 'Collapse' : 'Expand'}
+                        className={classes(TOGGLE_BASE, TIP)}
+                        onClick={onToggleExpanded}
+                    >
+                        {expanded ? <X size={20} strokeWidth={1.5} aria-hidden="true" /> : <Menu size={20} strokeWidth={1.5} aria-hidden="true" />}
+                    </button>
+                    {expanded && (
+                        <span className="absolute left-[60px] top-4 flex h-10 items-center text-base font-semibold whitespace-nowrap">
+                            Components showcase
+                        </span>
+                    )}
+                </div>
+
+                <div ref={scrollRef} data-rail-scroll className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <div className="flex w-full flex-col items-start gap-3 pt-3">
+                        <RailLink
+                            component={null}
+                            label="Home"
+                            icon={House}
+                            active={activeSlug === null}
+                            expanded={expanded}
+                            onNavigate={onNavigate}
+                        />
+                        {PAGE_GROUPS.map(({ category, entries }) => (
+                            <Fragment key={category}>
+                                <div data-group={category} className="flex w-full flex-col items-start pt-1">
+                                    <div className="h-px w-11/12 mx-2 bg-es-divider" />
+                                    <div className="flex h-6 w-full items-center px-2.5">
+                                        <span
+                                            className={classes(
+                                                'overflow-hidden whitespace-nowrap text-xs font-medium text-base-content/60 transition-[opacity,max-width] duration-250 ease-in-out motion-reduce:transition-none',
+                                                expanded ? 'max-w-full opacity-100' : 'max-w-0 opacity-0'
+                                            )}
+                                        >
+                                            {category}
+                                        </span>
+                                    </div>
+                                </div>
+                                {entries.map((entry) => (
+                                    <RailLink
+                                        key={entry.slug}
+                                        component={entry.slug}
+                                        label={entry.name}
+                                        icon={entry.icon}
+                                        active={entry.slug === activeSlug}
+                                        expanded={expanded}
+                                        onNavigate={onNavigate}
+                                    />
+                                ))}
+                            </Fragment>
+                        ))}
+                    </div>
+                </div>
+
+                <div data-rail-footer className="flex w-full shrink-0 flex-col items-start px-3 pt-2">
+                    {footer}
+                </div>
+            </nav>
+        </aside>
+    )
+}

@@ -7,7 +7,7 @@ Run it with `pnpm e2e`.
 ## Why
 
 - **Theming** is applied by `data-theme` and CSS variables. A build can pass every check and still paint a theme wrong.
-  The suite picks each theme in the navbar, reloads, and compares the page and primary button colours with the theme's own
+  The suite picks each theme in the header's Theme menu, reloads, and compares the page and primary button colours with the theme's own
   tokens. The Sand themes are also pinned to literal values, so a changed token fails even when the probe still matches.
 - **Routing** is query-string only (`?component=<slug>`). Only a browser shows that a sidebar link renders its page,
   that back and forward work, and that no `#` appears in the URL.
@@ -16,7 +16,7 @@ Run it with `pnpm e2e`.
   whether Hover Gallery and Hover 3D react.
 - **Prototype.js** and **the platform's theme CSS** exist only on the instance. The dev server does not load them, so
   the instance-only tests (`e2e/runtime.spec.ts`) check them on the instance.
-- **Layout at 375px** is where pages overflow sideways or the drawer breaks. Every page is checked at both widths.
+- **Layout at 375px** is where pages overflow sideways or the phone menu breaks. Every page is checked at both widths.
 
 The unit checks (`pnpm test`) and the build checks (`pnpm check:css`) stay as they are. The suite is in addition to them.
 
@@ -28,7 +28,7 @@ e2e/
   tsconfig.json               Node types for the suite only, so src/ never sees Node globals
   helpers.ts                  pageUrl(slug), componentSlugs(), collectErrors(page), isInstanceUrl()
   global-setup.ts             instance only: logs in and saves e2e/.auth/state.json
-  shell.spec.ts               shell, theme switcher, routing, drawer at 375px
+  shell.spec.ts               rail (1440px), tablet overlay (900px), phone menu (390px), theme switcher, routing
   pages.spec.ts               every component page at 1280px and 375px (one test per slug and width)
   interactions.spec.ts        hover, modal, tabs, toast, OTP focus, pagination, theme controller
   runtime.spec.ts             instance only: quirks mode, Prototype.js, served CSS, Array.from regression
@@ -58,7 +58,7 @@ Deploy first (`pnpm run deploy`). If the CSS changed, open `https://<instance>/c
 instance serves the previous stylesheet and the theme tests fail (see `docs/tailwind-daisyui-integration.md`, "ServiceNow
 page runtime quirks", (d)). Expected result: `159 passed`.
 
-The Employee Slate tests in `e2e/employee-slate.spec.ts` open each page through `gotoSlate`, which waits for the stylesheet to apply before a test interacts, because on the instance the `/uxta/` CSS can land after the first React render.
+The shell tests open each page through `gotoShell` (in `e2e/shell.spec.ts`). It waits until the rail nav is `position: absolute`, which only the shell's CSS gives it, so the test does not interact before the stylesheet applies. On the instance the `/uxta/` CSS can land after the first React render.
 
 Set `E2E_BASE_URL` to the showcase UI page and give the login through the environment. Never put credentials in a file
 that is committed:

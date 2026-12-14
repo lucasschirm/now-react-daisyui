@@ -25,13 +25,11 @@ function subscribe(callback: () => void): () => void {
     }
 }
 
-// Sets several query parameters in one history entry. A null value deletes the key.
-export function setRouteParams(next: Record<string, string | null>): void {
+// Sets one query parameter in a new history entry. A null value deletes the key.
+function setRouteParam(name: string, value: string | null): void {
     const params = new URLSearchParams(window.location.search)
-    for (const [name, value] of Object.entries(next)) {
-        if (value === null) params.delete(name)
-        else params.set(name, value)
-    }
+    if (value === null) params.delete(name)
+    else params.set(name, value)
     const search = params.toString() ? `?${params.toString()}` : ''
 
     window.history.pushState({}, '', `${window.location.pathname}${search}`)
@@ -41,7 +39,7 @@ export function setRouteParams(next: Record<string, string | null>): void {
 export function useRouteParam(name: string): [string | null, (value: string | null) => void] {
     const value = useSyncExternalStore(subscribe, () => readParam(name), () => null)
 
-    const set = useCallback((next: string | null) => setRouteParams({ [name]: next }), [name])
+    const set = useCallback((next: string | null) => setRouteParam(name, next), [name])
 
     return [value, set]
 }

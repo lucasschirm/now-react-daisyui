@@ -2,8 +2,8 @@ import { useState } from 'react'
 import type { ChangeEvent, JSX } from 'react'
 import DemoSection from '../../components/DemoSection'
 
-// This drawer is a self-contained demo, not the app shell's drawer. The shell uses the checkbox id `showcase-drawer`,
-// so this demo uses its own id. Two drawers with the same id would make the labels control the wrong one.
+// This drawer is a self-contained demo. It has its own checkbox id, so the labels always control this drawer, and no other
+// drawer on the page. Two drawers with the same id would make the labels control the wrong one.
 const demoDrawerId = 'layout-demo-drawer'
 
 // daisyUI's drawer-side is position: fixed to the viewport. In the demo it is overridden with `absolute h-full`, so it
@@ -79,7 +79,7 @@ export default function DrawerPage(): JSX.Element {
 
             <DemoSection title="About this demo" description="Why it is set up this way.">
                 <ul className="list-inside list-disc text-base-content/70">
-                    <li>The app shell has its own drawer with the id showcase-drawer. This demo uses its own id, so it never touches the shell.</li>
+                    <li>The demo has its own checkbox id, so its labels control only this drawer.</li>
                     <li>daisyUI positions drawer-side to the viewport. The demo overrides that with absolute h-full inside a relative box, so the drawer stays in the demo.</li>
                     <li>The label on the page toggles the checkbox, and the overlay label closes it.</li>
                 </ul>
