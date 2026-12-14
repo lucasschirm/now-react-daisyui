@@ -26,8 +26,8 @@ for (const width of [1280, 375]) {
                 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
                 expect(overflow, 'horizontal overflow in px').toBeLessThanOrEqual(0)
 
-                // The page card (main) is the scroll container of the shell, so it must not scroll sideways either.
-                const cardOverflow = await page.locator('main').evaluate((el) => el.scrollWidth - el.clientWidth)
+                // The page card (data-card) is the scroll container of the shell, so it must not scroll sideways either.
+                const cardOverflow = await page.locator('[data-card]').evaluate((el) => el.scrollWidth - el.clientWidth)
                 expect(cardOverflow, 'horizontal overflow of the page card in px').toBeLessThanOrEqual(0)
 
                 expect(errors).toEqual([])

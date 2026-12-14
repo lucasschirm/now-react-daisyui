@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { JSX, ReactNode } from 'react'
 
 // The showcase shell, laid out like Employee Slate (see docs/showcase-shell.md). The rail is the left column. The page
-// card is `main`, which is the scroll container, with a 56px strip at its top. The header prop sits at the right of that
-// strip. The shell has no data-theme of its own: it paints the app theme that ThemeProvider sets on <html>.
+// card (`data-card`) is the scroll container, inset 8px from the rail and the top as in the capture, with a 56px strip at its
+// top. The header prop sits at the right of that strip. The shell has no data-theme of its own: it paints the app theme that ThemeProvider sets on <html>.
 const FADE_MS = 150
 
 function reducedMotion(): boolean {
@@ -71,7 +71,7 @@ export default function Shell(props: {
     children: ReactNode
 }): JSX.Element {
     const { sidebar, mobileMenu, pageKey, header, children } = props
-    const cardRef = useRef<HTMLElement>(null)
+    const cardRef = useRef<HTMLDivElement>(null)
 
     // A page change starts at the top of the card.
     useEffect(() => {
@@ -83,15 +83,18 @@ export default function Shell(props: {
             {sidebar}
             <div className="relative flex min-w-0 overflow-hidden">
                 {mobileMenu}
-                <main
-                    ref={cardRef}
-                    className="flex min-w-0 flex-1 flex-col overflow-auto rounded-t-[27.2px] bg-es-surface px-6 pt-2 max-[768px]:px-4 max-[768px]:pt-[52px]"
-                >
-                    <header className="sticky top-0 z-[2] -mx-6 flex h-14 shrink-0 items-center justify-end bg-es-surface px-6 max-[768px]:-mx-4 max-[768px]:px-4">
-                        {header}
-                    </header>
-                    <div className="mx-auto w-full max-w-[80rem]">
-                        <PageFade pageKey={pageKey}>{children}</PageFade>
+                <main className="flex flex-1 flex-col min-w-0 pt-2 pl-2 max-[768px]:p-0">
+                    <div
+                        ref={cardRef}
+                        data-card
+                        className="relative flex flex-1 flex-col overflow-auto px-4 rounded-t-[27.2px] bg-es-surface max-[768px]:pt-[52px]"
+                    >
+                        <header className="sticky top-0 z-[2] -mx-2 flex h-14 shrink-0 items-center justify-end p-2 bg-es-surface">
+                            {header}
+                        </header>
+                        <div className="mx-auto w-full max-w-[80rem]">
+                            <PageFade pageKey={pageKey}>{children}</PageFade>
+                        </div>
                     </div>
                 </main>
             </div>

@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useState } from 'react'
 import type { JSX, MouseEvent, ReactNode } from 'react'
-import { House, Menu, X } from 'lucide-react'
+import { House } from 'lucide-react'
 import RouteLink from '../RouteLink'
 import { PAGE_GROUPS } from './Sidebar'
+import ToggleIcon from './ToggleIcon'
 
 // The phone (768px and below) top bar and its menu. The rail is hidden at this width. The menu opens and closes at once,
 // with no transition. It closes on a pick, a click on the overlay, the close button, Escape, or a resize past 768px.
@@ -70,7 +71,7 @@ export default function MobileMenu(props: { activeSlug: string | null; footer?: 
                     className="btn btn-ghost btn-circle tooltip tooltip-bottom"
                     onClick={() => setOpen(true)}
                 >
-                    <Menu size={20} strokeWidth={1.5} aria-hidden="true" />
+                    <ToggleIcon name="menu" />
                 </button>
             </div>
 
@@ -91,7 +92,7 @@ export default function MobileMenu(props: { activeSlug: string | null; footer?: 
                                 className="btn btn-ghost btn-circle h-11 tooltip tooltip-bottom"
                                 onClick={close}
                             >
-                                <X size={20} strokeWidth={1.5} aria-hidden="true" />
+                                <ToggleIcon name="menu-close" />
                             </button>
                             <span className="ml-2 text-base font-semibold whitespace-nowrap">Components showcase</span>
                         </div>

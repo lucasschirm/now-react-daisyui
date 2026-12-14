@@ -53,10 +53,11 @@ The shell has no `data-theme` of its own. It paints the app theme that `ThemePro
 
 | File | Role |
 |---|---|
-| `src/client/components/shell/Shell.tsx` | The layout: the grid (rail column plus content column), the page card (`main`, the scroll container), the 56px header strip with the `header` prop at its right, and `PageFade` (150ms fade between pages). Resets the card's scroll to the top on a page change. |
+| `src/client/components/shell/Shell.tsx` | The layout: the grid (rail column plus content column), the page card (`data-card`, the scroll container) inside the `main` column, the 56px header strip with the `header` prop at its right, and `PageFade` (150ms fade between pages). Resets the card's scroll to the top on a page change. |
 | `src/client/components/shell/Sidebar.tsx` | The desktop and tablet rail, driven from the registry. Exports `PAGE_GROUPS` (the categories with their pages, in registry order). |
 | `src/client/components/shell/MobileMenu.tsx` | The phone top bar (`Expand Menu`) and the slide-over menu, from the same `PAGE_GROUPS`. |
 | `src/client/components/shell/ThemeSwitcher.tsx` | The daisyUI theme dropdown (`Theme`). It is passed to `Shell` as `header`. |
+| `src/client/components/shell/ToggleIcon.tsx` | The two toggle icons (`menu`, `menu-close`), drawn to the capture. Everything else is Lucide. |
 | `src/client/components/shell/storage.ts` | `readStored` and `writeStored`: the storage access for the rail's state, wrapped in try/catch. |
 | `src/client/components/RouteLink.tsx` | Page links. Passes other anchor attributes through, and takes `onNavigate`, which runs after an in-app navigation. |
 | `src/client/App.tsx` | Holds the rail's `expanded` state (from storage), renders `Shell`, and sets the title and the Polaris permalink. |
@@ -67,9 +68,10 @@ key, `showcase-theme`.
 
 ## Layout
 
-The grid is `grid h-screen grid-cols-[auto_1fr] overflow-hidden`, so the page never scrolls. The page card is the
-scroll container: `main` has `overflow-auto`, `rounded-t-[27.2px]` and `bg-es-surface`, and its 56px strip is sticky.
-Tests read `main`'s scroll and background directly.
+The grid is `grid h-screen grid-cols-[auto_1fr] overflow-hidden`, so the page never scrolls. The page card (`data-card`)
+is the scroll container: `overflow-auto`, `rounded-t-[27.2px]`, `bg-es-surface`, `px-4`, and its 56px strip is sticky. It sits in
+a `main` column with `pt-2 pl-2` (none at 768px and below), so the card starts 8px from the rail and 8px from the top
+(x = 60 collapsed, 296 expanded at 1440; x = 0 and y = 0 on a phone). Tests read `[data-card]`'s scroll and background.
 
 ### Breakpoints
 
@@ -85,7 +87,7 @@ through 390px and back.
 ### Rail structure (top to bottom)
 
 - **Top (fixed):** the expand/collapse button (40px circle, `aria-expanded`, `Expand sidebar navigation` /
-  `Collapse sidebar navigation`). Its icon is Lucide `Menu`, or `X` when expanded. When expanded, the text
+  `Collapse sidebar navigation`). Its icon is the `menu` glyph, or `menu-close` when expanded (see "Toggle icons" below). When expanded, the text
   **Components showcase** sits beside it.
 - **Middle (scrolls, `data-rail-scroll`):** Home first (Lucide `House`), then for each category a group row
   (`data-group="<Category>"`) and that category's pages. The group row is a divider plus the category name. The name
@@ -131,6 +133,12 @@ Navigation"`.
 - Active icons are drawn with a stroke of 2 instead of a filled glyph, because Lucide has no filled variants. The pill
   background still marks the active item.
 
+### Toggle icons
+
+The two toggle icons (the rail button, and the phone top bar and panel close button) are our own SVGs drawn to the
+capture (`components/shell/ToggleIcon.tsx`). Lucide has no equivalent of the three-line menu with a left chevron, so the rest
+of the shell stays on Lucide.
+
 ## Build and runtime notes
 
 - The icons come from `lucide-react` (pinned to 1.78.0). Named imports only, so Rollup tree-shakes the rest.
@@ -152,14 +160,14 @@ pnpm e2e e2e/shell.spec.ts
 ```
 
 - **rail:** collapsed is 52px wide. Home is 40×40 at x = 12 with a 9999px radius. The divider is at x = 20 and 25–26.5px
-  wide. The card background is `rgb(237, 236, 233)` in `sand`. Expanded is 288px after 400ms, with the card at x = 288.
+  wide. The card background is `rgb(237, 236, 233)` in `sand`. Expanded is 288px after 400ms, with the card at x = 296.
   The state survives a reload. A 100ms sample is strictly between 52 and 288. Every page has a rail link with one Lucide
   icon. Item positions do not change between the two states. A pick navigates, sets `aria-current`, the h1, and the title.
   The last item is in view on load. Storage that throws still lets the rail expand.
-- **tablet:** the expanded rail stays over the content (the content stays at x = 52), with z-index 9999. A pick collapses it.
+- **tablet:** the expanded rail stays over the content (the card stays at x = 60), with z-index 9999. A pick collapses it.
 - **phone width:** the rail is hidden. The menu's panel is 312px. It lists Home and every page. A pick, an overlay click
   and Escape close it. A resize with the rail expanded hides the rail, and the menu closes when the width grows past 768px.
-- **pages:** `e2e/pages.spec.ts` checks every page at 1280px and 375px, including that the card (`main`) does not
+- **pages:** `e2e/pages.spec.ts` checks every page at 1280px and 375px, including that the card (`[data-card]`) does not
   scroll sideways.
 
 `pnpm typecheck`, `pnpm test`, `pnpm build && pnpm check:css` and the full `pnpm e2e` also run as part of a change to the

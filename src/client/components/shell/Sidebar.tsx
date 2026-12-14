@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useRef } from 'react'
 import type { JSX, ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { House, Menu, X } from 'lucide-react'
+import { House } from 'lucide-react'
 import RouteLink from '../RouteLink'
+import ToggleIcon from './ToggleIcon'
 import { categories, components, type Category, type ComponentEntry } from '../../registry'
 
 // The desktop and tablet rail (see docs/showcase-shell.md). Hidden at 768px and below, where the phone menu takes over.
@@ -104,7 +105,7 @@ export default function Sidebar(props: {
                         className={classes(TOGGLE_BASE, TIP)}
                         onClick={onToggleExpanded}
                     >
-                        {expanded ? <X size={20} strokeWidth={1.5} aria-hidden="true" /> : <Menu size={20} strokeWidth={1.5} aria-hidden="true" />}
+                        <ToggleIcon name={expanded ? 'menu-close' : 'menu'} />
                     </button>
                     {expanded && (
                         <span className="absolute left-[60px] top-4 flex h-10 items-center text-base font-semibold whitespace-nowrap">

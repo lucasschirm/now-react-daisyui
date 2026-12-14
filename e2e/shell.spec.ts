@@ -14,6 +14,8 @@ const SITE_TITLE = 'Tailwind CSS + daisyUI showcase'
 const RAIL_LABEL = 'Components showcase'
 // The Sand surface, which is also the page card's background (--es-surface in sand).
 const SAND_SURFACE = 'rgb(237, 236, 233)'
+// The page card: the shell's scroll container (data-card in Shell.tsx).
+const CARD = '[data-card]'
 
 // Expected colours for the Sand themes, as 8-bit sRGB. They pin the mapping in docs/sand-theme.md, so a changed token
 // fails here even though the probe check below still matches the theme's own variables.
@@ -88,11 +90,8 @@ test.describe('routing', () => {
 
     test('the retired experience parameter is ignored and the showcase home shows', async ({ page }) => {
         const errors = collectErrors(page)
-        // Any value of the retired parameter is unknown to the router now, so the showcase renders as it does without it.
-        const url = new URL(baseUrl())
-        url.searchParams.set('experience', 'retired')
-        url.searchParams.set('section', 'canvas')
-        await page.goto(url.toString())
+        // The removed route. The router ignores it, so the showcase home renders as it does without it.
+        await page.goto(`${baseUrl()}?experience=employee-slate`)
         await expect(page.locator('main h1')).toHaveText(SITE_TITLE)
         await expect(page.locator(NAV)).toBeVisible()
         expect(errors).toEqual([])
@@ -117,7 +116,7 @@ test.describe('shell', () => {
         await expect(nav).toBeVisible()
         // The rail is absolutely positioned inside its 52px column, and the page card paints the theme's surface.
         expect(await nav.evaluate((el) => getComputedStyle(el).position)).toBe('absolute')
-        expect(await page.locator('main').evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
+        expect(await page.locator(CARD).evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
         expect(errors).toEqual([])
     })
 
@@ -199,7 +198,9 @@ test.describe('rail', () => {
         const divider = await page.locator(`${NAV} .h-px`).first().boundingBox()
         expect(divider?.width).toBeGreaterThanOrEqual(25)
         expect(divider?.width).toBeLessThanOrEqual(26.5)
-        expect(await page.locator('main').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SAND_SURFACE)
+        expect(await page.locator(CARD).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SAND_SURFACE)
+        // The card is inset 8px from the rail and from the top, as in the capture.
+        expect(await page.locator(CARD).boundingBox()).toMatchObject({ x: 60, y: 8 })
     })
 
     test('expand animates to 288px, pushes content, persists', async ({ page }) => {
@@ -226,7 +227,7 @@ test.describe('rail', () => {
         expect(samples.at100).toBeLessThan(288)
         expect(samples.at400).toBe(288)
         await expect(page.locator(COLLAPSE)).toHaveAttribute('aria-expanded', 'true')
-        expect(await page.locator('main').evaluate((el) => el.getBoundingClientRect().x)).toBe(288)
+        expect(await page.locator(CARD).evaluate((el) => el.getBoundingClientRect().x)).toBe(296)
         await expect(page.getByText(RAIL_LABEL, { exact: true })).toBeVisible()
 
         await page.reload()
@@ -308,7 +309,7 @@ test.describe('tablet', () => {
         expect(await page.locator(NAV).evaluate((el) => getComputedStyle(el).zIndex)).toBe('9999')
         // The aside keeps its 52px column, so the content does not move.
         expect(await page.locator(NAV).locator('xpath=..').evaluate((el) => el.getBoundingClientRect().width)).toBe(52)
-        expect(await page.locator('main').evaluate((el) => el.getBoundingClientRect().x)).toBe(52)
+        expect(await page.locator(CARD).evaluate((el) => el.getBoundingClientRect().x)).toBe(60)
 
         await page.locator(`${NAV} a[href="?component=badge"]`).click()
         await expect(page.locator('main h1')).toHaveText('Badge')
@@ -322,6 +323,8 @@ test.describe('phone width', () => {
     test('the top bar menu opens, lists every page, closes on pick, overlay and Escape', async ({ page }) => {
         await gotoShell(page)
         await expect(page.locator(NAV)).toBeHidden()
+        // At phone width the card has no inset: it starts at the top-left corner, and its top padding clears the top bar.
+        expect(await page.locator(CARD).boundingBox()).toMatchObject({ x: 0, y: 0 })
         const dialog = page.getByRole('dialog', { name: 'Navigation' })
         const expand = page.getByRole('button', { name: 'Expand Menu' })
 
