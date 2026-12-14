@@ -539,7 +539,7 @@ test.describe('rail at 1280x600', () => {
         const gate = new Promise<void>((resolve) => {
             release = resolve
         })
-        await page.route('**/generated/tailwind.css', async (route) => {
+        await page.route((url) => url.href.includes('generated/tailwind.css'), async (route) => {
             await gate
             await route.continue()
         })
