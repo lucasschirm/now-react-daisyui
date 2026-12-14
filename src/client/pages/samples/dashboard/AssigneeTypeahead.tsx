@@ -93,7 +93,7 @@ export default function AssigneeTypeahead({
                         role="combobox"
                         aria-autocomplete="list"
                         aria-expanded={showList}
-                        aria-controls={listId}
+                        aria-controls={showList ? listId : undefined}
                         aria-activedescendant={active >= 0 ? `${id}-option-${active}` : undefined}
                         autoComplete="off"
                         placeholder="Type or pick a name"
@@ -112,7 +112,7 @@ export default function AssigneeTypeahead({
                         tabIndex={-1}
                         aria-label="Show people"
                         aria-expanded={showList}
-                        aria-controls={listId}
+                        aria-controls={showList ? listId : undefined}
                         className="btn btn-ghost btn-xs btn-square"
                         // Keeps focus in the input, so the blur that closes the list does not run before the click.
                         onMouseDown={(event) => event.preventDefault()}
