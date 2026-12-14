@@ -223,3 +223,13 @@ These four components are pure CSS (no JavaScript). Each one is a frame: the con
 
 - **Mockup Code** shows a string constant, not a runtime read: the first lines of `src/client/styles/app.css`. If `app.css` changes, update the constant in `src/client/pages/components/MockupCodePage.tsx` to match.
 - **Mockup Phone** is sized by its container. The page puts it in a fixed-width box (`w-64`) so it does not fill the card.
+
+## README screenshots
+
+The images in `docs/images/` are taken from the deployed page on the dev instance, not from `pnpm dev`, so they show
+what ships. To retake them:
+
+1. Deploy (`pnpm run deploy`), then open `<instance>/cache.do` as admin so `/uxta/` serves the new stylesheet.
+2. Open `x_2350307_twdaisy_showcase.do` at a 1280×800 viewport, with the theme set to `sand` (the Theme menu, or
+   `localStorage['showcase-theme'] = 'sand'`).
+3. `showcase.png` is the home page. `employee-slate.png` is `?experience=employee-slate` with the sidebar collapsed.

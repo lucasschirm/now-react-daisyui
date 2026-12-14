@@ -4,7 +4,7 @@ This is a ServiceNow scoped app (`x_2350307_twdaisy`) built with the ServiceNow 
 
 It is for developers who want Tailwind and daisyUI in their own `now-sdk` app. Copy the build pieces, then follow the checklist in [docs/tailwind-daisyui-integration.md](docs/tailwind-daisyui-integration.md).
 
-![Showcase home page](docs/images/showcase.png)
+![Showcase home page in the sand theme](docs/images/showcase.png)
 
 ## What you get
 
@@ -15,6 +15,8 @@ It is for developers who want Tailwind and daisyUI in their own `now-sdk` app. C
 - Four themes: `light`, `dark`, `sand` and `sand-dark`. The Sand themes use the colours captured from ServiceNow's Employee Slate (Lux) experience. See [docs/sand-theme.md](docs/sand-theme.md).
 - An Employee Slate experience (`?experience=employee-slate`): a ServiceNow-style home, canvas, tasks and org chart with mock data, built on the same Tailwind and daisyUI pipeline. See [docs/employee-slate-experience.md](docs/employee-slate-experience.md).
 - A CI workflow that needs no instance (`.github/workflows/ci.yml`), and a browser suite (`pnpm e2e`) that checks the themes, routing, hover effects and layout.
+
+![Employee Slate experience in the sand theme](docs/images/employee-slate.png)
 
 ## Quick start
 
