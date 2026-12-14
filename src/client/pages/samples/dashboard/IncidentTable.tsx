@@ -4,14 +4,14 @@ import type { LucideIcon } from 'lucide-react'
 import { COLUMNS, PRIORITY_LABEL, formatDate, type ColumnKey, type Incident, type IncidentState, type Priority, type Sort, type SortDir } from './incidents'
 import { useDropdown } from './useDropdown'
 
-const PRIORITY_BADGE: Record<Priority, string> = {
+export const PRIORITY_BADGE: Record<Priority, string> = {
     1: 'badge badge-error',
     2: 'badge badge-warning',
     3: 'badge badge-info',
     4: 'badge badge-neutral badge-soft',
 }
 
-const STATUS_DOT: Record<IncidentState, string> = {
+export const STATUS_DOT: Record<IncidentState, string> = {
     New: 'status status-info',
     'In progress': 'status status-warning',
     'On hold': 'status status-neutral',
@@ -133,7 +133,11 @@ export default function IncidentTable({
                                         key={incident.number}
                                         data-selected={isSelected ? 'true' : undefined}
                                         className={isSelected ? 'cursor-pointer bg-primary/15 hover:bg-primary/20' : 'cursor-pointer hover:bg-base-300'}
-                                        onClick={() => onSelect(incident.number)}
+                                        onClick={(event) => {
+                                            // A click on a plain cell focuses nothing, so the number button becomes the drawer's opener.
+                                            event.currentTarget.querySelector<HTMLButtonElement>('button')?.focus()
+                                            onSelect(incident.number)
+                                        }}
                                     >
                                         <td className="whitespace-nowrap">
                                             <button

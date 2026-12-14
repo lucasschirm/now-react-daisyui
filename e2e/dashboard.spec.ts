@@ -1,0 +1,202 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { pageUrl } from './helpers'
+
+// The Dashboard sample page: score cards, filters, sorting, selection and the two drawers. See docs/showcase-app.md, "Sample pages".
+
+const TOTAL = 14
+
+test.use({ viewport: { width: 1280, height: 900 } })
+
+test.beforeEach(async ({ page }) => {
+    await page.goto(pageUrl('dashboard'), { waitUntil: 'networkidle' })
+    await expect(page.locator('main h1')).toHaveText('Dashboard')
+})
+
+function rows(page: Page): Locator {
+    return page.getByRole('table').locator('tbody tr')
+}
+
+function stateBadge(page: Page, count: number, state: string): Locator {
+    return page.getByRole('group', { name: 'Filter by state' }).getByRole('button', { name: new RegExp(`^${count}\\s*${state}$`) })
+}
+
+// The drawer is the complementary landmark named by its heading.
+function drawer(page: Page, title: string): Locator {
+    return page.getByRole('complementary', { name: title, exact: true })
+}
+
+function priorityTrigger(page: Page): Locator {
+    return page.getByRole('button', { name: /^Priority / })
+}
+
+function numberButton(page: Page, number: string): Locator {
+    return page.getByRole('button', { name: number, exact: true })
+}
+
+test('score cards show their counts, with two progress bars', async ({ page }) => {
+    const cards = page.locator('main article')
+    await expect(cards).toHaveCount(4)
+
+    const expected: [string, string][] = [
+        ['Open incidents', '10'],
+        ['Critical', '1'],
+        ['Resolved within SLA', '75%'],
+        ['Weekly target', '4 / 6'],
+    ]
+    for (const [title, value] of expected) {
+        const card = page.locator('main article', { has: page.getByRole('heading', { name: title, exact: true }) })
+        await expect(card.getByText(value, { exact: true })).toBeVisible()
+    }
+
+    await expect(page.getByRole('progressbar', { name: 'Resolved within SLA progress' })).toHaveAttribute('value', '75')
+    await expect(page.getByRole('progressbar', { name: 'Weekly target progress' })).toHaveAttribute('value', '67')
+})
+
+test('state badges filter the list', async ({ page }) => {
+    const all = stateBadge(page, TOTAL, 'All')
+    const newBadge = stateBadge(page, 3, 'New')
+    await expect(all).toHaveAttribute('aria-pressed', 'true')
+    await expect(rows(page)).toHaveCount(TOTAL)
+
+    await newBadge.click()
+    await expect(newBadge).toHaveAttribute('aria-pressed', 'true')
+    await expect(rows(page)).toHaveCount(3)
+    await expect(page.getByText('Showing 3 of 14')).toBeVisible()
+
+    await all.click()
+    await expect(rows(page)).toHaveCount(TOTAL)
+    await expect(page.getByText('Showing 14 of 14')).toBeVisible()
+})
+
+test('priority dropdown filters the list, and Escape closes it and returns focus', async ({ page }) => {
+    await page.getByRole('button', { name: 'Priority All priorities', exact: true }).click()
+    await page.getByRole('menuitemradio', { name: '1 - Critical', exact: true }).click()
+    await expect(rows(page)).toHaveCount(2)
+
+    const trigger = priorityTrigger(page)
+    await trigger.click()
+    const menu = page.getByRole('menu', { name: 'Priority' })
+    await expect(menu).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeHidden()
+    await expect(trigger).toBeFocused()
+})
+
+test('opened-on-or-after date filters the list', async ({ page }) => {
+    await page.getByLabel('Opened on or after').fill('2026-12-13')
+    await expect(rows(page)).toHaveCount(6)
+})
+
+test('assignee typeahead picks a name with the keyboard and filters the list', async ({ page }) => {
+    const input = page.getByRole('combobox', { name: 'Assigned to' })
+    await input.pressSequentially('pr')
+    const listbox = page.getByRole('listbox', { name: 'Matching people' })
+    await expect(listbox.getByRole('option', { name: 'Priya Nair' })).toBeVisible()
+
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(input).toHaveValue('Priya Nair')
+    await expect(rows(page)).toHaveCount(3)
+    await expect(listbox).toBeHidden()
+})
+
+test('sorting cycles ascending, descending and off; a column that cannot sort has no button', async ({ page }) => {
+    const priority = page.getByRole('columnheader', { name: 'Priority', exact: true })
+    const priorityButton = priority.getByRole('button')
+    await expect(priority).toHaveAttribute('aria-sort', 'none')
+
+    await priorityButton.click()
+    await expect(priority).toHaveAttribute('aria-sort', 'ascending')
+    await expect(rows(page).first().getByRole('cell').nth(2)).toHaveText('1 - Critical')
+
+    await priorityButton.click()
+    await expect(priority).toHaveAttribute('aria-sort', 'descending')
+    await expect(rows(page).first().getByRole('cell').nth(2)).toHaveText('4 - Low')
+
+    await priorityButton.click()
+    await expect(priority).toHaveAttribute('aria-sort', 'none')
+
+    const shortDescription = page.getByRole('columnheader', { name: 'Short description', exact: true })
+    await expect(shortDescription).not.toHaveAttribute('aria-sort')
+    await expect(shortDescription.getByRole('button')).toHaveCount(0)
+})
+
+test('Sortable columns switches a header off and on again', async ({ page }) => {
+    await page.getByRole('button', { name: 'Sortable columns', exact: true }).click()
+    const priorityToggle = page.getByRole('checkbox', { name: 'Priority', exact: true })
+    const priority = page.getByRole('columnheader', { name: 'Priority', exact: true })
+
+    await priorityToggle.uncheck()
+    await expect(priority).not.toHaveAttribute('aria-sort')
+    await expect(priority.getByRole('button')).toHaveCount(0)
+
+    await priorityToggle.check()
+    await expect(priority).toHaveAttribute('aria-sort', 'none')
+    await expect(priority.getByRole('button')).toBeVisible()
+})
+
+test('zebra rows, and a row click selects the incident and opens its record', async ({ page }) => {
+    await expect(page.getByRole('table')).toHaveClass(/table-zebra/)
+
+    await numberButton(page, 'INC0010039').click()
+    const selectedRow = page.locator('table tbody tr', { has: numberButton(page, 'INC0010039') })
+    await expect(selectedRow).toHaveAttribute('data-selected', 'true')
+
+    const record = drawer(page, 'Laptop will not boot after update')
+    await expect(record.getByRole('heading', { name: 'Laptop will not boot after update', level: 2 })).toBeVisible()
+    await expect(record.getByText('35% used')).toBeVisible()
+})
+
+test('the record drawer closes with Escape, Close details and the overlay', async ({ page }) => {
+    const selectedRow = page.locator('table tbody tr', { has: numberButton(page, 'INC0010039') })
+    const heading = page.getByRole('heading', { name: 'Laptop will not boot after update', level: 2 })
+
+    await numberButton(page, 'INC0010039').click()
+    await expect(heading).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(heading).toBeHidden()
+    await expect(numberButton(page, 'INC0010039')).toBeFocused()
+    await expect(selectedRow).toHaveAttribute('data-selected', 'true')
+
+    await numberButton(page, 'INC0010039').click()
+    await expect(heading).toBeVisible()
+    await page.getByRole('button', { name: 'Close details', exact: true }).click()
+    await expect(heading).toBeHidden()
+    await expect(selectedRow).toHaveAttribute('data-selected', 'true')
+
+    await numberButton(page, 'INC0010039').click()
+    await expect(heading).toBeVisible()
+    await page.getByLabel('Close panel').click()
+    await expect(heading).toBeHidden()
+    await expect(selectedRow).toHaveAttribute('data-selected', 'true')
+})
+
+test('help drawer opens from the page and from a card, and its other topics switch the topic', async ({ page }) => {
+    await page.getByRole('button', { name: 'Help for this page', exact: true }).click()
+    const pageHelp = drawer(page, 'About this dashboard')
+    await expect(pageHelp.getByRole('heading', { name: 'About this dashboard', level: 2 })).toBeVisible()
+    await pageHelp.getByRole('button', { name: 'Close help', exact: true }).click()
+    await expect(pageHelp).toBeHidden()
+
+    await page.getByRole('button', { name: 'About Weekly target', exact: true }).click()
+    const targetHelp = drawer(page, 'Weekly target')
+    await expect(targetHelp.getByRole('heading', { name: 'Weekly target', level: 2 })).toBeVisible()
+    await targetHelp.getByRole('button', { name: 'Critical', exact: true }).click()
+    const criticalHelp = drawer(page, 'Critical incidents')
+    await expect(criticalHelp.getByRole('heading', { name: 'Critical incidents', level: 2 })).toBeVisible()
+})
+
+test('a filter with no matches shows the empty state, and its button restores the list', async ({ page }) => {
+    await stateBadge(page, 4, 'Resolved').click()
+    await priorityTrigger(page).click()
+    await page.getByRole('menuitemradio', { name: '2 - High', exact: true }).click()
+
+    await expect(page.getByText('No incidents match these filters')).toBeVisible()
+    await expect(rows(page)).toHaveCount(0)
+
+    await page
+        .getByRole('region', { name: 'Incidents', exact: true })
+        .getByRole('button', { name: 'Clear filters', exact: true })
+        .click()
+    await expect(rows(page)).toHaveCount(TOTAL)
+})

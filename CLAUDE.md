@@ -41,7 +41,7 @@ Two source trees, configured by `now.config.json` together with SDK defaults:
   - `main.tsx` imports the generated CSS and renders `<ThemeProvider><App /></ThemeProvider>`.
   - `App.tsx` holds the rail's expanded state and renders the shell: `components/shell/Shell.tsx` (the Employee Slate layout: the page card with its empty header strip; the theme menu and light/dark switch sit at the bottom of the rail and of the phone menu), `Sidebar.tsx` (the 52px rail, expanding to 288px), `MobileMenu.tsx` (the phone top bar and menu), and the page for the current route. See `docs/showcase-shell.md`.
   - `registry.ts` combines the entries of the category files in `categories/*.ts` into `components`, which drive the sidebar, the home page and the router. Add a page by adding one entry to its category file, not to `registry.ts`.
-  - `pages/components/<Name>Page.tsx` holds one component page per daisyUI component. `pages/HomePage.tsx` is the home page.
+  - `pages/components/<Name>Page.tsx` holds one component page per daisyUI component. `pages/HomePage.tsx` is the home page. Sample pages (full pages built from several components) live in `pages/samples/<page>/` and register in `categories/sample-pages.ts`.
   - `components/` holds shared pieces (`ThemeProvider`, `RouteLink`, `DemoSection`), and `components/shell/` holds the shell (`Shell`, `Sidebar`, `MobileMenu`, `ThemeControls` (the theme menu and light/dark switch), `RailTooltip`, `railItem`, `ToggleIcon`, `storage`). `hooks/useRouteParam.ts` is the query-string router.
   - `styles/app.css` is the only CSS source. It is the Tailwind entry, and it selects the daisyUI themes (light, dark, and the ServiceNow Sand theme in light and dark; see `docs/sand-theme.md`).
 

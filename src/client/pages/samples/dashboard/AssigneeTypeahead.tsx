@@ -95,6 +95,8 @@ export default function AssigneeTypeahead({
                                 key={name}
                                 id={optionId(index)}
                                 role="option"
+                                // The menu class makes the typed-part spans flex items, and their name would read "Pr iya".
+                                aria-label={name}
                                 aria-selected={index === active}
                                 className={index === active ? 'rounded-field bg-base-200' : 'rounded-field'}
                                 onMouseDown={(event) => {
