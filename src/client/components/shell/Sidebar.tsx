@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react'
 import { House } from 'lucide-react'
 import RouteLink from '../RouteLink'
 import ToggleIcon from './ToggleIcon'
+import { useRailTooltip, type TooltipBindings } from './RailTooltip'
 import { categories, components, type Category, type ComponentEntry } from '../../registry'
 
 // The desktop and tablet rail (see docs/showcase-shell.md). Hidden at 768px and below, where the phone menu takes over.
@@ -14,7 +15,6 @@ const EASE = 'transition-[width] duration-250 ease-[cubic-bezier(0.3,0,0.29,1)] 
 
 const ITEM_BASE =
     'relative flex h-10 items-center rounded-[9999px] text-left text-secondary-content no-underline transition-[background-color,padding,gap] duration-[200ms,250ms,250ms] motion-reduce:transition-none hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
-const TIP = 'tooltip tooltip-right'
 const TOGGLE_BASE = 'btn btn-ghost btn-circle font-normal'
 
 // The pages in the rail's order: the categories in registry order, each with its pages. Only categories with a page show.
@@ -27,15 +27,11 @@ function classes(...parts: Array<string | false | null | undefined>): string {
 }
 
 function itemClass(active: boolean, expanded: boolean): string {
-    return classes(
-        ITEM_BASE,
-        active && 'bg-secondary',
-        expanded ? 'w-full px-2.5 gap-2' : 'w-10 p-2.5 justify-center',
-        !expanded && TIP
-    )
+    return classes(ITEM_BASE, active && 'bg-secondary', expanded ? 'w-full px-2.5 gap-2' : 'w-10 p-2.5 justify-center')
 }
 
-// One page link. The label stays in the DOM in both states, so its width and opacity can transition.
+// One page link. The label stays in the DOM in both states, so its width and opacity can transition. The tooltip is
+// the rail's single RailTooltip (its bindings come from the caller), shown only while collapsed.
 function RailLink(props: {
     component: string | null
     label: string
@@ -43,15 +39,16 @@ function RailLink(props: {
     active: boolean
     expanded: boolean
     onNavigate: () => void
+    tip: TooltipBindings
 }): JSX.Element {
-    const { component, label, icon: Icon, active, expanded, onNavigate } = props
+    const { component, label, icon: Icon, active, expanded, onNavigate, tip } = props
     return (
         <RouteLink
             component={component}
             className={itemClass(active, expanded)}
             aria-current={active ? 'page' : undefined}
-            data-tip={expanded ? undefined : label}
             onNavigate={onNavigate}
+            {...tip}
         >
             <Icon size={20} strokeWidth={active ? 2 : 1.5} aria-hidden="true" />
             <span
@@ -75,6 +72,7 @@ export default function Sidebar(props: {
 }): JSX.Element {
     const { activeSlug, expanded, onToggleExpanded, onNavigate, footer } = props
     const scrollRef = useRef<HTMLDivElement>(null)
+    const rail = useRailTooltip(!expanded)
 
     // On load and on every page change, the active item is brought into the scrolling middle section.
     useEffect(() => {
@@ -101,9 +99,9 @@ export default function Sidebar(props: {
                         type="button"
                         aria-label={expanded ? 'Collapse sidebar navigation' : 'Expand sidebar navigation'}
                         aria-expanded={expanded}
-                        data-tip={expanded ? 'Collapse' : 'Expand'}
-                        className={classes(TOGGLE_BASE, TIP)}
+                        className={TOGGLE_BASE}
                         onClick={onToggleExpanded}
+                        {...rail.bind(expanded ? 'Collapse' : 'Expand')}
                     >
                         <ToggleIcon name={expanded ? 'menu-close' : 'menu'} />
                     </button>
@@ -123,6 +121,7 @@ export default function Sidebar(props: {
                             active={activeSlug === null}
                             expanded={expanded}
                             onNavigate={onNavigate}
+                            tip={rail.bind('Home')}
                         />
                         {PAGE_GROUPS.map(({ category, entries }) => (
                             <Fragment key={category}>
@@ -148,6 +147,7 @@ export default function Sidebar(props: {
                                         active={entry.slug === activeSlug}
                                         expanded={expanded}
                                         onNavigate={onNavigate}
+                                        tip={rail.bind(entry.name)}
                                     />
                                 ))}
                             </Fragment>
@@ -159,6 +159,7 @@ export default function Sidebar(props: {
                     {footer}
                 </div>
             </nav>
+            {rail.tooltip}
         </aside>
     )
 }

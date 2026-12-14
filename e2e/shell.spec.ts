@@ -299,6 +299,94 @@ test.describe('rail', () => {
     })
 })
 
+test.describe('rail at 1280x600', () => {
+    test.use({ viewport: { width: 1280, height: 600 } })
+
+    const SCROLL = '[data-rail-scroll]'
+    const FOOTER = '[data-rail-footer]'
+
+    test('a tooltip low in the list is not clipped', async ({ page }) => {
+        await gotoShell(page)
+        const slug = componentSlugs().at(-1) ?? ''
+        const link = page.locator(`${NAV} a[href="?component=${slug}"]`)
+        const name = (await link.locator('span').textContent()) ?? ''
+        await link.focus()
+        const tooltip = page.getByRole('tooltip')
+        await expect(tooltip).toBeVisible()
+        await expect(tooltip).toHaveText(name)
+        const box = await tooltip.boundingBox()
+        expect(box).not.toBeNull()
+        expect(box!.y).toBeGreaterThanOrEqual(0)
+        expect(box!.y + box!.height).toBeLessThanOrEqual(600)
+        expect(box!.x).toBeGreaterThanOrEqual(52)
+        expect(box!.x + box!.width).toBeLessThanOrEqual(1280)
+        await page.locator(`${NAV} a[href="?"]`).hover()
+        await expect(tooltip).toHaveText('Home')
+    })
+
+    test('the tooltip hides when the rail scrolls and when the pointer leaves', async ({ page }) => {
+        await gotoShell(page)
+        const slug = componentSlugs().at(-1) ?? ''
+        await page.locator(`${NAV} a[href="?component=${slug}"]`).focus()
+        const tooltip = page.getByRole('tooltip')
+        await expect(tooltip).toBeVisible()
+        await page.locator(SCROLL).evaluate((el) => el.dispatchEvent(new Event('scroll')))
+        await expect(tooltip).toHaveCount(0)
+        await page.locator(`${NAV} a[href="?"]`).hover()
+        await expect(tooltip).toBeVisible()
+        await page.mouse.move(700, 300)
+        await expect(tooltip).toHaveCount(0)
+    })
+
+    test('the toggle has a tooltip while collapsed and none while expanded', async ({ page }) => {
+        await gotoShell(page)
+        await page.locator(TOGGLE).hover()
+        await expect(page.getByRole('tooltip')).toHaveText('Expand')
+        await page.locator(TOGGLE).click()
+        await expect(page.getByRole('tooltip')).toHaveCount(0)
+        await expect(page.locator(COLLAPSE)).toHaveAttribute('aria-expanded', 'true')
+        await page.locator(COLLAPSE).hover()
+        await expect(page.getByRole('tooltip')).toHaveCount(0)
+    })
+
+    test('deep link keeps the active item in view', async ({ page }) => {
+        const slug = componentSlugs().at(-1) ?? ''
+        await gotoShell(page, slug)
+        const item = await page.locator(`${NAV} a[aria-current="page"]`).boundingBox()
+        const region = await page.locator(SCROLL).boundingBox()
+        expect(item).not.toBeNull()
+        expect(region).not.toBeNull()
+        expect(item!.y).toBeGreaterThanOrEqual(region!.y)
+        expect(item!.y + item!.height).toBeLessThanOrEqual(region!.y + region!.height)
+    })
+
+    test('short viewport keeps the bottom controls visible', async ({ page }) => {
+        await gotoShell(page)
+        const footer = await page.locator(FOOTER).boundingBox()
+        expect(footer).not.toBeNull()
+        expect(footer!.y).toBeGreaterThanOrEqual(0)
+        expect(footer!.y + footer!.height).toBeLessThanOrEqual(600)
+        const scrollable = await page.locator(SCROLL).evaluate((el) => el.scrollHeight > el.clientHeight)
+        expect(scrollable).toBe(true)
+    })
+
+    test('keyboard reaches rail items in order', async ({ page }) => {
+        await gotoShell(page)
+        await page.locator(TOGGLE).focus()
+        await page.keyboard.press('Tab')
+        await expect(page.locator(':focus')).toHaveAttribute('href', '?')
+        await page.keyboard.press('Tab')
+        await expect(page.locator(':focus')).toHaveAttribute('href', '?component=button')
+        await page.keyboard.press('Tab')
+        await expect(page.locator(':focus')).toHaveAttribute('href', '?component=dropdown')
+    })
+
+    test('the rail scrollbar takes no width', async ({ page }) => {
+        await gotoShell(page)
+        expect(await page.locator(SCROLL).evaluate((el: HTMLElement) => el.offsetWidth - el.clientWidth)).toBe(0)
+    })
+})
+
 test.describe('tablet', () => {
     test.use({ viewport: { width: 900, height: 800 } })
 

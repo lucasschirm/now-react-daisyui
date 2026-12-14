@@ -58,6 +58,7 @@ The shell has no `data-theme` of its own. It paints the app theme that `ThemePro
 | `src/client/components/shell/MobileMenu.tsx` | The phone top bar (`Expand Menu`) and the slide-over menu, from the same `PAGE_GROUPS`. |
 | `src/client/components/shell/ThemeSwitcher.tsx` | The daisyUI theme dropdown (`Theme`). It is passed to `Shell` as `header`. |
 | `src/client/components/shell/ToggleIcon.tsx` | The two toggle icons (`menu`, `menu-close`), drawn to the capture. Everything else is Lucide. |
+| `src/client/components/shell/RailTooltip.tsx` | `useRailTooltip`: the one tooltip for the collapsed rail, a `position: fixed` element on `document.body`. See "Rail tooltips". |
 | `src/client/components/shell/storage.ts` | `readStored` and `writeStored`: the storage access for the rail's state, wrapped in try/catch. |
 | `src/client/components/RouteLink.tsx` | Page links. Passes other anchor attributes through, and takes `onNavigate`, which runs after an in-app navigation. |
 | `src/client/App.tsx` | Holds the rail's `expanded` state (from storage), renders `Shell`, and sets the title and the Polaris permalink. |
@@ -110,8 +111,36 @@ Navigation"`.
 - Divider `h-px w-11/12 mx-2 bg-es-divider`: 11/12 of the 28px items column, so it is 25.7px wide at x = 20 when collapsed.
 - Expanded `nav` has `border-r border-es-divider`.
 - Width transition `duration-250` with `ease-[cubic-bezier(0.3,0,0.29,1)]`, on both the aside and the nav.
-- Tooltips on the collapsed rail: `tooltip tooltip-right` with `data-tip`. These still come from daisyUI's CSS, which the
-  scrolling middle section can clip. Making them escape the scroll box is a later change.
+- Tooltips on the collapsed rail: the `RailTooltip` described under "Rail tooltips" below, not daisyUI's `tooltip` classes.
+
+### Rail tooltips
+
+**Why.** The middle section is a scroll box (`overflow-y-auto`). daisyUI's `tooltip tooltip-right` draws the tip as a
+pseudo-element of the item, so the box clips it: a tip on an item near the bottom of the rail was cut off. The tip has to
+be drawn outside the box.
+
+**Rejected:** `overflow: visible` on the scroll box (the list would no longer scroll), and a `position: fixed` tip inside
+each item (a fixed box inside a `transform` or `filter` ancestor is positioned against that ancestor, and the rail's
+items are not a safe place to anchor a fixed box).
+
+**How.** `RailTooltip.tsx` exports `useRailTooltip(enabled)`. `Sidebar` calls it once with `!expanded` and renders the
+returned `tooltip` element next to the `nav`. It is one `role="tooltip"` element in a React portal on `document.body`,
+so no ancestor can clip it.
+
+- It is `fixed z-[10000]`, 8px to the right of the item's rect and vertically centred (`-translate-y-1/2`). The z-index is
+  above the tablet overlay (`z-[9999]`). It is `pointer-events-none`, so it never takes the pointer.
+- Colours and shape are daisyUI's tooltip: `bg-neutral text-neutral-content rounded-field text-sm px-2 py-1`, with
+  `whitespace-nowrap`.
+- Items call `bind(label)` and spread the result onto the link. It shows on mouse enter and on focus, so a keyboard user
+  gets the same tip. Each show waits one animation frame, because focusing an item that is off-screen scrolls the rail:
+  the scroll event comes before the frame's callbacks, so the tip is placed after the rail has settled.
+- The tip hides on mouse leave, on blur, when the rail expands (the hook is disabled), and on any scroll (a window
+  listener in the capture phase, which sees the rail's scroll). While a tip shows, the item has `aria-describedby`.
+- The expand/collapse toggle uses it too, with `Expand`. While the rail is expanded the toggle shows no tip, because
+  the hook is disabled in that state. Showing `Collapse` there would need the hook to run in both states.
+- The phone top bar (`MobileMenu`) still uses `tooltip tooltip-bottom`. It sits outside any scroll box, so it is not clipped.
+- `.tooltip-right` stays in `scripts/check-css.mjs`, because the daisyUI tooltip page still demos it. The rail tooltip's
+  classes (`bg-neutral`, `text-neutral-content`, `rounded-field`) are on the required list.
 
 ### Phone menu values
 
@@ -164,6 +193,9 @@ pnpm e2e e2e/shell.spec.ts
   The state survives a reload. A 100ms sample is strictly between 52 and 288. Every page has a rail link with one Lucide
   icon. Item positions do not change between the two states. A pick navigates, sets `aria-current`, the h1, and the title.
   The last item is in view on load. Storage that throws still lets the rail expand.
+- **rail at 1280×600:** a tip on the last page is inside the viewport, at x ≥ 52, and a tip on Home replaces it on hover.
+  A scroll or a pointer leave hides it. A deep link brings the active item inside the scroll box. The footer stays inside
+  the viewport, and the box scrolls. Tab order is toggle, Home, then the first Actions items. The scrollbar takes no width.
 - **tablet:** the expanded rail stays over the content (the card stays at x = 60), with z-index 9999. A pick collapses it.
 - **phone width:** the rail is hidden. The menu's panel is 312px. It lists Home and every page. A pick, an overlay click
   and Escape close it. A resize with the rail expanded hides the rail, and the menu closes when the width grows past 768px.
