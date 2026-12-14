@@ -35,7 +35,7 @@ function PriorityMenu({ value, onChange }: { value: PriorityValue; onChange: (va
                 <button
                     ref={menu.triggerRef}
                     type="button"
-                    className="btn btn-outline w-full justify-between font-normal sm:w-52"
+                    className="input w-full cursor-pointer justify-between sm:w-52"
                     aria-haspopup="menu"
                     aria-expanded={menu.open}
                     aria-labelledby={`${labelId} ${valueId}`}

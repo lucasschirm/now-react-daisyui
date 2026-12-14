@@ -28,7 +28,7 @@ export default function HomePage(): JSX.Element {
                                 <RouteLink
                                     key={entry.slug}
                                     component={entry.slug}
-                                    className="card bg-base-100 shadow transition hover:shadow-lg"
+                                    className="card bg-es-card shadow transition hover:shadow-lg"
                                 >
                                     <div className="card-body">
                                         <h3 className="card-title">

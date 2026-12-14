@@ -11,7 +11,7 @@ export default function DemoSection({
     children: ReactNode
 }): JSX.Element {
     return (
-        <section className="card bg-base-100 shadow">
+        <section className="card bg-es-card shadow">
             <div className="card-body">
                 <h2 className="card-title">{title}</h2>
                 {description && <p className="text-base-content/70">{description}</p>}

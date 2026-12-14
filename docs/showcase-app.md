@@ -240,10 +240,14 @@ Slug `dashboard`. It is the React version of an approved design, with 14 sample 
   card's topic. Two of them have a `progress` bar: Resolved within SLA (success) and Weekly target (primary, capped at 100%).
 - **State badges** (`StateBadges.tsx`): a `role="group"` of five `<button aria-pressed>` badges (All, New, In progress, On hold,
   Resolved), each with its count. The active one is `badge-primary`.
-- **Filters** (`FilterBar.tsx`, `AssigneeTypeahead.tsx`): a priority dropdown (`dropdown`, `menu` with `menuitemradio` items), a date
-  input (`input`, "Opened on or after"), an assignee typeahead (a `role="combobox"` with a `listbox` of names that start with the
-  typed text; ArrowUp, ArrowDown, Enter and Escape), and "Clear filters" (`btn btn-ghost`). Filters combine.
-- **Table** (`IncidentTable.tsx`): `table table-zebra` in an `overflow-x-auto` box, with `hover:bg-base-300` rows. A row click selects
+- **Filters** (`FilterBar.tsx`, `AssigneeTypeahead.tsx`): a priority dropdown (a `btn`-sized `input` trigger, so it has the same
+  surface and border as the date field; the panel is a `menu` with `menuitemradio` items), a date input (`input`, "Opened on or after"),
+  an assignee combobox (`role="combobox"` with a `listbox` popup, ARIA APG list autocomplete), and "Clear filters" (`btn btn-ghost`).
+  The list opens on focus, typing, the arrow keys (Alt+ArrowDown opens without moving) or the chevron (`Show people`). Empty text, or
+  text that is exactly a name, lists everyone; other text lists the names that contain it, the same rule as the table. ArrowUp and
+  ArrowDown move the active option (wrapping), Home and End jump to the ends, Enter picks, Escape closes, and a second Escape clears
+  the text. "No matches" shows when nothing fits. Filters combine.
+- **Table** (`IncidentTable.tsx`): `table table-zebra` in an `overflow-x-auto` box, with `hover:bg-base-content/10` rows (unselected) so the hover shows on the lifted dark cards. A row click selects
   the incident (`bg-primary/15`, `data-selected="true"`) and opens its record. Each sortable header holds a button and an `aria-sort`;
   a click cycles ascending, descending and off. "Sortable columns" (a `dropdown` with a `toggle` per column) turns a column's sorting
   off. A column that cannot sort has no button and no `aria-sort`. An empty result shows "No incidents match these filters".

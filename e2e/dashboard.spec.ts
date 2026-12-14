@@ -87,17 +87,54 @@ test('opened-on-or-after date filters the list', async ({ page }) => {
     await expect(rows(page)).toHaveCount(6)
 })
 
-test('assignee typeahead picks a name with the keyboard and filters the list', async ({ page }) => {
+test('assignee typeahead is a listbox dropdown: type, pick with the keyboard, show all, Escape', async ({ page }) => {
     const input = page.getByRole('combobox', { name: 'Assigned to' })
-    await input.pressSequentially('pr')
     const listbox = page.getByRole('listbox', { name: 'Matching people' })
-    await expect(listbox.getByRole('option', { name: 'Priya Nair' })).toBeVisible()
+    const options = listbox.getByRole('option')
 
+    await input.focus()
+    await expect(listbox).toBeVisible()
+    await expect(options).toHaveCount(5)
+    await expect(input).toHaveAttribute('aria-expanded', 'true')
+
+    await input.pressSequentially('na')
+    await expect(options).toHaveCount(3)
+    await expect(options).toHaveText(['Aiko Tanaka', 'Lena Fischer', 'Priya Nair'])
+
+    await input.clear()
+    await input.pressSequentially('pr')
+    await expect(options).toHaveCount(1)
+    await expect(options).toHaveText('Priya Nair')
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     await expect(input).toHaveValue('Priya Nair')
-    await expect(rows(page)).toHaveCount(3)
     await expect(listbox).toBeHidden()
+    await expect(rows(page)).toHaveCount(3)
+
+    await page.getByRole('button', { name: 'Show people', exact: true }).click()
+    await expect(options).toHaveCount(5)
+    await expect(listbox.getByRole('option', { name: 'Priya Nair', exact: true })).toHaveAttribute('aria-selected', 'true')
+
+    await page.keyboard.press('Escape')
+    await expect(listbox).toBeHidden()
+    await page.keyboard.press('Escape')
+    await expect(input).toHaveValue('')
+    await expect(rows(page)).toHaveCount(TOTAL)
+})
+
+test('the Priority trigger and the date field share the input surface in sand', async ({ page }) => {
+    await page.evaluate(() => localStorage.setItem('showcase-theme', 'sand'))
+    await page.reload({ waitUntil: 'networkidle' })
+    const trigger = priorityTrigger(page)
+    const date = page.getByLabel('Opened on or after')
+    await expect(trigger).toHaveClass(/\binput\b/)
+
+    const surface = (locator: Locator) =>
+        locator.evaluate((el) => {
+            const style = getComputedStyle(el)
+            return { background: style.backgroundColor, border: style.borderColor }
+        })
+    await expect.poll(async () => JSON.stringify(await surface(trigger))).toBe(JSON.stringify(await surface(date)))
 })
 
 test('sorting cycles ascending, descending and off; a column that cannot sort has no button', async ({ page }) => {

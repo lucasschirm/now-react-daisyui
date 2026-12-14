@@ -11,7 +11,7 @@ export default function ScoreCards({ cards, onHelp }: { cards: ScoreCard[]; onHe
     return (
         <section aria-label="Score cards" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {cards.map((card) => (
-                <article key={card.id} className="card bg-base-100 shadow">
+                <article key={card.id} className="card bg-es-card shadow">
                     <div className="card-body gap-3">
                         <div className="flex items-start justify-between gap-2">
                             <div className="flex min-w-0 flex-col">
