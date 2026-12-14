@@ -49,6 +49,8 @@ const REQUIRED_CLASSES = [
     ...['.tooltip-right', '.tooltip-bottom', '.bg-es-surface', '.bg-es-divider', '.border-es-divider', '.bg-neutral', '.text-neutral-content', '.rounded-field'],
     // Theme controls (ThemeControls.tsx): the switch's toggle, and the theme menu's panel.
     ...['.toggle-sm', '.rounded-2xl', '.shadow-lg', '.bg-secondary'],
+    // Neutral rail pill (the shell's item tokens and the hover variant).
+    ...['.bg-es-item', '.text-es-item-content', '.hover\\:bg-es-item'],
 ]
 
 // Check 4: shipped CSS is minified, so it must be a short single block with no indented lines.

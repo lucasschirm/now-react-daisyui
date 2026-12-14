@@ -39,10 +39,10 @@ Two source trees, configured by `now.config.json` together with SDK defaults:
 - `src/fluent/**/*.now.ts`: **Fluent** metadata (ServiceNow records written in TypeScript). `src/fluent/ui-pages/showcase.now.ts` defines the `UiPage` record. It imports `src/client/index.html` and serves it at `x_2350307_twdaisy_showcase.do`.
 - `src/client/`: the React + TypeScript front end. `index.html` includes `<sdk:now-ux-globals>` and loads `main.tsx` as a module.
   - `main.tsx` imports the generated CSS and renders `<ThemeProvider><App /></ThemeProvider>`.
-  - `App.tsx` holds the rail's expanded state and renders the shell: `components/shell/Shell.tsx` (the Employee Slate layout: the page card, the header strip with the theme switcher), `Sidebar.tsx` (the 52px rail, expanding to 288px), `MobileMenu.tsx` (the phone top bar and menu), and the page for the current route. See `docs/showcase-shell.md`.
+  - `App.tsx` holds the rail's expanded state and renders the shell: `components/shell/Shell.tsx` (the Employee Slate layout: the page card with its empty header strip; the theme menu and light/dark switch sit at the bottom of the rail and of the phone menu), `Sidebar.tsx` (the 52px rail, expanding to 288px), `MobileMenu.tsx` (the phone top bar and menu), and the page for the current route. See `docs/showcase-shell.md`.
   - `registry.ts` combines the entries of the category files in `categories/*.ts` into `components`, which drive the sidebar, the home page and the router. Add a page by adding one entry to its category file, not to `registry.ts`.
   - `pages/components/<Name>Page.tsx` holds one component page per daisyUI component. `pages/HomePage.tsx` is the home page.
-  - `components/` holds shared pieces (`ThemeProvider`, `RouteLink`, `DemoSection`), and `components/shell/` holds the shell (`Shell`, `Sidebar`, `MobileMenu`, `ThemeSwitcher`, `storage`). `hooks/useRouteParam.ts` is the query-string router.
+  - `components/` holds shared pieces (`ThemeProvider`, `RouteLink`, `DemoSection`), and `components/shell/` holds the shell (`Shell`, `Sidebar`, `MobileMenu`, `ThemeControls` (the theme menu and light/dark switch), `RailTooltip`, `railItem`, `ToggleIcon`, `storage`). `hooks/useRouteParam.ts` is the query-string router.
   - `styles/app.css` is the only CSS source. It is the Tailwind entry, and it selects the daisyUI themes (light, dark, and the ServiceNow Sand theme in light and dark; see `docs/sand-theme.md`).
 
 ### Routing

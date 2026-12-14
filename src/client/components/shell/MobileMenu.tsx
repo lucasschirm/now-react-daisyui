@@ -7,8 +7,8 @@ import ToggleIcon from './ToggleIcon'
 
 // The phone (768px and below) top bar and its menu. The rail is hidden at this width. The menu opens and closes at once,
 // with no transition. It closes on a pick, a click on the overlay, the close button, Escape, or a resize past 768px.
-const MENU_ITEM = 'flex items-center gap-4 rounded-3xl p-4 text-base transition-colors duration-200 motion-reduce:transition-none hover:bg-secondary'
-const MENU_ITEM_ACTIVE = `${MENU_ITEM} bg-secondary`
+const MENU_ITEM = 'flex items-center gap-4 rounded-3xl p-4 text-base transition-colors duration-200 motion-reduce:transition-none hover:bg-es-item'
+const MENU_ITEM_ACTIVE = `${MENU_ITEM} bg-es-item`
 
 // One page in the menu. A pick navigates in-app (RouteLink) and then closes the menu.
 function MenuLink(props: {

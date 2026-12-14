@@ -257,6 +257,22 @@ test.describe('theme controls', () => {
         await expect(sw).toHaveAttribute('aria-checked', 'false')
     })
 
+    // The active rail item uses the shell's item token: daisyUI's secondary in sand, a neutral grey in the plain themes.
+    for (const theme of ['light', 'dark', 'sand'] as const) {
+        test(`the active rail item uses the ${theme === 'sand' ? 'secondary' : 'neutral'} pill in ${theme}`, async ({ page }) => {
+            await gotoShell(page, 'button', theme)
+            const item = page.locator(`${NAV} a[aria-current="page"]`)
+            const probe = await backgroundOf(page, 'bg-secondary')
+            const color = () => item.evaluate((el) => getComputedStyle(el).backgroundColor)
+            if (theme === 'sand') {
+                await expect.poll(color).toBe(probe)
+            } else {
+                await expect.poll(color).not.toBe(probe)
+                expect(await color()).not.toBe('rgba(0, 0, 0, 0)')
+            }
+        })
+    }
+
     for (const theme of ['light', 'dark', null] as const) {
         test(`plain theme ${theme ?? 'default'} gets a surface and a divider`, async ({ page }) => {
             await gotoShell(page, undefined, theme ?? undefined)

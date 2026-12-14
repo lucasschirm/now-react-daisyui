@@ -59,6 +59,11 @@ no variable for. The plain themes take them from their own tokens, so the shell 
 |---|---|---|---|---|---|
 | --es-surface | #edece9 | #0d0d0c | `--color-base-300` | `--color-base-100` | `--color-base-300`, or `--color-base-100` under `prefers-color-scheme: dark` |
 | --es-divider | #c2c1be | #3e3e3b | `color-mix(in oklab, --color-base-content 20%, --color-base-100)` | the same | the same as `light` (dark under the media query) |
+| --es-item | `--color-secondary` | `--color-secondary` | `color-mix(in oklab, --color-base-content 10%, transparent)` | the same | the same as `light` (dark under the media query) |
+| --es-item-content | `--color-secondary-content` | `--color-secondary-content` | `--color-base-content` | the same | the same as `light` (dark under the media query) |
+
+`--es-item` is the rail's active and hover pill. `sand` keeps daisyUI's `secondary`, which is the Employee Slate grey. The plain
+themes use a neutral mix instead, because their `secondary` is saturated pink.
 
 The surface follows `sand-dark`'s rule: it equals the theme's base-100 in dark, and base-300 in light, which is the grey
 step behind the white demo cards. The divider mixes 20% of the content colour into base-100.
