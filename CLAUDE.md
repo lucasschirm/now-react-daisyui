@@ -63,8 +63,7 @@ Both hooks receive `{ rootDir, config, fs, path, logger, ... }` from the SDK. Us
 
 - The SDK's Sass step has no PostCSS, so Tailwind directives are never processed by it. Tailwind runs as a separate CLI step before Rollup. Its output is imported from `main.tsx`, because `<link>` tags are not bundled.
 - `cssCompatPlugin()` rewrites the generated CSS in two ways: `var()` fallbacks that contain math become `calc()` (Sass rejects operators outside `calc()`), and `:hover`/`:active` that start a compound selector become `:where(*):hover` (ServiceNow pages are in quirks mode, where the hover quirk breaks them). It must stay first in both plugin lists. Do not add a doctype to a UI page (it is not allowed on ServiceNow pages).
-- **ServiceNow runtime rule:** Prototype.js 1.7.3 runs on the instance and replaces `Array.from`, and it adds methods to `Array.prototype`. In `src/client`, never write `Array.from(` or a `for (... in ...)` loop. Use `[...Array(n).keys()].map(...)` for ranges and spread or `for...of` for iterables. `scripts/check-source.mjs` enforces this in `pnpm test`.
-- **ServiceNow runtime rule (page colours):** the platform's global theme CSS paints `html, body` white with dark text, and it is unlayered, so it beats every `@layer` rule. The one unlayered `:root, :root > body` rule in `app.css` sets them from the daisyUI theme. It is more specific than the platform's `html, body`, so it does not depend on stylesheet order. Keep it after the theme blocks. See `docs/tailwind-daisyui-integration.md`, "ServiceNow page runtime quirks", (c).
+- The ServiceNow runtime rules (no `Array.from(`, no `for…in`, the unlayered body colour rule) are in `.claude/rules/servicenow-runtime.md`. `scripts/check-source.mjs` enforces the first two in `pnpm test`.
 - `minifyCssPlugin()` must come after `servicenowFrontEndPlugins(...)`, because the Sass step re-expands CSS.
 - Purge: only `src/client/**/*.{ts,tsx,html}` is scanned (`@source` in `app.css`, with `source(none)`). Write full class names. A class built from a template string is purged. Use `@source inline(...)` only when a class can be built at runtime only.
 - Stylesheets over 14,336 characters are extracted to `/uxta/`. Smaller ones are inlined into the JS.
@@ -76,6 +75,10 @@ Full details, the troubleshooting list and the copy checklist are in `docs/tailw
 ### SDK reference docs
 
 The installed SDK ships detailed guides in `node_modules/@servicenow/sdk/docs/`, notably `guides/ui-page-guide.md`, `guides/ui-page-patterns-guide.md`, `guides/ui-page-theming-guide.md` (Horizon tokens such as `--now-color_*`, useful for mapping a daisyUI theme), and `configuration/now-config-reference.md`. Read these before guessing at Fluent APIs or `now.config.json` keys.
+
+## Rules and skills for agents
+
+`.claude/rules/` holds the coding rules (styling, CSS, React + TypeScript, HTML and accessibility, code quality, ServiceNow runtime). Each one loads only when a matching file is read. `.claude/skills/` holds two vendored skills: daisyUI's official skill and Vercel's React best practices, pinned in `.claude/skills/VENDORED.md`. See `docs/agent-rules.md`.
 
 ## Rule: document every implementation in `docs/`
 
