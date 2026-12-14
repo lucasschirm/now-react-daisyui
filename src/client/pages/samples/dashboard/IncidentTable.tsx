@@ -70,7 +70,7 @@ export default function IncidentTable({
     onClearFilters: () => void
 }): JSX.Element {
     return (
-        <section aria-labelledby="incidents-title" className="card bg-base-100 shadow">
+        <section aria-labelledby="incidents-title" className="card bg-es-card shadow">
             <div className="card-body gap-0 p-0">
                 <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
                     <div className="flex items-baseline gap-2.5">
@@ -119,7 +119,7 @@ export default function IncidentTable({
                                     <tr
                                         key={incident.number}
                                         data-selected={isSelected ? 'true' : undefined}
-                                        className={isSelected ? 'cursor-pointer bg-primary/15 hover:bg-primary/20' : 'cursor-pointer hover:bg-base-300'}
+                                        className={isSelected ? 'cursor-pointer bg-primary/15 hover:bg-primary/20' : 'cursor-pointer hover:bg-base-content/10'}
                                         onClick={(event) => {
                                             // A click on a plain cell focuses nothing, so the number button becomes the drawer's opener.
                                             event.currentTarget.querySelector<HTMLButtonElement>('button')?.focus()

@@ -38,6 +38,7 @@ Two values have no daisyUI variable, so they are CSS variables that the shell re
 |---|---|---|---|---|
 | --es-surface | #edece9 | #0d0d0c | --theme-background | rail, page card and phone panel background |
 | --es-divider | #c2c1be | #3e3e3b | --neutral-400 | dividers and the expanded rail's border |
+| --es-card | #ffffff | base-content 10% into base-100 | — | cards on the page card (DemoSection, home cards, Dashboard) |
 | --es-item | `--color-secondary` | `--color-secondary` | (Employee Slate's active pill) | the rail's and phone menu's active and hover pill |
 | --es-item-content | `--color-secondary-content` | `--color-secondary-content` | | text and icon on the pill |
 
@@ -48,7 +49,8 @@ Employee Slate uses. In `light`, `dark` and the no-theme case daisyUI's `seconda
 
 They are set per theme in a `@layer base` block in `src/client/styles/app.css`, under `[data-theme="sand"]` and
 `[data-theme="sand-dark"]`. They are exposed as the Tailwind colours `es-surface` and `es-divider` through `@theme inline`,
-which gives `bg-es-surface`, `bg-es-divider`, `border-es-divider`, `bg-es-item`, `hover:bg-es-item` and `text-es-item-content`.
+which gives `bg-es-surface`, `bg-es-divider`, `border-es-divider`, `bg-es-item`, `hover:bg-es-item`, `text-es-item-content` and `bg-es-card`.
+The dark themes lift `--es-card` 10% toward the text colour, because their surface is base-100 itself (so a shadow is invisible on it) and base-200 is the zebra stripe.
 
 Why `@theme inline`: a plain `@theme` makes Tailwind resolve `var(--es-surface)` once, at `:root`. The Sand values are set
 under the `data-theme` element, so a `:root` lookup would not see them. With `@theme inline` the utility writes

@@ -198,6 +198,15 @@ test.describe('shell', () => {
         })
     }
 
+    for (const theme of themes) {
+        test(`theme ${theme}: a card is a different colour from the page card`, async ({ page }) => {
+            await gotoShell(page, 'button', theme)
+            const card = await page.locator('main section.card').first().evaluate((el) => getComputedStyle(el).backgroundColor)
+            const pageCard = await page.locator(CARD).evaluate((el) => getComputedStyle(el).backgroundColor)
+            expect(card).not.toBe(pageCard)
+        })
+    }
+
     test('a stale stored theme falls back to the default without errors', async ({ page }) => {
         const errors = collectErrors(page)
         await page.goto(pageUrl())
