@@ -8,6 +8,9 @@
  *   3. Required classes: the daisyUI component classes used by the placeholder are present.
  *   4. Shipped CSS is minified: every .css file under dist/static is one short, unindented block.
  *   5. Themes: every theme in THEMES is emitted as a [data-theme=<name>] selector (daisyUI writes them unquoted).
+ *   6. Preload: dist/static/index.html preloads the stylesheet with the exact URL that main.jsdbx requests, and the
+ *      page record the deploy ships (dist/app/update/sys_ui_page_*.xml) carries the same link, with & written as $[AMP]
+ *      by the Fluent step. See now.preload.mjs and docs/page-loading.md.
  *
  * This file exports nothing. It is a command-line check, run with `node scripts/check-css.mjs`.
  */
@@ -18,6 +21,7 @@ import { fileURLToPath } from 'node:url'
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const generatedCssPath = path.join(rootDir, 'src', 'client', 'generated', 'tailwind.css')
 const staticDir = path.join(rootDir, 'dist', 'static')
+const updateDir = path.join(rootDir, 'dist', 'app', 'update')
 
 // Check 2: this value is written only in scripts/fixtures/not-scanned.tsx. If it shows up in the
 // generated CSS, Tailwind scanned a file it should not have (the @source glob is too wide).
@@ -131,9 +135,36 @@ for (const file of shippedCss) {
     }
 }
 
+// Check 6: the preload links in the built page and in the shipped page record.
+const builtHtmlPath = path.join(staticDir, 'index.html')
+const entryChunkPath = path.join(staticDir, 'main.jsdbx')
+if (!existsSync(builtHtmlPath) || !existsSync(entryChunkPath)) {
+    fail('dist/static/index.html or dist/static/main.jsdbx is missing; run `pnpm build` first.')
+} else {
+    const stylesheetUrl = /\/uxta\/[0-9a-f]+\.assetx\?path=generated\/tailwind\.css&v=[0-9a-z]+/.exec(
+        readFileSync(entryChunkPath, 'utf8')
+    )?.[0]
+    const builtHtml = readFileSync(builtHtmlPath, 'utf8')
+    if (!stylesheetUrl) {
+        fail('dist/static/main.jsdbx has no /uxta/…generated/tailwind.css URL, so there is nothing to preload.')
+    } else {
+        const preload = `<link rel="preload" href="${stylesheetUrl}" as="style"/>`
+        if (!builtHtml.includes(preload)) {
+            fail(`dist/static/index.html does not preload the stylesheet main.jsdbx requests (${stylesheetUrl}). Is preloadAssetsPlugin() in now.prebuild.mjs?`)
+        }
+        const pageRecords = existsSync(updateDir) ? readdirSync(updateDir).filter((name) => /^sys_ui_page_.*\.xml$/.test(name)) : []
+        const shippedHref = `href="${stylesheetUrl.replace('&', '$[AMP]')}"`
+        const shipped = pageRecords.some((name) => readFileSync(path.join(updateDir, name), 'utf8').includes(shippedHref))
+        if (!shipped) fail(`no dist/app/update/sys_ui_page_*.xml carries the stylesheet preload (${shippedHref}).`)
+    }
+    if (!/<link rel="modulepreload" href="\/uxasset\/externals\/[^"]+\/vendor-react-dom--[^"]+\.jsdbx"\/>/.test(builtHtml)) {
+        fail('dist/static/index.html does not modulepreload the vendor-react-dom chunk.')
+    }
+}
+
 if (failures.length > 0) {
     console.error('check:css FAILED')
     for (const message of failures) console.error(`  - ${message}`)
     process.exit(1)
 }
-console.log(`check:css passed (${shippedCss.length} shipped CSS file(s) checked)`)
+console.log(`check:css passed (${shippedCss.length} shipped CSS file(s) checked, preload links present)`)

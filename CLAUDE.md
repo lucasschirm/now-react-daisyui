@@ -22,10 +22,10 @@ The package manager is pnpm (v12).
 | Type check (`tsc --noEmit`) | `pnpm typecheck` |
 | Build app + package (runs Tailwind first) | `pnpm build` (`now-sdk build`) |
 | Check the built CSS | `pnpm check:css` (run after `pnpm build`) |
-| Unit tests for the CSS rewrites, and the Prototype.js source scan | `pnpm test` |
+| Unit tests for the CSS rewrites and the preload helpers, the Prototype.js source scan, and the theme-list sync check | `pnpm test` |
 | Browser end-to-end suite (Playwright; starts `pnpm dev`, needs instance credentials; see `docs/e2e.md`) | `pnpm e2e` |
 | CI build (no instance needed; also runs in GitHub Actions) | `pnpm exec now-sdk build --frozenKeys` |
-| Deploy to instance | `pnpm run deploy` (`now-sdk install`). **Not** `pnpm deploy`: that is a built-in pnpm command and does something else. After a CSS change, open `<instance>/cache.do` as admin, or `/uxta/` keeps serving the old stylesheet (integration doc, quirk (d)). |
+| Deploy to instance | `pnpm build`, then `pnpm run deploy` (`now-sdk install`, which deploys `dist/` as it is and does **not** build). **Not** `pnpm deploy`: that is a built-in pnpm command and does something else. After a CSS change, open `<instance>/cache.do` as admin, or `/uxta/` keeps serving the old stylesheet (integration doc, quirk (d)). |
 | Local dev server (proxies to instance) | `pnpm dev` (`now-sdk run dev`) |
 | Instance auth | `npx now-sdk auth --add` (needed before deploy/dev) |
 | Fetch instance type defs | `pnpm types` (`now-sdk dependencies`) |
@@ -36,9 +36,9 @@ Packages that run install scripts must be listed under `allowBuilds` in `pnpm-wo
 
 Two source trees, configured by `now.config.json` together with SDK defaults:
 
-- `src/fluent/**/*.now.ts`: **Fluent** metadata (ServiceNow records written in TypeScript). `src/fluent/ui-pages/showcase.now.ts` defines the `UiPage` record. It imports `src/client/index.html` and serves it at `x_2350307_twdaisy_showcase.do`.
-- `src/client/`: the React + TypeScript front end. `index.html` includes `<sdk:now-ux-globals>` and loads `main.tsx` as a module.
-  - `main.tsx` imports the generated CSS and renders `<ThemeProvider><App /></ThemeProvider>`.
+- `src/fluent/**/*.now.ts`: **Fluent** metadata (ServiceNow records written in TypeScript). `src/fluent/ui-pages/showcase.now.ts` defines the `UiPage` record. It imports `src/client/index.html` and serves it at `x_2350307_twdaisy_showcase.do`. `src/fluent/rest/theme-preference.now.ts` is the scripted REST API (`GET`/`PUT /api/x_2350307_twdaisy/theme`) that reads and saves the user's theme preference.
+- `src/client/`: the React + TypeScript front end. `index.html` includes `<sdk:now-ux-globals>`, a `<g2:evaluate>` Jelly block that renders the user preference `x_2350307_twdaisy.theme` into `<html data-theme>`, the loading overlay (`#app-loader`, styled inline), and loads `main.tsx` as an `async` module. See `docs/page-loading.md`.
+  - `main.tsx` imports the generated CSS, resolves the initial theme (`themePreference.ts`), and renders `<ThemeProvider initialTheme><App /></ThemeProvider>` behind the overlay. `loading/pageReveal.ts` fades the overlay out once the stylesheet is applied and React has committed (`loading/FirstCommit.tsx`). `loading/processShim.ts` must stay: with `async`, the platform's `ui-mega` throws without it.
   - `App.tsx` holds the rail's expanded state and renders the shell: `components/shell/Shell.tsx` (the Employee Slate layout: the page card with its empty header strip; the theme menu and light/dark switch sit at the bottom of the rail and of the phone menu), `Sidebar.tsx` (the 52px rail, expanding to 288px), `MobileMenu.tsx` (the phone top bar and menu), and the page for the current route. See `docs/showcase-shell.md`.
   - `registry.ts` combines the entries of the category files in `categories/*.ts` into `components`, which drive the sidebar, the home page and the router. Add a page by adding one entry to its category file, not to `registry.ts`.
   - `pages/components/<Name>Page.tsx` holds one component page per daisyUI component. `pages/HomePage.tsx` is the home page. Sample pages (full pages built from several components) live in `pages/samples/<page>/` and register in `categories/sample-pages.ts`.
@@ -53,7 +53,7 @@ The UI page is one URL, `x_2350307_twdaisy_showcase.do`. Each component page is 
 
 The SDK does not bundle the client on its own. The hook scripts in the repo root do it:
 
-- `now.prebuild.mjs` runs before `now-sdk build`. It exports `[buildTailwind, buildClient]`. The first step runs Tailwind (`now.tailwind.mjs`) and writes `src/client/generated/tailwind.css`. The second step runs Rollup with `servicenowFrontEndPlugins(...)`. Its plugin list is `cssCompatPlugin()` first and `minifyCssPlugin()` last.
+- `now.prebuild.mjs` runs before `now-sdk build`. It exports `[buildTailwind, buildClient]`. The first step runs Tailwind (`now.tailwind.mjs`) and writes `src/client/generated/tailwind.css`. The second step runs Rollup with `servicenowFrontEndPlugins(...)`. Its plugin list is `cssCompatPlugin()` first, then `servicenowFrontEndPlugins(...)`, `minifyCssPlugin()`, and `preloadAssetsPlugin()` (`now.preload.mjs`) last. The last one writes the stylesheet and vendor-chunk preloads into the built `index.html`.
 - `now.dev.mjs` is the dev-mode equivalent. It builds the CSS once, runs the Tailwind watcher, and runs Rollup in watch mode with `cssCompatPlugin()` first. It serves through the SDK dev server, which proxies `/api`, `/uxta` and similar paths to the instance.
 - `now.tailwind.mjs` holds the helpers both hooks use. Read it before changing either hook.
 

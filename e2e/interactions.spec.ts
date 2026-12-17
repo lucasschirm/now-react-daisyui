@@ -1,5 +1,6 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { collectErrors, pageUrl } from './helpers'
+import { expect, test } from './themePreference'
 
 // Behaviour that needs a real user: hover (real pointer), dialogs, tabs, toasts, focus and state.
 
@@ -120,12 +121,12 @@ test('Pagination next and previous change the current page', async ({ page }) =>
     await expect(current).toHaveText('1')
 })
 
-test('the Theme Controller sand checkbox switches the app theme', async ({ page }) => {
+test('the Theme Controller sand checkbox switches the app theme', async ({ page, themePreference }) => {
     await page.goto(pageUrl('theme-controller'), { waitUntil: 'networkidle' })
     const sand = page.locator('main input.theme-controller.checkbox[value="sand"]')
     await sand.check()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'sand')
-    expect(await page.evaluate(() => localStorage.getItem('showcase-theme'))).toBe('sand')
+    await expect.poll(() => themePreference.theme).toBe('sand')
     await sand.uncheck()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
 })

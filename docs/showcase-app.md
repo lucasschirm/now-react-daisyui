@@ -20,10 +20,12 @@ The page card is the only scroll container, so the page does not scroll sideways
   calls `fireTop('magellanNavigator.permalink.set', { relativePath: PAGE_PATH + location.search, title })` so the parent
   frame's URL matches. It runs in the same effect that sets `document.title`, so the title is the current page's title.
   The router's setter only changes the URL; it does not notify Polaris. The type is declared in `src/client/types/polaris.d.ts`.
-- **Theme persistence in `localStorage`.** The choice is stored under `showcase-theme`. Storage can throw (private
-  mode, blocked site data), so every access is wrapped in try/catch and the app renders without it.
-  With no stored theme, `data-theme` is removed, so daisyUI's defaults apply (light, or dark when the browser prefers dark).
-  A stored value that is not in `themes` (for example a theme name from an older version of the showcase) is ignored by `ThemeProvider`, so the page falls back to the defaults. The stale value stays in storage until the next theme choice overwrites it.
+- **Theme persistence as a ServiceNow user preference.** The choice is the user preference `x_2350307_twdaisy.theme`,
+  so it follows the user to any browser. The server renders it into `<html data-theme>` with Jelly, so the first paint
+  already has it. A scripted REST API saves it. See `page-loading.md`.
+  With no saved theme, `data-theme` is removed, so daisyUI's defaults apply (light, or dark when the browser prefers dark).
+  A saved value that is not in `themes` is rendered as no theme, so the page falls back to the defaults. The REST API
+  rejects unknown themes.
   The themes are `light`, `dark`, `sand` and `sand-dark`. Sand is ServiceNow's Next Experience palette; see `sand-theme.md`.
 - **Registry as the single source.** The sidebar, the home page cards, and the router all read `components` in
   `src/client/registry.ts`. Adding a page touches one file (plus the page file), so the three views cannot drift apart.
@@ -40,7 +42,7 @@ The page card is the only scroll container, so the page does not scroll sideways
 | `src/client/types/polaris.d.ts` | The `fireTop` type for the Polaris host. |
 | `src/client/hooks/useRouteParam.ts` | `useRouteParam(name)`: a `useSyncExternalStore` over `location.search`. The setter writes with `pushState` and dispatches `showcase:routechange`. `null` deletes the key. Exports `PAGE_PATH`. |
 | `src/client/components/RouteLink.tsx` | `<a href="?component=<slug>">` (`href="?"` for home). A plain left-click calls the setter, then `onNavigate` if given. Modifier and middle clicks use the browser. Other anchor attributes pass through. |
-| `src/client/components/ThemeProvider.tsx` | `ThemeProvider` / `useTheme()`: owns the `showcase-theme` storage and `data-theme` on `<html>`. |
+| `src/client/components/ThemeProvider.tsx` | `ThemeProvider` / `useTheme()`: owns `data-theme` on `<html>`, starts from the server-rendered theme, and saves changes as the user preference (`themePreference.ts`). |
 | `src/client/registry.ts` | `categories`, `components`, and the `Category` / `ComponentEntry` types. Each entry has a Lucide `icon`. |
 | `src/client/components/DemoSection.tsx` | A titled daisyUI card that wraps one example. |
 | `src/client/pages/HomePage.tsx` | The home page: an intro, a link to the integration doc, and one card group per non-empty category, each card with its icon. |
@@ -285,7 +287,7 @@ component docs it uses (`DAISYUI_COMPONENTS` in `DashboardPage.tsx`).
 The images in `docs/images/` are taken from the deployed page on the dev instance, not from `pnpm dev`, so they show
 what ships. To retake them:
 
-1. Deploy (`pnpm run deploy`), then open `<instance>/cache.do` as admin so `/uxta/` serves the new stylesheet.
-2. Open `x_2350307_twdaisy_showcase.do` at a 1280×800 viewport, with the theme set to `sand` (the Theme menu, or
-   `localStorage['showcase-theme'] = 'sand'`).
+1. Build and deploy (`pnpm build && pnpm run deploy`; `now-sdk install` does not build), then open `<instance>/cache.do` as admin so `/uxta/` serves the new stylesheet.
+2. Open `x_2350307_twdaisy_showcase.do` at a 1280×800 viewport, with the theme set to `sand` (the rail's Theme menu;
+   the choice is saved as your user preference).
 3. `showcase.png` is the home page with the rail expanded (`localStorage['showcase-sidebar-expanded'] = '1'`), taken at 1280×800 in `sand`. It is the only image in `docs/images/`.

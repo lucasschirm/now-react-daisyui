@@ -74,8 +74,8 @@ The shell has no `data-theme` of its own. It paints the app theme that `ThemePro
 | `src/client/App.tsx` | Holds the rail's `expanded` state (from storage), renders `Shell`, and sets the title and the Polaris permalink. |
 | `src/client/registry.ts` | Every page's `icon` (a Lucide icon) and its category. The rail, the phone menu and the home page read the registry. |
 
-Storage key: `showcase-sidebar-expanded`, with `'1'` (expanded) or `'0'`. The default is collapsed. The theme keeps its own
-key, `showcase-theme`.
+Storage key: `showcase-sidebar-expanded`, with `'1'` (expanded) or `'0'`. The default is collapsed. The theme is not in
+storage: it is the ServiceNow user preference `x_2350307_twdaisy.theme` (`page-loading.md`).
 
 ## Layout
 

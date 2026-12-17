@@ -79,6 +79,31 @@ step behind the white demo cards. The divider mixes 20% of the content colour in
   Do not use `primary` as a foreground colour (for example `btn-outline` or `link-primary`) in `sand-dark`.
 - **sand `--color-primary` on `--color-base-100`.** `#0e4e69` on white is well above 3:1.
 
+### Neutral in the dark themes
+
+**Why.** daisyUI's built-in `dark` theme sets `--color-neutral` to `oklch(14% 0.005 285.823)`, almost black, on a
+`--color-base-100` of `oklch(25.33% 0.016 252.42)`. Anything that draws `neutral` as a foreground on the page was
+unreadable in `dark`, and with no theme when the browser prefers dark. The Dashboard's "4 - Low" priority badge
+(`badge badge-neutral badge-soft`, `src/client/pages/samples/dashboard/badges.ts`) showed near-black text on a dark chip.
+`badge-soft` uses `neutral` as its text colour and 8% of it over `base-100` as its background. `link-neutral`,
+`status-neutral` and the neutral input, textarea and radio borders had the same problem. `sand-dark` already had it
+right: its `neutral` is the light tone (`#d0cfcd`) and `neutral-content` the dark one (`#1f1f1d`).
+
+**How.** `app.css` changes the built-in `dark` theme with a `@plugin "daisyui/theme" { name: "dark"; … }` block. The
+block swaps dark's own two values: `--color-neutral` becomes `oklch(92% 0.004 286.32)` (dark's old `neutral-content`)
+and `--color-neutral-content` becomes `oklch(14% 0.005 285.823)` (dark's old `neutral`). daisyUI keeps every other
+`dark` value. The block also sets `prefersdark: true`, so the same values apply to the no-`data-theme` rule under
+`prefers-color-scheme: dark`. Filled `neutral` surfaces (`bg-neutral text-neutral-content`, `btn-neutral`, the rail
+tooltip) become a light chip with dark text in `dark`, as they already were in `sand-dark`.
+
+Alternatives considered and rejected:
+- **Changing the badge's classes.** That fixes one badge and leaves every other `neutral` foreground broken.
+- **A badge-only CSS rule.** It would hide a theme problem in a component rule.
+
+**Verified** on the instance (2026-12-17). The "4 - Low" badge has a contrast of 10.5:1 in `dark` (text
+`rgb(228 228 231)` on `rgb(42 48 55)`), 11.3:1 in `sand-dark` and 16.2:1 in `light`. `pnpm e2e` checks it in all four
+themes (`e2e/dashboard.spec.ts`, "the Low priority badge is readable in every theme").
+
 ## Page background and text
 
 The ServiceNow platform stylesheet (loaded by `<sdk:now-ux-globals>`) sets `html, body` to

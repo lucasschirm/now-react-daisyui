@@ -5,7 +5,7 @@ import { THEME_LABELS, themes } from '../../themes'
 
 // daisyUI's theme-controller is global by design: its CSS keys off `:root:has(input.theme-controller:checked)`, so any
 // theme-controller on the page changes the whole app, not just this demo box. Every input here is controlled by
-// useTheme(), so the page, the Theme menu in the sidebar and localStorage (`showcase-theme`) all stay in step.
+// useTheme(), so the page, the Theme menu in the sidebar and the saved user preference all stay in step.
 export default function ThemeControllerPage(): JSX.Element {
     const { theme, setTheme } = useTheme()
 

@@ -8,6 +8,9 @@
  *      Use [...Array(n).keys()].map(...) for ranges, or spread an iterable such as a FileList: [...files].
  *   2. `for (... in ...)` loops. Prototype.js adds enumerable methods to Array.prototype (first, last,
  *      each, ...), so for...in over an array also visits those. Use for...of or a method such as map.
+ *   3. The theme list. The allowlist of themes is written in three places that cannot import each other:
+ *      src/client/themes.ts (the client), the Jelly block in src/client/index.html (the server render) and the REST
+ *      API in src/fluent/rest/theme-preference.now.ts (the saved preference). They must hold the same names.
  *
  * It is plain Node with no dependencies. Run it with `node scripts/check-source.mjs` (pnpm test runs it).
  */
@@ -56,10 +59,36 @@ for (const file of findSourceFiles(clientDir)) {
     }
 }
 
+// Check 3: every quoted list of theme names must equal the one in themes.ts. The lists are found as
+// ['light', 'dark', ...] array literals that contain 'light'.
+const THEME_SOURCES = ['src/fluent/rest/theme-preference.now.ts', 'src/client/index.html']
+const themeLists = (text) =>
+    [...text.matchAll(/\[((?:\s*'[a-z-]+'\s*,?)+)\]/g)]
+        .map((match) => [...match[1].matchAll(/'([a-z-]+)'/g)].map((name) => name[1]))
+        .filter((names) => names.includes('light'))
+const clientThemesFile = path.join(clientDir, 'themes.ts')
+const [clientThemes] = themeLists(readFileSync(clientThemesFile, 'utf8'))
+if (clientThemes === undefined) {
+    problems.push('src/client/themes.ts: the themes array was not found.')
+} else {
+    for (const relative of THEME_SOURCES) {
+        const lists = themeLists(readFileSync(path.join(rootDir, relative), 'utf8'))
+        if (lists.length === 0) problems.push(`${relative}: no theme list found; it must list ${clientThemes.join(', ')}.`)
+        for (const names of lists) {
+            if (names.join(',') !== clientThemes.join(',')) {
+                problems.push(
+                    `${relative}: theme list [${names.join(', ')}] differs from src/client/themes.ts [${clientThemes.join(', ')}]. ` +
+                        'Keep the three lists the same (docs/page-loading.md).'
+                )
+            }
+        }
+    }
+}
+
 if (problems.length > 0) {
     console.error(`check-source failed with ${problems.length} problem(s):`)
     for (const problem of problems) console.error(`  ${problem}`)
     process.exit(1)
 }
 
-console.log('check-source passed (no Array.from or for...in in src/client)')
+console.log('check-source passed (no Array.from or for...in in src/client; the theme lists match)')

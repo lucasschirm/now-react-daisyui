@@ -3,6 +3,10 @@ export const themes = ['light', 'dark', 'sand', 'sand-dark'] as const
 
 export type Theme = (typeof themes)[number]
 
+export function isTheme(value: unknown): value is Theme {
+    return themes.some((theme) => theme === value)
+}
+
 // Friendly names for the theme switchers. Keys are the theme names above, so a new theme fails to typecheck until it has a label.
 export const THEME_LABELS: Record<Theme, string> = {
     light: 'Light',

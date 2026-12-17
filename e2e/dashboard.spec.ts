@@ -1,5 +1,7 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { themes } from '../src/client/themes'
 import { pageUrl } from './helpers'
+import { expect, test } from './themePreference'
 
 // The Dashboard sample page: score cards, filters, sorting, selection and the two drawers. See docs/showcase-app.md, "Sample pages".
 
@@ -122,8 +124,8 @@ test('assignee typeahead is a listbox dropdown: type, pick with the keyboard, sh
     await expect(rows(page)).toHaveCount(TOTAL)
 })
 
-test('the Priority trigger and the date field share the input surface in sand', async ({ page }) => {
-    await page.evaluate(() => localStorage.setItem('showcase-theme', 'sand'))
+test('the Priority trigger and the date field share the input surface in sand', async ({ page, themePreference }) => {
+    themePreference.theme = 'sand'
     await page.reload({ waitUntil: 'networkidle' })
     const trigger = priorityTrigger(page)
     const date = page.getByLabel('Opened on or after')
@@ -238,3 +240,35 @@ test('a filter with no matches shows the empty state, and its button restores th
         .click()
     await expect(rows(page)).toHaveCount(TOTAL)
 })
+
+// "4 - Low" is badge-neutral badge-soft: neutral text on 8% neutral over base-100. daisyUI's stock dark theme had a
+// near-black neutral, so the text could not be read (docs/sand-theme.md, "Neutral in the dark themes").
+for (const theme of themes) {
+    test(`the Low priority badge is readable in ${theme}`, async ({ page, themePreference }) => {
+        themePreference.theme = theme
+        await page.reload({ waitUntil: 'networkidle' })
+        await expect(page.locator('#app-loader')).toHaveCount(0)
+        const badge = page.locator('.badge-neutral.badge-soft').first()
+        await expect(badge).toHaveText('4 - Low')
+        const contrast = await badge.evaluate((el) => {
+            const toRgb = (colour: string) => {
+                const context = document.createElement('canvas').getContext('2d')
+                if (context === null) throw new Error('no 2d canvas')
+                context.fillStyle = colour
+                context.fillRect(0, 0, 1, 1)
+                return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3)
+            }
+            const luminance = (rgb: number[]) => {
+                const [r, g, b] = rgb.map((channel) => {
+                    const value = channel / 255
+                    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+                })
+                return 0.2126 * r + 0.7152 * g + 0.0722 * b
+            }
+            const style = getComputedStyle(el)
+            const [light, dark] = [luminance(toRgb(style.color)), luminance(toRgb(style.backgroundColor))].sort((a, b) => b - a)
+            return (light + 0.05) / (dark + 0.05)
+        })
+        expect(contrast, `text contrast of the Low badge in ${theme}`).toBeGreaterThanOrEqual(4.5)
+    })
+}
