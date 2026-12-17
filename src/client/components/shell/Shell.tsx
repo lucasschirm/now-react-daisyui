@@ -66,13 +66,13 @@ function PageFade({ pageKey, children }: { pageKey: string; children: ReactNode 
 }
 
 // The header strip. The title is the page's <h1>. On a phone the strip shares the row of the menu button (pl-14 clears it), and
-// the subtitle is hidden. The title block truncates before the headerEnd slot shrinks. The inner row has the page content's
-// max-w-[80rem], so the icon lines up with the content's left edge and headerEnd with its right edge.
+// the subtitle is hidden. The title block truncates before the headerEnd slot shrinks. The row spans the full width of the card
+// (the page content below stays centred at max-w-[80rem]), so headerEnd sits at the card's right padding.
 function HeaderStrip({ header, headerEnd }: { header: PageHeader; headerEnd?: ReactNode }): JSX.Element {
     const { icon: Icon, title, subtitle } = header
     return (
         <header className="sticky top-0 z-[2] -mx-2 h-14 shrink-0 bg-es-surface px-2 max-[768px]:pl-14">
-            <div className="mx-auto flex h-full w-full max-w-[80rem] items-center gap-4">
+            <div className="mx-auto flex h-full w-full items-center gap-4">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                     <Icon size={24} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
                     <div className="flex min-w-0 flex-col">

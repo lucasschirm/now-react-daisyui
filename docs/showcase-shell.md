@@ -224,9 +224,9 @@ The 56px strip at the top of the page card shows the current page's header, and 
 - **Resolution and the tab title.** `App` builds the header with `resolvePageHeader(defaults, override)` and passes it to
   `Shell` as `header`. The tab title is `<title> · Tailwind CSS + daisyUI showcase`, or the site title alone when the
   header title is the site title (Home). The same effect notifies Polaris (`magellanNavigator.permalink.set`).
-- **The strip** (`HeaderStrip` in `Shell.tsx`) is a `<header>` with `sticky top-0 z-[2] h-14 bg-es-surface`. Its row has the
-  page content's `mx-auto max-w-[80rem]`, so the icon lines up with the content's left edge and `headerEnd` with its right
-  edge on wide screens. The icon is
+- **The strip** (`HeaderStrip` in `Shell.tsx`) is a `<header>` with `sticky top-0 z-[2] h-14 bg-es-surface`. Its row spans the
+  full width of the page card (the page content below stays centred at `max-w-[80rem]`), so the icon sits at the card's
+  16px left padding (after `pl-14` on a phone) and `headerEnd` at its 16px right padding. The icon is
   24px, stroke 1.5, `aria-hidden`. The title is an `<h1>` (`text-xl leading-7 font-semibold`, one step above the cards' `<h2>`) and the subtitle a `<p>`
   (`text-sm leading-5 text-base-content/70`), both `truncate` in a `min-w-0` column, so a long title cuts off with an
   ellipsis before the slot shrinks. Below 768px the subtitle is hidden and the strip has `pl-14` (see "Breakpoints").
@@ -310,7 +310,7 @@ pnpm e2e e2e/shell.spec.ts
 - **page header:** on `?component=button` the strip shows the title `Button`, its subtitle and one icon; the tab title is
   `Button · Tailwind CSS + daisyUI showcase`; `main` has one `<h1>` and the first `<h2>` is `About the Button`. Home shows
   the site title in the strip and the tab, and `About this showcase`. A long title (`FAB / Speed Dial`) stays on one line
-  inside the 56px strip, and the icon lines up with the left edge of the first card. The Dashboard's override is tested in
+  inside the 56px strip, and the strip spans the full card: the icon sits at the card's 16px left padding. The Dashboard's override is tested in
   `e2e/dashboard.spec.ts`.
 - **phone width:** the rail is hidden. The menu's panel is 312px. It lists Home and every page. The theme controls sit below
   the list, and the switch and the menu work from there. A pick, an overlay click

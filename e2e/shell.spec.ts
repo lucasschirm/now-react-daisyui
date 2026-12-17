@@ -131,7 +131,7 @@ test.describe('page header', () => {
         expect(errors).toEqual([])
     })
 
-    test('the title stays on one line inside the strip, lined up with the content', async ({ page }) => {
+    test('the title stays on one line inside the strip, which spans the full card width', async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 })
         await gotoShell(page, 'fab')
         const header = await page.locator(HEADER).boundingBox()
@@ -141,10 +141,10 @@ test.describe('page header', () => {
         expect(titleBox!.y).toBeGreaterThanOrEqual(header!.y)
         expect(titleBox!.y + titleBox!.height).toBeLessThanOrEqual(header!.y + header!.height)
         expect(await title.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe('nowrap')
-        // The header row shares the content's max width, so the icon lines up with the first card.
+        // The header row spans the full card, not the centred content column: the icon sits at the card's 16px padding.
         const icon = await page.locator(`${HEADER} svg`).boundingBox()
-        const firstCard = await page.locator('main section.card').first().boundingBox()
-        expect(Math.abs(icon!.x - firstCard!.x)).toBeLessThanOrEqual(1)
+        const card = await page.locator('[data-card]').boundingBox()
+        expect(Math.abs(icon!.x - (card!.x + 16))).toBeLessThanOrEqual(1)
     })
 })
 
