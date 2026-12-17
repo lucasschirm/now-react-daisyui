@@ -28,10 +28,12 @@ e2e/
   tsconfig.json               Node types for the suite only, so src/ never sees Node globals
   helpers.ts                  pageUrl(slug), componentSlugs(), collectErrors(page), isInstanceUrl()
   themePreference.ts          the `test` every spec imports: mocks the user's theme preference per test (see below)
+  renderCounter.ts            counts component renders by display name, through a minimal React DevTools hook
   global-setup.ts             instance only: logs in and saves e2e/.auth/state.json
   shell.spec.ts               rail (1440px), tablet overlay (900px), phone menu (390px), theme controls, routing
   pages.spec.ts               every component page at 1280px and 375px (one test per slug and width)
   dashboard.spec.ts           the Dashboard sample page: filters, sorting, selection and both drawers
+  typeahead.spec.ts           the Typeahead page: debounce, loading, abort, onPopoverOpened, pagination (db_image stubbed)
   interactions.spec.ts        hover, modal, tabs, toast, OTP focus, pagination, theme controller
   loading.spec.ts             the loading overlay: no unstyled frame, no first-load transitions, theme before reveal,
                               progress-bar role and inert page, error, timeout and no-JavaScript fallbacks, reduced
@@ -68,6 +70,20 @@ pnpm e2e
 ```
 
 Instance-only tests are skipped. The run prints the `list` reporter summary.
+
+The reused server is whatever listens on port 3000, even another worktree's `pnpm dev`; the suite then tests that
+worktree's code. When port 3000 is taken, `pnpm dev` picks another port (it prints `dev-server listening on ...`). Run
+your own `pnpm dev` and point the suite at it with `E2E_BASE_URL=http://localhost:<port>/ pnpm e2e`. `pnpm build`
+writes the production `index.html` into `dist/static`, the folder the dev server serves, so restart `pnpm dev` after a build.
+
+### Counting renders
+
+`renderCounter.ts` installs a minimal `window.__REACT_DEVTOOLS_GLOBAL_HOOK__` with `page.addInitScript` (call
+`installRenderCounter(page)` before `goto` or `reload`). React calls its `onCommitFiberRoot` after every commit, in
+development and production builds. A fiber counts as rendered when it is new or its props object changed (a `memo` bailout
+keeps the old props object); a subtree React did not clone is skipped, as React DevTools does. Components are found by
+`displayName`, which a component must set explicitly because production builds minify function names
+(`TypeaheadOption.displayName = 'TypeaheadOption'`). `resetRenderCount(page)` and `renderCount(page, name)` read it.
 
 ### Against an instance
 

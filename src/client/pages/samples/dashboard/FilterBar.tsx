@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import type { JSX } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
-import AssigneeTypeahead from './AssigneeTypeahead'
+import Typeahead from '../../../components/typeahead/Typeahead'
 import { PRIORITY_LABEL, type Filters, type Priority } from './incidents'
 import { useDropdown } from './useDropdown'
 
@@ -103,7 +103,17 @@ export default function FilterBar({
                     onChange={(event) => onChange({ ...filters, after: event.target.value })}
                 />
             </div>
-            <AssigneeTypeahead names={names} value={filters.query} onChange={(query) => onChange({ ...filters, query })} />
+            <Typeahead
+                label="Assigned to"
+                listLabel="Matching people"
+                toggleLabel="Show people"
+                placeholder="Type or pick a name"
+                items={names}
+                getKey={(name) => name}
+                getLabel={(name) => name}
+                value={filters.query}
+                onValueChange={(query) => onChange({ ...filters, query })}
+            />
             <button type="button" className="btn btn-ghost w-full sm:w-auto" onClick={onClear}>
                 Clear filters
             </button>

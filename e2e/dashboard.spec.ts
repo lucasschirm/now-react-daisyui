@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { themes } from '../src/client/themes'
 import { pageUrl } from './helpers'
+import { installRenderCounter, renderCount, resetRenderCount } from './renderCounter'
 import { expect, test } from './themePreference'
 
 // The Dashboard sample page: score cards, filters, sorting, selection and the two drawers. See docs/showcase-app.md, "Sample pages".
@@ -123,6 +124,40 @@ test('assignee typeahead is a listbox dropdown: type, pick with the keyboard, sh
     await expect(input).toHaveValue('')
     await expect(rows(page)).toHaveCount(TOTAL)
 })
+
+test('moving the active assignee option re-renders only the rows that change', async ({ page }) => {
+    await installRenderCounter(page)
+    await page.reload({ waitUntil: 'networkidle' })
+    await page.getByRole('combobox', { name: 'Assigned to' }).focus()
+    await expect(page.getByRole('listbox', { name: 'Matching people' }).getByRole('option')).toHaveCount(5)
+    await resetRenderCount(page)
+    // -1 → 0: one row changes.
+    await page.keyboard.press('ArrowDown')
+    await expect.poll(() => renderCount(page, 'TypeaheadOption')).toBe(1)
+    // 0 → 1: two rows change.
+    await page.keyboard.press('ArrowDown')
+    await expect.poll(() => renderCount(page, 'TypeaheadOption')).toBe(3)
+})
+
+for (const theme of themes) {
+    test(`the keyboard-active assignee option uses the menu hover colour in ${theme}`, async ({ page, themePreference }) => {
+        // The menu fades its item colours in only when motion is allowed; reduced motion lets the test read the final colours.
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        themePreference.theme = theme
+        await page.reload({ waitUntil: 'networkidle' })
+        const input = page.getByRole('combobox', { name: 'Assigned to' })
+        const items = page.getByRole('listbox', { name: 'Matching people' }).locator('li > span')
+        const background = (index: number) => items.nth(index).evaluate((item) => getComputedStyle(item).backgroundColor)
+
+        await input.focus()
+        await page.keyboard.press('ArrowDown')
+        await expect(items.first()).toHaveClass(/\bmenu-focus\b/)
+        await items.nth(1).hover()
+        const active = await background(0)
+        expect(active).not.toMatch(/\/ 0\)$|rgba\(0, 0, 0, 0\)/)
+        expect(await background(1)).toBe(active)
+    })
+}
 
 test('the Priority trigger and the date field share the input surface in sand', async ({ page, themePreference }) => {
     themePreference.theme = 'sand'
