@@ -128,6 +128,7 @@ test('assignee typeahead is a listbox dropdown: type, pick with the keyboard, sh
 test('moving the active assignee option re-renders only the rows that change', async ({ page }) => {
     await installRenderCounter(page)
     await page.reload({ waitUntil: 'networkidle' })
+    await expect(page.locator('#app-loader')).toHaveCount(0)
     await page.getByRole('combobox', { name: 'Assigned to' }).focus()
     await expect(page.getByRole('listbox', { name: 'Matching people' }).getByRole('option')).toHaveCount(5)
     await resetRenderCount(page)
@@ -145,6 +146,7 @@ for (const theme of themes) {
         await page.emulateMedia({ reducedMotion: 'reduce' })
         themePreference.theme = theme
         await page.reload({ waitUntil: 'networkidle' })
+        await expect(page.locator('#app-loader')).toHaveCount(0)
         const input = page.getByRole('combobox', { name: 'Assigned to' })
         const items = page.getByRole('listbox', { name: 'Matching people' }).locator('li > span')
         const background = (index: number) => items.nth(index).evaluate((item) => getComputedStyle(item).backgroundColor)

@@ -69,6 +69,8 @@ test.beforeEach(async ({ page }) => {
     await page.clock.install({ time: T0 })
     await page.goto(pageUrl('typeahead'), { waitUntil: 'networkidle' })
     await expect(page.locator('main h1')).toHaveText('Typeahead')
+    // The loading overlay leaves on timers; pausing the clock before it goes would keep the page inert.
+    await expect(page.locator('#app-loader')).toHaveCount(0)
     await page.clock.pauseAt(T0 + 10_000)
 })
 

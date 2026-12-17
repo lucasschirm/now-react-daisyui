@@ -171,7 +171,7 @@ pnpm typecheck && pnpm test          # test-preload: 9 cases; check-source: them
 pnpm build && pnpm check:css         # "preload links present"
 pnpm run deploy                      # after pnpm build; then open https://<instance>/cache.do as admin
 pnpm e2e                             # dev server: every test passes; the 6 instance-only tests are skipped
-E2E_BASE_URL='https://<instance>/x_2350307_twdaisy_showcase.do' E2E_USER=… E2E_PASSWORD=… pnpm e2e   # 224 passed, 1 skipped
+E2E_BASE_URL='https://<instance>/x_2350307_twdaisy_showcase.do' E2E_USER=… E2E_PASSWORD=… pnpm e2e   # 249 passed, 1 skipped
 ```
 
 In devtools on the instance, the Network panel shows the `.assetx` request and the vendor chunks starting with

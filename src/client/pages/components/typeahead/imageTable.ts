@@ -5,13 +5,6 @@ export type DbImage = { sysId: string; name: string }
 
 export type DbImagePage = { items: DbImage[]; page: number; totalPages: number }
 
-declare global {
-    interface Window {
-        // The session token ServiceNow puts on every page; the Table API needs it in X-UserToken.
-        g_ck?: string
-    }
-}
-
 type TableRow = { sys_id: string; name: string }
 
 // One page of images whose name contains search, ordered by name, then sys_id. "^" separates encoded-query terms, so it is dropped
