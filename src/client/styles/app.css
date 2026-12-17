@@ -4,6 +4,18 @@
   themes: light --default, dark --prefersdark;
 }
 
+/* daisyUI's built-in dark theme has a near-black neutral (oklch 14%) on a dark base, so everything that draws neutral on
+   the page itself (badge-soft text, link-neutral, status-neutral, neutral field borders) cannot be read. In a dark theme
+   neutral is the light tone and neutral-content the dark one, as in sand-dark (docs/sand-theme.md). These are dark's own
+   two values, swapped. The rest of dark is inherited. See docs/sand-theme.md, "Neutral in the dark themes". */
+@plugin "daisyui/theme" {
+  name: "dark";
+  prefersdark: true;
+  color-scheme: dark;
+  --color-neutral: oklch(92% 0.004 286.32);
+  --color-neutral-content: oklch(14% 0.005 285.823);
+}
+
 /* ServiceNow Lux (AIUX) Employee Slate theme, captured from /aiux/employeeslate on 2026-12-13. See docs/sand-theme.md. */
 @plugin "daisyui/theme" {
   name: "sand";
