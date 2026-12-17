@@ -95,6 +95,14 @@ a `main` column with `pt-2 pl-2` (none at 768px and below), so the card starts 8
 The expanded state persists across reloads. A resize keeps it: a rail expanded at 1440px is still expanded after a trip
 through 390px and back.
 
+These widths, and Tailwind's `sm:`/`md:`/`lg:` breakpoints, only work on a phone because `index.html` has
+`<meta name="viewport" content="width=device-width, initial-scale=1" />` (self-closed: the UI page is processed as XML).
+`<sdk:now-ux-globals>` does not add one. Without it a mobile browser lays the page out about 980px wide and scales it
+down: on an emulated iPhone 13 (390px) the deployed page had a 980px layout, `sm:` and `md:` matched, and the desktop
+rail showed instead of the phone menu. A narrowed desktop window ignores the tag, so the `phone width` tests could not see
+this; the `phone device` test in `e2e/shell.spec.ts` emulates the iPhone 13 (`isMobile`) and checks the 390px layout, the
+tag and the phone menu. Inside the Polaris iframe the top page's viewport applies, so the tag changes nothing there.
+
 ### Rail structure (top to bottom)
 
 - **Top (fixed):** the expand/collapse button (40px circle, `aria-expanded`, `Expand sidebar navigation` /

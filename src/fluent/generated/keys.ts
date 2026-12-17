@@ -81,6 +81,7 @@ declare global {
                     {
                         table: 'sys_ux_lib_asset'
                         id: '6fdd9228745143bd84ec656409bc751c'
+                        deleted: true
                         key: {
                             name: 'x_2350307_twdaisy/vendor-lucide-react--ce12fc62'
                         }
@@ -110,6 +111,13 @@ declare global {
                     },
                     {
                         table: 'sys_ux_lib_asset'
+                        id: '99733ba6636845619f51fd214c8ef55f'
+                        key: {
+                            name: 'x_2350307_twdaisy/vendor-lucide-react--fe92e81c'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
                         id: 'aa956bfed83f4778bc587d72799938f9'
                         deleted: true
                         key: {
@@ -119,6 +127,7 @@ declare global {
                     {
                         table: 'sys_ux_lib_asset'
                         id: 'ab292ac9b6cb409e87b99820cda031a3'
+                        deleted: true
                         key: {
                             name: 'x_2350307_twdaisy/vendor-lucide-react--ce12fc62.js.map'
                         }
@@ -190,6 +199,13 @@ declare global {
                         id: 'f071dcc5885d49dc88580f2629357109'
                         key: {
                             name: 'x_2350307_twdaisy/vendor-react-dom--96f53efb'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
+                        id: 'f54ed94e424b4be0af8023be0d1afe22'
+                        key: {
+                            name: 'x_2350307_twdaisy/vendor-lucide-react--fe92e81c.js.map'
                         }
                     },
                 ]
