@@ -66,8 +66,7 @@ const COLOR_STEPS = [
 export default function StepsPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <header className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Steps</h1>
+            <DemoSection title="About the Steps">
                 <p className="text-base-content/70">
                     Steps show progress through a sequence. A step with step-primary is completed. The horizontal
                     and vertical demos below use React state, so they need JavaScript. The color demo is CSS only.
@@ -75,7 +74,7 @@ export default function StepsPage(): JSX.Element {
                 <a className="link link-primary w-fit" href={DOCS_URL} target="_blank" rel="noopener noreferrer">
                     daisyUI steps documentation
                 </a>
-            </header>
+            </DemoSection>
 
             <DemoSection title="Horizontal" description="Next and Back move the progress.">
                 <StepsDemo className={ORIENTATION_CLASS.horizontal} />

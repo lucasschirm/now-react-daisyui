@@ -1,7 +1,8 @@
 # Showcase shell (Employee Slate layout)
 
 The component showcase (`x_2350307_twdaisy_showcase.do`) uses the layout of ServiceNow's Employee Slate (Lux / AIUX)
-experience: a collapsible left rail, a page card with a 56px header strip, and a phone top bar with a slide-over menu.
+experience: a collapsible left rail, a page card with a 56px header strip (the page's icon, title and subtitle, and a
+slot on the right for the app), and a phone top bar with a slide-over menu.
 Every page of the showcase is a rail item with its own icon. This document records why the shell is built this way, how
 it is built, where its numbers come from, and how to check it.
 
@@ -62,7 +63,8 @@ The shell has no `data-theme` of its own. It paints the app theme that `ThemePro
 
 | File | Role |
 |---|---|
-| `src/client/components/shell/Shell.tsx` | The layout: the grid (rail column plus content column), the page card (`data-card`, the scroll container) inside the `main` column, the empty 56px header strip, and `PageFade` (150ms fade between pages). Resets the card's scroll to the top on a page change. |
+| `src/client/components/shell/Shell.tsx` | The layout: the grid (rail column plus content column), the page card (`data-card`, the scroll container) inside the `main` column, the 56px header strip (`HeaderStrip`, see "Page header"), and `PageFade` (150ms fade between pages). Resets the card's scroll to the top on a page change. |
+| `src/client/components/shell/pageHeader.tsx` | The `PageHeader` type, `usePageHeader` (a page's override), `PageHeaderScope`, `usePageHeaderOverride` and `resolvePageHeader`. See "Page header". |
 | `src/client/components/shell/Sidebar.tsx` | The desktop and tablet rail, driven from the registry. Exports `PAGE_GROUPS` (the categories with their pages, in registry order). |
 | `src/client/components/shell/MobileMenu.tsx` | The phone top bar (`Expand Menu`) and the slide-over menu, from the same `PAGE_GROUPS`. |
 | `src/client/components/shell/ThemeControls.tsx` | The light/dark switch and the theme menu. Rendered at the bottom of the rail (`Sidebar`) and of the phone panel (`MobileMenu`). See "Theme controls". |
@@ -90,7 +92,7 @@ a `main` column with `pt-2 pl-2` (none at 768px and below), so the card starts 8
 |---|---|---|
 | above 1024px | 52px collapsed, or 18rem (288px) expanded | The expanded rail pushes the content, so the content moves. |
 | 769px to 1024px | The aside stays 52px. The expanded `nav` overlays the content (`z-[9999] shadow-md`). | The content does not move. The rail collapses after a page is picked. |
-| 768px and below | Hidden (`max-[768px]:hidden`) | The phone top bar and menu. The card gets `pt-[52px]` so the top bar does not cover it. |
+| 768px and below | Hidden (`max-[768px]:hidden`) | The phone top bar and menu. The header strip shares the top bar's row: it has `pl-14`, so the page icon starts right of the `Expand Menu` button. |
 
 The expanded state persists across reloads. A resize keeps it: a rail expanded at 1440px is still expanded after a trip
 through 390px and back.
@@ -155,7 +157,9 @@ so no ancestor can clip it.
 
 ### Phone menu values
 
-- The top bar is `absolute inset-x-0 top-0 z-[3] flex h-16 px-4 py-3`, with the `Expand Menu` button.
+- The top bar is `absolute top-0 left-0 z-[3] flex h-14 items-center px-4`, with the `Expand Menu` button. It is as tall as
+  the header strip, so the button and the page icon are centred on one row, and it covers only the button's corner, so the
+  right end of the strip (`headerEnd`) stays clickable.
 - The overlay is `fixed inset-0 z-[9999] bg-black/40 backdrop-blur-[2px]` with `role="dialog"` and `aria-label="Navigation"`.
 - The panel is `w-4/5` (312px at 390px wide) with `bg-es-surface`. Its header reads **Components showcase** and is pinned.
   The page list scrolls between the header and the bottom.
@@ -179,6 +183,70 @@ so no ancestor can clip it.
 The two toggle icons (the rail button, and the phone top bar and panel close button) are our own SVGs drawn to the
 capture (`components/shell/ToggleIcon.tsx`). Lucide has no equivalent of the three-line menu with a left chevron, so the rest
 of the shell stays on Lucide.
+
+## Page header
+
+The 56px strip at the top of the page card shows the current page's header, and its right end is a slot for the app.
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ [icon]  Dashboard                          [🔔] [avatar ▾]   │
+│         Incidents assigned to your groups   ← headerEnd slot │
+└──────────────────────────────────────────────────────────────┘
+```
+
+### Why
+
+- **The strip was empty.** Each page drew its own `<h1>` and intro at the top of its content, so the strip held nothing and
+  every page repeated the same block. The header now holds the title, and the title is the page's only `<h1>`.
+- **Pages describe themselves; the app owns the chrome.** A page sets what the strip says about it. The right end belongs
+  to whoever adopts the shell as a theme (notifications, a profile menu), so pages never write into it.
+- **The tab title must follow the header.** `document.title` and the Polaris permalink title come from the same resolved
+  header, including when a page changes its header while it runs.
+- **Rejected: header text in the registry only.** It needs no runtime code, but a page could never change its header
+  while it runs (the Dashboard's filtered count).
+- **Rejected: each page renders a `<PageHeader>` that a portal moves into the strip.** It is the most flexible, but all 69
+  pages would have to render it, and the strip's layout would spread into the pages.
+
+### How
+
+- **Defaults from the registry.** `ComponentEntry` has an optional `subtitle` (a short phrase). The header of a page is
+  its entry's `icon`, `name` and `subtitle`. Home has no entry, so `HomePage.tsx` exports `HOME_HEADER` (icon `House`,
+  title `SITE_TITLE`).
+- **Overrides from the page.** A page calls `usePageHeader({ icon?, title?, subtitle? })`. A field it gives replaces the
+  default; a field it leaves out keeps it. Call it once per page: each call replaces the whole override, so two callers
+  would overwrite each other. The Dashboard uses it for a live subtitle,
+  `Incidents assigned to your groups: <shown> of <total> shown`.
+- **An override never outlives its page.** `App` wraps the page element in `PageHeaderScope pageKey={slug}`, and the hook
+  writes under that key. `usePageHeaderOverride(pageKey)` (in `App`) returns only the override written under the current
+  key, and a page's cleanup clears only its own key. During the 150ms fade `PageFade` keeps a copy of the old page on
+  screen; that copy carries the old key in its scope, so it cannot change the new page's header.
+- **Resolution and the tab title.** `App` builds the header with `resolvePageHeader(defaults, override)` and passes it to
+  `Shell` as `header`. The tab title is `<title> · Tailwind CSS + daisyUI showcase`, or the site title alone when the
+  header title is the site title (Home). The same effect notifies Polaris (`magellanNavigator.permalink.set`).
+- **The strip** (`HeaderStrip` in `Shell.tsx`) is a `<header>` with `sticky top-0 z-[2] h-14 bg-es-surface`. Its row has the
+  page content's `mx-auto max-w-[80rem]`, so the icon lines up with the content's left edge and `headerEnd` with its right
+  edge on wide screens. The icon is
+  24px, stroke 1.5, `aria-hidden`. The title is an `<h1>` (`text-xl leading-7 font-semibold`, one step above the cards' `<h2>`) and the subtitle a `<p>`
+  (`text-sm leading-5 text-base-content/70`), both `truncate` in a `min-w-0` column, so a long title cuts off with an
+  ellipsis before the slot shrinks. Below 768px the subtitle is hidden and the strip has `pl-14` (see "Breakpoints").
+- **The slot.** `Shell` takes `headerEnd?: ReactNode`. It renders at the right end in a `shrink-0` flex row
+  (`data-header-end`). The showcase passes nothing, so the strip shows only the page header. An app adds its own content
+  in `App.tsx`:
+
+  ```tsx
+  <Shell header={header} headerEnd={<><NotificationsButton /><ProfileMenu /></>} …>
+  ```
+
+- **The page intro is a card.** The description and the daisyUI docs link that sat under each page's `<h1>` are now the
+  page's first card, a `DemoSection` titled `About the <name>` (Home: `About this showcase`). Its title is an `<h2>`, so the
+  heading order is the header's `<h1>`, then the cards' `<h2>`s. `DemoSection` takes an optional `actions` node for the
+  right end of its title row; the Dashboard puts its `Help for this page` button there.
+
+### Adding a page
+
+Give the registry entry a `subtitle` (a short phrase, about the first clause of the description), and start the page with
+`<DemoSection title="About the <name>">` holding the description and the docs link. Do not add an `<h1>`.
 
 ## Theme controls
 
@@ -239,9 +307,16 @@ pnpm e2e e2e/shell.spec.ts
 - **theme controls:** the menu offers all four themes and a pick applies, stores and survives a reload. Escape and an
   outside click close it, returning focus on Escape. The switch flips within each family, follows `prefers-color-scheme`
   with no stored theme, and gives `light`, `dark` and no-theme a surface and a divider.
+- **page header:** on `?component=button` the strip shows the title `Button`, its subtitle and one icon; the tab title is
+  `Button · Tailwind CSS + daisyUI showcase`; `main` has one `<h1>` and the first `<h2>` is `About the Button`. Home shows
+  the site title in the strip and the tab, and `About this showcase`. A long title (`FAB / Speed Dial`) stays on one line
+  inside the 56px strip, and the icon lines up with the left edge of the first card. The Dashboard's override is tested in
+  `e2e/dashboard.spec.ts`.
 - **phone width:** the rail is hidden. The menu's panel is 312px. It lists Home and every page. The theme controls sit below
   the list, and the switch and the menu work from there. A pick, an overlay click
   and Escape close it. A resize with the rail expanded hides the rail, and the menu closes when the width grows past 768px.
+  The header strip's icon starts right of the menu button on the same row, the subtitle is hidden, and the top bar does not
+  cover the strip's right end.
 - **pages:** `e2e/pages.spec.ts` checks every page at 1280px and 375px, including that the card (`[data-card]`) does not
   scroll sideways.
 

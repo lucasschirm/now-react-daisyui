@@ -54,8 +54,7 @@ function SpeedDial(): JSX.Element {
 export default function FabPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">FAB / Speed Dial</h1>
+            <DemoSection title="About the FAB / Speed Dial">
                 <p className="text-base-content/70">
                     A floating action button. With several options it becomes a speed dial that expands above the main button.
                     With one action it is a single button. The page sets the FAB to static flow, so it sits in the demo card
@@ -69,7 +68,7 @@ export default function FabPage(): JSX.Element {
                 >
                     daisyUI FAB documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Speed dial" description="Focus the + button (click or Tab) to expand the options. Click X, or click outside, to collapse them.">
                 <SpeedDial />

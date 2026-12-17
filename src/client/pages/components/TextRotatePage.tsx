@@ -25,8 +25,7 @@ const sizes = [
 export default function TextRotatePage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Text Rotate</h1>
+            <DemoSection title="About the Text Rotate">
                 <p className="text-base-content/70">
                     Words that rotate in place, one after another. The animation is CSS only and pauses while the mouse is
                     over the text. It respects reduced-motion settings.
@@ -39,7 +38,7 @@ export default function TextRotatePage(): JSX.Element {
                 >
                     daisyUI docs for Text Rotate
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Words" description="Two, four and six words. The animation loops through them in order.">
                 <div className="flex flex-col gap-4">

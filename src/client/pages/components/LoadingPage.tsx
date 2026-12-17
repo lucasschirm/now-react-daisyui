@@ -29,8 +29,7 @@ const COLORS = [
 export default function LoadingPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Loading</h1>
+            <DemoSection title="About the Loading">
                 <p className="text-base-content/70">
                     An animated indicator that work is in progress. It is pure CSS: the animation is built into the class, so
                     the page needs no JavaScript.
@@ -43,7 +42,7 @@ export default function LoadingPage(): JSX.Element {
                 >
                     daisyUI Loading documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Styles" description="Spinner, dots, ball, bars and infinity.">
                 <div className="flex flex-wrap items-center gap-6">

@@ -6,8 +6,7 @@ import DemoSection from '../../components/DemoSection'
 export default function DiffPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Diff</h1>
+            <DemoSection title="About the Diff">
                 <p className="text-base-content/70">
                     A before and after comparison. Drag the handle to compare two items. The drag is the browser's native
                     CSS resize, so the component needs no JavaScript.
@@ -20,7 +19,7 @@ export default function DiffPage(): JSX.Element {
                 >
                     daisyUI diff documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Comparison" description="Drag the handle left or right with the mouse.">
                 <figure className="diff aspect-16/9 w-full rounded-box" tabIndex={0}>

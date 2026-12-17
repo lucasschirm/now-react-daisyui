@@ -16,8 +16,7 @@ export default function RadialProgressPage(): JSX.Element {
 
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Radial progress</h1>
+            <DemoSection title="About the Radial progress">
                 <p className="text-base-content/70">
                     A circular progress indicator. The ring is driven by the <code>--value</code> custom property, set with a
                     style attribute. That is the one inline style on this page, and it is how daisyUI expects the value to be passed.
@@ -30,7 +29,7 @@ export default function RadialProgressPage(): JSX.Element {
                 >
                     daisyUI Radial progress documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Interactive" description="Move the slider. The ring and the number follow it.">
                 <div className="flex flex-col items-center gap-6 sm:flex-row">

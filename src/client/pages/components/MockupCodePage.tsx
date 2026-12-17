@@ -35,8 +35,7 @@ function CodeFrame({ lines, className }: { lines: string[]; className: string })
 export default function MockupCodePage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Mockup Code</h1>
+            <DemoSection title="About the Mockup Code">
                 <p className="text-base-content/70">
                     A dark frame for code. Each line is one pre element. The snippet below is the first lines of this app's
                     Tailwind entry, app.css, so the code on the page is the code that sets up the page.
@@ -49,7 +48,7 @@ export default function MockupCodePage(): JSX.Element {
                 >
                     daisyUI Mockup Code documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Default" description="A code frame with the Tailwind entry lines.">
                 <CodeFrame className="mockup-code" lines={appCssLines} />

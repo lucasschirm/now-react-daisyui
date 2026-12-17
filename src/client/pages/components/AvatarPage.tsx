@@ -13,8 +13,7 @@ const PORTRAIT_SRC = `data:image/svg+xml,${encodeURIComponent(PORTRAIT_SVG)}`
 export default function AvatarPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Avatar</h1>
+            <DemoSection title="About the Avatar">
                 <p className="text-base-content/70">
                     A picture or initials that represent a user. Avatars are pure CSS: no JavaScript is needed.
                 </p>
@@ -26,7 +25,7 @@ export default function AvatarPage(): JSX.Element {
                 >
                     daisyUI avatar documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Image" description="The image fills a rounded box. The outer div sets the size.">
                 <div className="flex flex-wrap items-end gap-4">

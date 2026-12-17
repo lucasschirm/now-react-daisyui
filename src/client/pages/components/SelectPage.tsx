@@ -49,8 +49,7 @@ const sizeClasses = {
 export default function SelectPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Select</h1>
+            <DemoSection title="About the Select">
                 <p className="text-base-content/70">
                     A select is a native dropdown for picking one option from a list. Each select here is controlled by React
                     state, and its value is shown below it.
@@ -63,7 +62,7 @@ export default function SelectPage(): JSX.Element {
                 >
                     daisyUI Select documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Default" description="A plain select.">
                 <SelectDemo className="select" label="Framework" />

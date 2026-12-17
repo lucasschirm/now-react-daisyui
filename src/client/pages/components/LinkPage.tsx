@@ -28,8 +28,7 @@ export default function LinkPage(): JSX.Element {
 
     return (
         <div className="flex flex-col gap-6">
-            <header className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Link</h1>
+            <DemoSection title="About the Link">
                 <p className="text-base-content/70">
                     A link is a text element styled as a link. daisyUI adds the underline, the hover state and the
                     color. The component is CSS only.
@@ -37,7 +36,7 @@ export default function LinkPage(): JSX.Element {
                 <a className="link link-primary w-fit" href={DOCS_URL} target="_blank" rel="noopener noreferrer">
                     daisyUI link documentation
                 </a>
-            </header>
+            </DemoSection>
 
             <DemoSection title="Default" description="The link class alone. The text stays the base color.">
                 <RouteLink component={SLUG} className={COLOR_CLASS.default}>

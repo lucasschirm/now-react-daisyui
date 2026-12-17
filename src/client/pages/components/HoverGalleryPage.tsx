@@ -33,8 +33,7 @@ function Gallery({ count }: { count: number }): JSX.Element {
 export default function HoverGalleryPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Hover Gallery</h1>
+            <DemoSection title="About the Hover Gallery">
                 <p className="text-base-content/70">
                     A strip of items that opens on hover. Only the first item shows at rest. Move the mouse across the
                     gallery to reveal the others one at a time.
@@ -47,7 +46,7 @@ export default function HoverGalleryPage(): JSX.Element {
                 >
                     daisyUI docs for Hover Gallery
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Two items" description="Hover the right half to open the second item.">
                 <Gallery count={2} />

@@ -28,7 +28,7 @@ e2e/
   tsconfig.json               Node types for the suite only, so src/ never sees Node globals
   helpers.ts                  pageUrl(slug), componentSlugs(), collectErrors(page), isInstanceUrl()
   global-setup.ts             instance only: logs in and saves e2e/.auth/state.json
-  shell.spec.ts               rail (1440px), tablet overlay (900px), phone menu (390px), theme controls, routing
+  shell.spec.ts               rail (1440px), tablet overlay (900px), phone menu (390px), theme controls, routing, page header
   pages.spec.ts               every component page at 1280px and 375px (one test per slug and width)
   dashboard.spec.ts           the Dashboard sample page: filters, sorting, selection and both drawers
   interactions.spec.ts        hover, modal, tabs, toast, OTP focus, pagination, theme controller
@@ -57,7 +57,7 @@ Instance-only tests are skipped. The run prints the `list` reporter summary.
 
 Deploy first (`pnpm run deploy`). If the CSS changed, open `https://<instance>/cache.do` as an admin before the run, or the
 instance serves the previous stylesheet and the theme tests fail (see `docs/tailwind-daisyui-integration.md`, "ServiceNow
-page runtime quirks", (d)). Expected result: `207 passed`.
+page runtime quirks", (d)). Expected result: `211 passed`.
 
 The shell tests open each page through `gotoShell` (in `e2e/shell.spec.ts`). It waits until the rail nav is `position: absolute`, which only the shell's CSS gives it, so the test does not interact before the stylesheet applies. On the instance the `/uxta/` CSS can land after the first React render.
 
@@ -104,7 +104,7 @@ before a change is considered done.
 
 ## Verify
 
-`pnpm e2e` against the dev server prints `204 passed` and `3 skipped` (the instance-only tests), in about a minute. The regression checks used when the suite was written:
+`pnpm e2e` against the dev server prints `208 passed` and `3 skipped` (the instance-only tests), in about a minute. The regression checks used when the suite was written:
 
 - Remove `cssCompatPlugin()` from `now.dev.mjs`. The Hover Gallery test fails, because `:hover` no longer matches in
   quirks mode.

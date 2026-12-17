@@ -65,8 +65,7 @@ function PrefixDemo(): JSX.Element {
 export default function LabelPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Label</h1>
+            <DemoSection title="About the Label">
                 <p className="text-base-content/70">
                     A label is a small piece of text attached to a form control. Inside an input group it adds a prefix or
                     suffix, and with floating-label it sits on the field edge until the field is used. The inputs here are
@@ -80,7 +79,7 @@ export default function LabelPage(): JSX.Element {
                 >
                     daisyUI Label documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Floating label" description="The label floats above the field when it has a value.">
                 <FloatingLabelDemo />

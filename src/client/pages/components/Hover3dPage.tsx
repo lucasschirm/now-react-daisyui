@@ -20,8 +20,7 @@ function TiltCard({ className, label }: { className: string; label: string }): J
 export default function Hover3dPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Hover 3D</h1>
+            <DemoSection title="About the Hover 3D">
                 <p className="text-base-content/70">
                     A card that tilts toward the mouse and catches a light shine. The effect is CSS only: move the mouse
                     over the card.
@@ -34,7 +33,7 @@ export default function Hover3dPage(): JSX.Element {
                 >
                     daisyUI docs for Hover 3D
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Tilt card" description="The face follows the pointer across its nine zones.">
                 <TiltCard

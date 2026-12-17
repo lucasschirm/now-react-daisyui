@@ -28,8 +28,7 @@ const sizes = [
 export default function CardPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Card</h1>
+            <DemoSection title="About the Card">
                 <p className="text-base-content/70">
                     A container for a related group of content. Cards are pure CSS: no JavaScript is needed.
                 </p>
@@ -41,7 +40,7 @@ export default function CardPage(): JSX.Element {
                 >
                     daisyUI card documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Basic card" description="card-body holds the title, the text and the actions.">
                 <div className="card w-full max-w-sm bg-base-200 shadow-sm sm:w-96">

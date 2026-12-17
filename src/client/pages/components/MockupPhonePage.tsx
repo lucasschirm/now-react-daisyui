@@ -5,8 +5,7 @@ import DemoSection from '../../components/DemoSection'
 export default function MockupPhonePage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Mockup Phone</h1>
+            <DemoSection title="About the Mockup Phone">
                 <p className="text-base-content/70">
                     A phone frame with a camera notch. The frame scales to its container, and the display holds any content.
                 </p>
@@ -18,7 +17,7 @@ export default function MockupPhonePage(): JSX.Element {
                 >
                     daisyUI Mockup Phone documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Default" description="A phone frame with a short text block on the screen.">
                 <div className="w-64">

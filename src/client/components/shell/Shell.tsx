@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { JSX, ReactNode } from 'react'
+import type { PageHeader } from './pageHeader'
 
 // The showcase shell, laid out like Employee Slate (see docs/showcase-shell.md). The rail is the left column. The page
-// card (`data-card`) is the scroll container, inset 8px from the rail and the top as in the capture, with a 56px strip at its
-// top. The strip is empty: the theme controls live in the rail and the phone panel. The shell has no data-theme of its own:
-// it paints the app theme that ThemeProvider sets on <html>.
+// card (`data-card`) is the scroll container, inset 8px from the rail and the top as in the capture, with a 56px header strip at
+// its top. The strip shows the page's icon, title and subtitle, and the headerEnd slot on the right (see "Page header" in
+// docs/showcase-shell.md). The shell has no data-theme of its own: it paints the app theme that ThemeProvider sets on <html>.
 const FADE_MS = 150
 
 function reducedMotion(): boolean {
@@ -64,13 +65,45 @@ function PageFade({ pageKey, children }: { pageKey: string; children: ReactNode 
     return <>{children}</>
 }
 
-export default function Shell(props: {
+// The header strip. The title is the page's <h1>. On a phone the strip shares the row of the menu button (pl-14 clears it), and
+// the subtitle is hidden. The title block truncates before the headerEnd slot shrinks. The inner row has the page content's
+// max-w-[80rem], so the icon lines up with the content's left edge and headerEnd with its right edge.
+function HeaderStrip({ header, headerEnd }: { header: PageHeader; headerEnd?: ReactNode }): JSX.Element {
+    const { icon: Icon, title, subtitle } = header
+    return (
+        <header className="sticky top-0 z-[2] -mx-2 h-14 shrink-0 bg-es-surface px-2 max-[768px]:pl-14">
+            <div className="mx-auto flex h-full w-full max-w-[80rem] items-center gap-4">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <Icon size={24} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
+                    <div className="flex min-w-0 flex-col">
+                        <h1 className="truncate text-xl leading-7 font-semibold">{title}</h1>
+                        {subtitle && (
+                            <p className="truncate text-sm leading-5 text-base-content/70 max-[768px]:hidden">{subtitle}</p>
+                        )}
+                    </div>
+                </div>
+                {headerEnd && (
+                    <div data-header-end className="flex shrink-0 items-center gap-2">
+                        {headerEnd}
+                    </div>
+                )}
+            </div>
+        </header>
+    )
+}
+
+type ShellProps = {
     sidebar: ReactNode
     mobileMenu: ReactNode
     pageKey: string
+    header: PageHeader
+    // The right end of the header strip, for the app (notifications, a profile menu). Pages do not write into it.
+    headerEnd?: ReactNode
     children: ReactNode
-}): JSX.Element {
-    const { sidebar, mobileMenu, pageKey, children } = props
+}
+
+export default function Shell(props: ShellProps): JSX.Element {
+    const { sidebar, mobileMenu, pageKey, header, headerEnd, children } = props
     const cardRef = useRef<HTMLDivElement>(null)
 
     // A page change starts at the top of the card.
@@ -87,9 +120,9 @@ export default function Shell(props: {
                     <div
                         ref={cardRef}
                         data-card
-                        className="relative flex flex-1 flex-col overflow-auto px-4 rounded-t-[27.2px] bg-es-surface max-[768px]:pt-[52px]"
+                        className="relative flex flex-1 flex-col overflow-auto px-4 rounded-t-[27.2px] bg-es-surface"
                     >
-                        <header className="sticky top-0 z-[2] -mx-2 h-14 shrink-0 bg-es-surface" />
+                        <HeaderStrip header={header} headerEnd={headerEnd} />
                         <div className="mx-auto w-full max-w-[80rem]">
                             <PageFade pageKey={pageKey}>{children}</PageFade>
                         </div>

@@ -58,8 +58,7 @@ function CodeEntry(): JSX.Element {
 export default function OtpPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">OTP</h1>
+            <DemoSection title="About the OTP">
                 <p className="text-base-content/70">
                     A one-time code input shows a row of boxes, one per digit. Type a digit to move to the next box. Press
                     Backspace on an empty box to move back. The full code is shown below the boxes.
@@ -72,7 +71,7 @@ export default function OtpPage(): JSX.Element {
                 >
                     daisyUI OTP documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Six digits" description="Type digits. Focus moves to the next box, and Backspace moves back.">
                 <CodeEntry />

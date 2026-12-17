@@ -6,8 +6,7 @@ import DemoSection from '../../components/DemoSection'
 export default function JoinPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Join</h1>
+            <DemoSection title="About the Join">
                 <p className="text-base-content/70">
                     Groups buttons, inputs and selects into one connected control. Each child gets the join-item class, which
                     joins its edges and rounds only the outer corners. Join is pure CSS, with no JavaScript.
@@ -20,7 +19,7 @@ export default function JoinPage(): JSX.Element {
                 >
                     daisyUI Join documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Buttons" description="A row of buttons joined into one control.">
                 <div className="join">

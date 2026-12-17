@@ -44,8 +44,7 @@ const sizeClasses = {
 export default function TextareaPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Textarea</h1>
+            <DemoSection title="About the Textarea">
                 <p className="text-base-content/70">
                     A textarea is a field for several lines of text. Each textarea here is controlled by React state, and its
                     value is shown below it.
@@ -58,7 +57,7 @@ export default function TextareaPage(): JSX.Element {
                 >
                     daisyUI Textarea documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Default" description="A plain textarea.">
                 <TextareaDemo className="textarea" label="Message" placeholder="Write a message" />

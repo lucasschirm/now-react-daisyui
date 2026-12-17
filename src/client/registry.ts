@@ -31,6 +31,8 @@ export type ComponentEntry = {
     category: Category
     // A Lucide icon (named import from lucide-react). It is shown in the rail, the phone menu and the home page cards.
     icon: LucideIcon
+    // A short phrase shown under the title in the shell's header strip. The page can replace it with usePageHeader.
+    subtitle?: string
     Page: ComponentType
 }
 

@@ -43,8 +43,7 @@ function Accordion({ name, className }: { name: string; className: string }): JS
 export default function AccordionPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Accordion</h1>
+            <DemoSection title="About the Accordion">
                 <p className="text-base-content/70">
                     A group of collapse items where one item is open at a time. Opening an item closes the others. The
                     open state is CSS (radio inputs that share a name); React only reads it for the text below each group.
@@ -57,7 +56,7 @@ export default function AccordionPage(): JSX.Element {
                 >
                     daisyUI accordion documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Arrow icon" description="Each item has collapse-arrow. Pick one; the others close.">
                 <Accordion name="accordion-arrow-demo" className={variants[0].className} />

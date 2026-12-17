@@ -27,8 +27,7 @@ export default function CountdownPage(): JSX.Element {
 
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Countdown</h1>
+            <DemoSection title="About the Countdown">
                 <p className="text-base-content/70">
                     Shows a number that changes, such as time left on a timer. This page counts down once a second.
                     The digits come from React state, and the component is pure CSS plus a timer.
@@ -41,7 +40,7 @@ export default function CountdownPage(): JSX.Element {
                 >
                     daisyUI countdown documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Live countdown" description="Hours, minutes and seconds, ticking every second.">
                 <div className="grid grid-flow-col gap-5 text-center auto-cols-max">

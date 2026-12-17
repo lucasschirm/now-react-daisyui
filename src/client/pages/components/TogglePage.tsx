@@ -43,8 +43,7 @@ const sizeClasses = {
 export default function TogglePage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Toggle</h1>
+            <DemoSection title="About the Toggle">
                 <p className="text-base-content/70">
                     A toggle is a switch for an on or off setting. It uses a checkbox underneath, so the value is the checked
                     state. Each toggle here is controlled by React state.
@@ -57,7 +56,7 @@ export default function TogglePage(): JSX.Element {
                 >
                     daisyUI Toggle documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Default" description="A plain toggle with a label.">
                 <ToggleDemo className="toggle" label="Notifications" />

@@ -60,8 +60,7 @@ const plans = ['Free', 'Pro', 'Team']
 export default function RadioPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Radio</h1>
+            <DemoSection title="About the Radio">
                 <p className="text-base-content/70">
                     Radio buttons pick one option from a group. Radios that share a name form one group. Each group here is
                     controlled by React state, and its value is shown under it.
@@ -74,7 +73,7 @@ export default function RadioPage(): JSX.Element {
                 >
                     daisyUI Radio documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Default" description="A group of radios that share one name.">
                 <RadioGroupDemo name="radio-default" className="radio" options={plans} />

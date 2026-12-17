@@ -35,8 +35,7 @@ export default function ToastPage(): JSX.Element {
 
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Toast</h1>
+            <DemoSection title="About the Toast">
                 <p className="text-base-content/70">
                     A short message that appears on top of the page and goes away by itself. The page needs JavaScript to add
                     and remove toasts.
@@ -49,7 +48,7 @@ export default function ToastPage(): JSX.Element {
                 >
                     daisyUI Toast documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection
                 title="Add a toast"

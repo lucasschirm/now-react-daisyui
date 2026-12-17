@@ -54,8 +54,7 @@ function DemoDrawer(): JSX.Element {
 export default function DrawerPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Drawer</h1>
+            <DemoSection title="About the Drawer">
                 <p className="text-base-content/70">
                     A sidebar that slides in beside the page content. It is driven by a hidden checkbox, so it opens and closes
                     without JavaScript. The demo below is self-contained and separate from the app&apos;s own sidebar.
@@ -68,7 +67,7 @@ export default function DrawerPage(): JSX.Element {
                 >
                     daisyUI Drawer documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection
                 title="Contained drawer"

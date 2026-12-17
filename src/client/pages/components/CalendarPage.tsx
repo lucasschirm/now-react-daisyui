@@ -35,8 +35,7 @@ function RangeDateDemo(): JSX.Element {
 export default function CalendarPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Calendar</h1>
+            <DemoSection title="About the Calendar">
                 <p className="text-base-content/70">
                     A calendar shows a month and lets the user pick a date or a range. These calendars use react-day-picker, and
                     the daisyUI calendar class styles it through the react-day-picker root class. The selected date is shown
@@ -50,7 +49,7 @@ export default function CalendarPage(): JSX.Element {
                 >
                     daisyUI Calendar documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Single date" description="Pick one day. Click it again to clear it.">
                 <SingleDateDemo />

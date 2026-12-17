@@ -77,8 +77,7 @@ function PaginationDemo({ size = 'default' }: { size?: keyof typeof ITEM_CLASS }
 export default function PaginationPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <header className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Pagination</h1>
+            <DemoSection title="About the Pagination">
                 <p className="text-base-content/70">
                     Pagination moves between pages of results. daisyUI has no pagination class. It is built from a
                     join group of buttons, and the current page gets btn-active. The page needs JavaScript to change
@@ -87,7 +86,7 @@ export default function PaginationPage(): JSX.Element {
                 <a className="link link-primary w-fit" href={DOCS_URL} target="_blank" rel="noopener noreferrer">
                     daisyUI pagination documentation
                 </a>
-            </header>
+            </DemoSection>
 
             <DemoSection title="Basic" description="Click a number, or Previous and Next, to change the current page.">
                 <PaginationDemo />

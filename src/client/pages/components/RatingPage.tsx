@@ -91,8 +91,7 @@ function HalfStarRating({
 export default function RatingPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Rating</h1>
+            <DemoSection title="About the Rating">
                 <p className="text-base-content/70">
                     A rating is a row of stars. Each star is a radio button, so the keyboard and screen readers work the same
                     way as a radio group. Each rating here is controlled by React state, and its value is shown below it.
@@ -105,7 +104,7 @@ export default function RatingPage(): JSX.Element {
                 >
                     daisyUI Rating documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Default" description="Five stars. Click a star to set the rating.">
                 <StarRating name="rating-default" className="rating" starClass="mask mask-star-2 bg-orange-400" initial={3} />

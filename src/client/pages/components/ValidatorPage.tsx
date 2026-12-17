@@ -67,8 +67,7 @@ function PatternValidator(): JSX.Element {
 export default function ValidatorPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Validator</h1>
+            <DemoSection title="About the Validator">
                 <p className="text-base-content/70">
                     A validator pairs an input with a hint. The hint is shown only while the input is invalid. daisyUI uses the
                     browser's validation state (:user-invalid, which applies once the user has changed the field), so the
@@ -82,7 +81,7 @@ export default function ValidatorPage(): JSX.Element {
                 >
                     daisyUI Validator documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Email" description="Type an address without an @ sign, then leave the field to see the hint.">
                 <EmailValidator />

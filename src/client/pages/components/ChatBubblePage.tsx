@@ -5,8 +5,7 @@ import DemoSection from '../../components/DemoSection'
 export default function ChatBubblePage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Chat bubble</h1>
+            <DemoSection title="About the Chat bubble">
                 <p className="text-base-content/70">
                     A message in a conversation. Chat bubbles are pure CSS: no JavaScript is needed.
                 </p>
@@ -18,7 +17,7 @@ export default function ChatBubblePage(): JSX.Element {
                 >
                     daisyUI chat bubble documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Start and end" description="chat-start aligns left, chat-end aligns right.">
                 <div className="flex flex-col">

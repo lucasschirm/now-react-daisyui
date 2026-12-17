@@ -31,8 +31,7 @@ const states = [
 export default function StatusPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Status</h1>
+            <DemoSection title="About the Status">
                 <p className="text-base-content/70">
                     A small dot that shows a status, such as online or failed. It is a plain element with no text of its
                     own, so put a label beside it.
@@ -45,7 +44,7 @@ export default function StatusPage(): JSX.Element {
                 >
                     daisyUI docs for Status
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Colors" description="Each color has its own status-* class.">
                 <div className="flex flex-wrap gap-6">

@@ -108,6 +108,46 @@ async function toRgb(page: Page, css: string): Promise<string> {
     }, css)
 }
 
+// The header strip at the top of the page card (Shell.tsx, see "Page header" in docs/showcase-shell.md).
+const HEADER = '[data-card] > header'
+
+test.describe('page header', () => {
+    test('shows the page icon, title and subtitle, and the tab title follows the header title', async ({ page }) => {
+        const errors = collectErrors(page)
+        await gotoShell(page, 'button')
+        const header = page.locator(HEADER)
+        await expect(header.locator('h1')).toHaveText('Button')
+        await expect(header.locator('p')).toHaveText('A button in a color, style, size or shape')
+        await expect(header.locator('svg')).toHaveCount(1)
+        await expect(page).toHaveTitle(`Button · ${SITE_TITLE}`)
+        // The header title is the page's only <h1>; the intro is the first card.
+        await expect(page.locator('main h1')).toHaveCount(1)
+        await expect(page.locator('main h2').first()).toHaveText('About the Button')
+
+        await page.locator(`${NAV} a[href="?"]`).click()
+        await expect(header.locator('h1')).toHaveText(SITE_TITLE)
+        await expect(page).toHaveTitle(SITE_TITLE)
+        await expect(page.locator('main h2').first()).toHaveText('About this showcase')
+        expect(errors).toEqual([])
+    })
+
+    test('the title stays on one line inside the strip, lined up with the content', async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 })
+        await gotoShell(page, 'fab')
+        const header = await page.locator(HEADER).boundingBox()
+        const title = page.locator(`${HEADER} h1`)
+        expect(header?.height).toBe(56)
+        const titleBox = await title.boundingBox()
+        expect(titleBox!.y).toBeGreaterThanOrEqual(header!.y)
+        expect(titleBox!.y + titleBox!.height).toBeLessThanOrEqual(header!.y + header!.height)
+        expect(await title.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe('nowrap')
+        // The header row shares the content's max width, so the icon lines up with the first card.
+        const icon = await page.locator(`${HEADER} svg`).boundingBox()
+        const firstCard = await page.locator('main section.card').first().boundingBox()
+        expect(Math.abs(icon!.x - firstCard!.x)).toBeLessThanOrEqual(1)
+    })
+})
+
 test.describe('routing', () => {
     test('an unknown component shows the home page', async ({ page }) => {
         await page.goto(pageUrl('nope'))
@@ -603,7 +643,8 @@ test.describe('phone width', () => {
     test('the top bar menu opens, lists every page, closes on pick, overlay and Escape', async ({ page }) => {
         await gotoShell(page)
         await expect(page.locator(NAV)).toBeHidden()
-        // At phone width the card has no inset: it starts at the top-left corner, and its top padding clears the top bar.
+        // At phone width the card has no inset: it starts at the top-left corner, and the header strip shares its row with
+        // the menu button.
         expect(await page.locator(CARD).boundingBox()).toMatchObject({ x: 0, y: 0 })
         const dialog = page.getByRole('dialog', { name: 'Navigation' })
         const expand = page.getByRole('button', { name: 'Expand Menu' })
@@ -628,6 +669,25 @@ test.describe('phone width', () => {
         await expect(dialog).toBeVisible()
         await page.mouse.click(370, 400)
         await expect(dialog).toHaveCount(0)
+    })
+
+    test('phone: the header strip sits beside the menu button and hides the subtitle', async ({ page }) => {
+        await gotoShell(page, 'button')
+        const expand = await page.getByRole('button', { name: 'Expand Menu' }).boundingBox()
+        const icon = await page.locator(`${HEADER} svg`).boundingBox()
+        const title = page.locator(`${HEADER} h1`)
+        await expect(title).toHaveText('Button')
+        await expect(page.locator(`${HEADER} p`)).toBeHidden()
+        // The icon starts right of the menu button, and both are centred on the same row.
+        expect(icon!.x).toBeGreaterThanOrEqual(expand!.x + expand!.width)
+        expect(Math.abs(icon!.y + icon!.height / 2 - (expand!.y + expand!.height / 2))).toBeLessThanOrEqual(1)
+        // Nothing of the top bar sits over the right half of the strip, where headerEnd goes.
+        const header = await page.locator(HEADER).boundingBox()
+        const hit = await page.evaluate(
+            ([x, y]) => document.elementFromPoint(x, y)?.closest('header')?.parentElement?.hasAttribute('data-card') ?? false,
+            [header!.x + header!.width - 20, header!.y + header!.height / 2],
+        )
+        expect(hit).toBe(true)
     })
 
     test('phone: the theme controls sit at the bottom of the menu panel', async ({ page }) => {

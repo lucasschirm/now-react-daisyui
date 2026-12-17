@@ -53,8 +53,7 @@ const sizeClasses = {
 export default function InputPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Input</h1>
+            <DemoSection title="About the Input">
                 <p className="text-base-content/70">
                     A text input is the basic field for typing a single line of text. Each input here is controlled by React
                     state, and its value is shown below it.
@@ -67,7 +66,7 @@ export default function InputPage(): JSX.Element {
                 >
                     daisyUI Input documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Default" description="A plain text input.">
                 <InputDemo className="input" label="Name" placeholder="Your name" />

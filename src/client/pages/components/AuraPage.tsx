@@ -25,8 +25,7 @@ const sizes = [
 export default function AuraPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Aura</h1>
+            <DemoSection title="About the Aura">
                 <p className="text-base-content/70">
                     An animated glowing border around one element, such as a card, a button or an input. Wrap the element
                     in an aura, and set the text color of the aura to set the border color.
@@ -39,7 +38,7 @@ export default function AuraPage(): JSX.Element {
                 >
                     daisyUI docs for Aura
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Variants" description="The style of the border: dual, silver, gold, rainbow, holo and glow.">
                 <div className="flex flex-wrap gap-8">

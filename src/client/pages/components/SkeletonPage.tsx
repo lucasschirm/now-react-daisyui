@@ -6,8 +6,7 @@ import DemoSection from '../../components/DemoSection'
 export default function SkeletonPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Skeleton</h1>
+            <DemoSection title="About the Skeleton">
                 <p className="text-base-content/70">
                     A placeholder shaped like the content that will load. It is pure CSS, so the page needs no JavaScript.
                 </p>
@@ -19,7 +18,7 @@ export default function SkeletonPage(): JSX.Element {
                 >
                     daisyUI Skeleton documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Text" description="Bars that stand in for lines of text.">
                 <div className="flex w-full max-w-md flex-col gap-3">

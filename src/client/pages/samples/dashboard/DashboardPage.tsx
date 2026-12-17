@@ -1,6 +1,8 @@
 import { useCallback, useState } from 'react'
 import type { JSX, ReactNode } from 'react'
 import { CircleHelp } from 'lucide-react'
+import DemoSection from '../../../components/DemoSection'
+import { usePageHeader } from '../../../components/shell/pageHeader'
 import DetailDrawer from './DetailDrawer'
 import FilterBar from './FilterBar'
 import HelpContent from './HelpContent'
@@ -56,6 +58,8 @@ export default function DashboardPage(): JSX.Element {
     }
 
     const rows = sortIncidents(filterIncidents(INCIDENTS, filters), sort, sortable)
+    // The header's subtitle follows the filters, which shows a page overriding its registry subtitle at runtime.
+    usePageHeader({ subtitle: `Incidents assigned to your groups: ${rows.length} of ${INCIDENTS.length} shown` })
     const clearFilters = () => setFilters(EMPTY_FILTERS)
     const selectedIncident = INCIDENTS.find((incident) => incident.number === selected)
 
@@ -72,37 +76,38 @@ export default function DashboardPage(): JSX.Element {
     return (
         <DetailDrawer open={drawer !== null} onClose={closeDrawer} labelledBy={labelledBy} panel={panel}>
             <div className="flex flex-col gap-6">
-                <header className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex min-w-0 flex-col gap-1">
-                        <h1 className="text-3xl font-bold">Dashboard</h1>
-                        <p className="text-base-content/70">Incidents assigned to your groups. Sample data.</p>
-                        <p className="text-sm text-base-content/70">
-                            Built with daisyUI:{' '}
-                            {DAISYUI_COMPONENTS.map((name, index) => (
-                                <span key={name}>
-                                    {index > 0 && (index === DAISYUI_COMPONENTS.length - 1 ? ' and ' : ', ')}
-                                    <a
-                                        className="link link-primary"
-                                        href={`https://daisyui.com/components/${name}/`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                    >
-                                        {name}
-                                    </a>
-                                </span>
-                            ))}
-                            .
-                        </p>
-                    </div>
-                    <button
-                        type="button"
-                        className="btn btn-ghost btn-circle"
-                        aria-label="Help for this page"
-                        onClick={() => openHelp('page')}
-                    >
-                        <CircleHelp size={22} aria-hidden="true" />
-                    </button>
-                </header>
+                <DemoSection
+                    title="About the Dashboard"
+                    actions={
+                        <button
+                            type="button"
+                            className="btn btn-ghost btn-circle btn-sm"
+                            aria-label="Help for this page"
+                            onClick={() => openHelp('page')}
+                        >
+                            <CircleHelp size={20} aria-hidden="true" />
+                        </button>
+                    }
+                >
+                    <p className="text-base-content/70">Incidents assigned to your groups. Sample data.</p>
+                    <p className="text-sm text-base-content/70">
+                        Built with daisyUI:{' '}
+                        {DAISYUI_COMPONENTS.map((name, index) => (
+                            <span key={name}>
+                                {index > 0 && (index === DAISYUI_COMPONENTS.length - 1 ? ' and ' : ', ')}
+                                <a
+                                    className="link link-primary"
+                                    href={`https://daisyui.com/components/${name}/`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    {name}
+                                </a>
+                            </span>
+                        ))}
+                        .
+                    </p>
+                </DemoSection>
 
                 <ScoreCards cards={CARDS} onHelp={openHelp} />
 

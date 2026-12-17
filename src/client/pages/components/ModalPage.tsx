@@ -14,8 +14,7 @@ export default function ModalPage(): JSX.Element {
 
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Modal</h1>
+            <DemoSection title="About the Modal">
                 <p className="text-base-content/70">
                     A dialog on top of the page. The open and close behaviour comes from the native dialog element, so the
                     page needs JavaScript to call showModal() and close().
@@ -28,7 +27,7 @@ export default function ModalPage(): JSX.Element {
                 >
                     daisyUI Modal documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Basic modal" description="Open the modal. It closes with the X button, the Close button, a click on the backdrop, or Escape.">
                 <div>

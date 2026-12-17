@@ -58,8 +58,7 @@ function slideClass(color: string, width: string): string {
 export default function CarouselPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Carousel</h1>
+            <DemoSection title="About the Carousel">
                 <p className="text-base-content/70">
                     A horizontal scroll area for a row of items. The buttons scroll the carousel with JavaScript; the
                     carousel itself is CSS scroll snapping.
@@ -72,7 +71,7 @@ export default function CarouselPage(): JSX.Element {
                 >
                     daisyUI carousel documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Items" description="Several items in a row. Scroll them, or use the buttons.">
                 <ControlledCarousel className="carousel carousel-center w-full gap-4 rounded-box bg-base-200 p-4">
