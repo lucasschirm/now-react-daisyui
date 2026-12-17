@@ -55,8 +55,9 @@ virtual list also conflicts with `aria-activedescendant`, which needs the active
 | `components/typeahead/useDebouncedCallback.ts` | The debounce, with cancel and unmount cleanup |
 | `components/typeahead/useRequestState.ts` | The pending request, inferred `loading`/`loadingMore`, the `AbortController` |
 | `components/typeahead/useScrollEnd.ts` | The `IntersectionObserver` on the last row |
-| `pages/components/TypeaheadPage.tsx` | The showcase page: two lazy demos, each with a request log |
-| `pages/components/typeahead/imageTable.ts` | The demos' data source: `db_image` through the Table API |
+| `pages/components/TypeaheadPage.tsx` | The showcase page: four lazy demos, each with a request log |
+| `pages/components/typeahead/imageTable.ts` | The search demos' data source: `db_image` through the Table API |
+| `pages/components/typeahead/wait.ts` | An abortable delay, for the empty and slow demos |
 
 ### The props
 
@@ -112,7 +113,40 @@ live region says "Searching", "N results" or "No matches".
 renders 20 rows, and moving the active option renders the two rows involved. The active row's item gets `menu-focus`, so it
 has the same colour as the mouse hover.
 
-### The db_image demos
+### Long labels
+
+A label wider than the dropdown wraps onto more lines; the panel never scrolls sideways. Each row is a flex item, and a
+flex item never shrinks below its min-content width, which for a name with no space or hyphen (a file name such as
+`long_image_name.png`, or an ID) is the whole name. On the instance, two such names made the 240px panel 392px wide and
+scroll sideways. The label span has `wrap-anywhere`: `overflow-wrap: anywhere` counts a break inside a word when the
+browser works out the min-content width, so the label can shrink, and it breaks inside a word only where no space or
+hyphen fits. `min-w-0` is not needed for this, and the row's gap comes from daisyUI's `.menu` item style. The check mark has `shrink-0`, or the label squeezes it
+(it fell to 7px in the test). `aria-label` keeps the whole name for screen readers.
+
+| Rejected | Why |
+|---|---|
+| `break-all` | Breaks every word mid-word, even when a space or hyphen would do |
+| `wrap-break-word` (`overflow-wrap: break-word`) | Does not lower the min-content width, so the row still grows and the panel still scrolls |
+| `truncate` | Hides the end of the name |
+| `hyphens-auto` | Needs a language dictionary, and does not hyphenate file names or IDs |
+| `overflow-x-hidden` on the panel | Hides the overflow instead of wrapping it |
+
+### The demos
+
+The page has four demos, each a lazy Typeahead with its own request log (`open "…"`, `search "…"`, `page N "…"`):
+
+| Demo | Section id | Source | Shows |
+|---|---|---|---|
+| Lazy search | `lazy-search` | `db_image`, page 1 only | debounce (500 ms), Searching, results, and the failure path |
+| Paged search | `paged-search` | `db_image`, pages of 20 | `debounceMs={250}` and `onScrollEnd` |
+| Empty search state | `empty-search` | no rows, answered after 300 ms; no request | "No matches" for every open and search |
+| Loading state | `slow-search` | waits 5 s, then `db_image` | "Searching…" for at least 5 s; a keystroke or closing the list aborts the wait |
+
+The slow demo waits first and reads `db_image` after, so a cancelled wait sends no request at all. Both delays use
+`wait(ms, signal)`, which rejects with an `AbortError` on abort, as `fetch` does, so the demo's existing abort handling
+covers it.
+
+### The db_image source
 
 `imageTable.ts` calls `GET /api/now/table/db_image` with `sysparm_query=nameLIKE<text>^ORDERBYname^ORDERBYsys_id` (names
 repeat in `db_image`, so `sys_id` breaks ties and offset pages never overlap or skip a row), `sysparm_fields=sys_id,name`,
@@ -125,7 +159,7 @@ dev server's proxy authenticates on its own and has no `g_ck`. Every user can re
 
 ```sh
 pnpm typecheck && pnpm test
-pnpm build && pnpm check:css        # check:css requires .menu-focus and .loading-sm
+pnpm build && pnpm check:css        # check:css requires .menu-focus, .loading-sm and .wrap-anywhere
 pnpm e2e typeahead.spec.ts dashboard.spec.ts
 ```
 
@@ -134,5 +168,7 @@ pnpm e2e typeahead.spec.ts dashboard.spec.ts
 debounce (500 ms and 250 ms), the loading and "No matches" states, aborts, the `loading` override (a failed search, a failed
 page, and reopening after a failure), `onPopoverOpened`, cancel
 on close, appending pages (same DOM nodes, same scroll position, exactly 20 row renders), the last page, a sentinel that stays
-visible, no wrap while pages remain, and a new search starting at page 1. `e2e/dashboard.spec.ts` checks that moving the
+visible, no wrap while pages remain, a new search starting at page 1, and long names (no sideways overflow at 1280px and
+375px, the check mark keeping its 16px, a two-line active row fully in view), the empty demo (No matches, no request)
+and the slow demo (Searching until 5 s have passed, and a keystroke restarting the wait). `e2e/dashboard.spec.ts` checks that moving the
 active option renders one row, then two.

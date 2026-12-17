@@ -97,7 +97,7 @@ Seven pages: Button, Dropdown, Typeahead, FAB / Speed Dial, Modal, Swap, Theme C
   no key handling.
 - **Typeahead** sits right after Dropdown, because it is built on the daisyUI dropdown, and links to the Dropdown docs. It is not
   a daisyUI component: it is the shared combobox in `components/typeahead/`, in lazy mode, reading the instance's `db_image`
-  table. See `docs/typeahead.md`.
+  table. Four demos: lazy search, paged search, an empty search state and a 5-second loading state. See `docs/typeahead.md`.
 - **Needs JavaScript (`showModal`):** Modal. The button calls `showModal()` on a ref, and Escape comes from the native dialog. A click
   on the backdrop (the `<dialog>` itself, not the `.modal-box`) calls `close()`.
 - **Pure CSS swap, React state for text:** Swap. The toggle is a hidden checkbox inside a label, so the CSS swaps the on and off content

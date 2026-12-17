@@ -28,12 +28,15 @@ const TypeaheadOption = memo(function TypeaheadOption({
         <li id={id} role="option" aria-label={label} aria-selected={selected} data-index={index}>
             {/* menu-focus gives the active option the menu's own hover colour while focus stays in the input. */}
             <span className={active ? 'menu-focus flex justify-between' : 'flex justify-between'}>
-                <span>
+                {/* A flex item never shrinks below its min-content width, which for a file name with no space or hyphen is
+                    the whole name. overflow-wrap: anywhere lowers that width by allowing a break inside the word, so a
+                    long label wraps instead of scrolling the panel. */}
+                <span className="wrap-anywhere">
                     {before}
                     {match && <span className="font-semibold">{match}</span>}
                     {after}
                 </span>
-                {selected && <Check size={16} aria-hidden="true" />}
+                {selected && <Check size={16} aria-hidden="true" className="shrink-0" />}
             </span>
         </li>
     )

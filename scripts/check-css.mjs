@@ -56,7 +56,7 @@ const REQUIRED_CLASSES = [
     // Neutral rail pill (the shell's item tokens and the hover variant).
     ...['.bg-es-item', '.text-es-item-content', '.hover\\:bg-es-item'],
     // Dashboard sample page
-    ...['.drawer-end', '.drawer-side', '.drawer-overlay', '.progress-success', '.progress-primary', '.badge-lg', '.badge-primary', '.badge-soft', '.badge-neutral', '.badge-error', '.badge-warning', '.badge-info', '.status', '.status-info', '.status-warning', '.status-neutral', '.status-success', '.btn-circle', '.btn-ghost', '.btn-sm', '.card-title', '.link-primary', '.dropdown-open', '.dropdown-end', '.bg-primary\\/15', '.hover\\:bg-primary\\/20', '.progress-warning', '.progress-error', '.badge-outline', '.btn-secondary', '.text-secondary-content', '.rounded-l-box', '.bg-es-card', '.hover\\:bg-base-content\\/10', '.btn-xs', '.btn-square', '.menu-focus', '.loading-sm'],
+    ...['.drawer-end', '.drawer-side', '.drawer-overlay', '.progress-success', '.progress-primary', '.badge-lg', '.badge-primary', '.badge-soft', '.badge-neutral', '.badge-error', '.badge-warning', '.badge-info', '.status', '.status-info', '.status-warning', '.status-neutral', '.status-success', '.btn-circle', '.btn-ghost', '.btn-sm', '.card-title', '.link-primary', '.dropdown-open', '.dropdown-end', '.bg-primary\\/15', '.hover\\:bg-primary\\/20', '.progress-warning', '.progress-error', '.badge-outline', '.btn-secondary', '.text-secondary-content', '.rounded-l-box', '.bg-es-card', '.hover\\:bg-base-content\\/10', '.btn-xs', '.btn-square', '.menu-focus', '.loading-sm', '.wrap-anywhere'],
 ]
 
 // Check 4: shipped CSS is minified, so it must be a short single block with no indented lines.

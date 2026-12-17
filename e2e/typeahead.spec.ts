@@ -13,6 +13,15 @@ const T0 = new Date('2026-01-05T09:00:00Z').getTime()
 const WORDS = ['alert', 'banner', 'calendar', 'chart', 'document', 'folder', 'header', 'logo', 'print', 'priority', 'search', 'user']
 const IMAGE_NAMES = WORDS.flatMap((word) => [...Array(10).keys()].map((index) => `${word}_${index + 1}.png`))
 
+// Names wider than the dropdown. A search containing "long" answers from this list, so the counts above stay as they are.
+// The first two have no break point at all; the last two break at hyphens and spaces.
+const LONG_NAMES = [
+    'long_image_name_without_any_break_point_at_all.png',
+    'LongCamelCaseImageNameWithoutAnyBreakPointAtAll.png',
+    'this-is-my-specific-long-file-name-with-hyphens.png',
+    'a long image name with many words wider than the dropdown.png',
+]
+
 type TableRequest = { search: string; offset: number; limit: number }
 
 // The stubbed db_image endpoint. requests lists every request the page sent; release() answers the ones waiting, or
@@ -37,7 +46,9 @@ async function stubImageTable(page: Page): Promise<ImageTable> {
     )
     async function release(failed = false) {
         for (const { request, route } of waiting.splice(0)) {
-            const matches = IMAGE_NAMES.filter((name) => name.includes(request.search.toLowerCase()))
+            const matches = request.search.toLowerCase().includes('long')
+                ? LONG_NAMES
+                : IMAGE_NAMES.filter((name) => name.includes(request.search.toLowerCase()))
             const result = matches
                 .slice(request.offset, request.offset + request.limit)
                 .map((name) => ({ sys_id: `id-${name}`, name }))
@@ -74,7 +85,7 @@ test.beforeEach(async ({ page }) => {
     await page.clock.pauseAt(T0 + 10_000)
 })
 
-function section(page: Page, id: 'lazy-search' | 'paged-search'): Locator {
+function section(page: Page, id: 'lazy-search' | 'paged-search' | 'empty-search' | 'slow-search'): Locator {
     return page.locator(`#${id}`)
 }
 
@@ -342,4 +353,120 @@ test('reopening after a failure shows Searching and clears the error', async ({ 
     await expect(lazy.getByText('Could not load images.')).toBeHidden()
     await images.release()
     await expect(options(lazy)).toHaveCount(20)
+})
+
+type Box = { left: number; right: number; top: number; bottom: number; width: number; height: number }
+
+async function box(locator: Locator): Promise<Box> {
+    return locator.evaluate((element) => {
+        const rect = element.getBoundingClientRect()
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height }
+    })
+}
+
+// Searches "long" in Lazy search and waits for the four long names.
+async function searchLong(page: Page): Promise<Locator> {
+    const lazy = section(page, 'lazy-search')
+    await input(lazy).pressSequentially('long')
+    await page.clock.runFor(500)
+    await expect.poll(() => typedRequests().map((request) => request.search)).toContain('long')
+    await images.release()
+    await expect(options(lazy)).toHaveCount(LONG_NAMES.length)
+    return lazy
+}
+
+for (const width of [1280, 375]) {
+    test(`long names wrap instead of scrolling sideways @ ${width}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 })
+        const lazy = await searchLong(page)
+        const overflow = await panel(lazy).evaluate((element) => element.scrollWidth - element.clientWidth)
+        expect(overflow, 'sideways overflow of the dropdown in px').toBeLessThanOrEqual(0)
+        for (const row of await options(lazy).all()) {
+            const label = await box(row.locator(':scope > span > span').first())
+            const item = await box(row.locator(':scope > span'))
+            expect(label.right).toBeLessThanOrEqual(item.right + 0.5)
+        }
+        const unbreakable = lazy.getByRole('option', { name: LONG_NAMES[0], exact: true })
+        await expect(unbreakable).toHaveAttribute('aria-label', LONG_NAMES[0])
+        const label = unbreakable.locator(':scope > span > span').first()
+        const lineHeight = await label.evaluate((element) => parseFloat(getComputedStyle(element).lineHeight))
+        expect((await box(label)).height).toBeGreaterThan(lineHeight * 1.5)
+    })
+}
+
+test('the check mark keeps its size next to a wrapped name', async ({ page }) => {
+    // daisyUI scales a new panel in from 0.95 in real time, which the paused clock does not stop; without motion the
+    // measured sizes are final.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const lazy = await searchLong(page)
+    await lazy.getByRole('option', { name: LONG_NAMES[1], exact: true }).click()
+    await lazy.getByRole('button', { name: 'Show images' }).click()
+    await expect.poll(() => typedRequests().length).toBe(2)
+    await images.release()
+    const selected = lazy.getByRole('option', { name: LONG_NAMES[1], exact: true })
+    await expect(selected).toHaveAttribute('aria-selected', 'true')
+    const icon = await box(selected.locator('svg'))
+    const item = await box(selected.locator(':scope > span'))
+    expect(Math.round(icon.width)).toBe(16)
+    expect(Math.round(icon.height)).toBe(16)
+    expect(icon.right).toBeLessThanOrEqual(item.right + 0.5)
+    expect(icon.left).toBeGreaterThanOrEqual(item.left - 0.5)
+})
+
+test('ArrowDown onto a two-line option shows the whole row', async ({ page }) => {
+    const lazy = await searchLong(page)
+    for (let press = 0; press < LONG_NAMES.length; press++) await page.keyboard.press('ArrowDown')
+    const active = lazy.getByRole('option', { name: LONG_NAMES[3], exact: true })
+    await expect(input(lazy)).toHaveAttribute('aria-activedescendant', (await active.getAttribute('id')) ?? '')
+    const row = await box(active)
+    const view = await box(panel(lazy))
+    expect(row.top).toBeGreaterThanOrEqual(view.top - 0.5)
+    expect(row.bottom).toBeLessThanOrEqual(view.bottom + 0.5)
+})
+
+test('the empty demo ends every search in No matches without a request', async ({ page }) => {
+    const empty = section(page, 'empty-search')
+    await input(empty).focus()
+    await expect(empty.getByText('Searching…')).toBeVisible()
+    await page.clock.runFor(300)
+    await expect(panel(empty).getByText('No matches')).toBeVisible()
+    await input(empty).pressSequentially('logo')
+    await expect(empty.getByText('Searching…')).toBeVisible()
+    await page.clock.runFor(800)
+    await expect(panel(empty).getByText('No matches')).toBeVisible()
+    await expect.poll(() => log(empty)).toEqual(['open ""', 'search "logo"'])
+    expect(images.requests).toEqual([])
+})
+
+test('the slow demo shows Searching for 5 seconds before its items', async ({ page }) => {
+    const slow = section(page, 'slow-search')
+    await input(slow).focus()
+    await expect.poll(() => log(slow)).toEqual(['open ""'])
+    await page.clock.runFor(4999)
+    await expect(slow.getByText('Searching…')).toBeVisible()
+    await page.waitForTimeout(200)
+    expect(images.requests).toEqual([])
+    await page.clock.runFor(1)
+    await expect.poll(() => images.requests).toEqual([{ search: '', offset: 0, limit: 20 }])
+    await images.release()
+    await expect(slow.getByText('Searching…')).toBeHidden()
+    await expect(options(slow)).toHaveCount(20)
+})
+
+test('typing in the slow demo restarts the 5 seconds', async ({ page }) => {
+    const slow = section(page, 'slow-search')
+    await input(slow).focus()
+    await page.clock.runFor(3000)
+    await input(slow).pressSequentially('logo')
+    await page.clock.runFor(500)
+    await expect.poll(() => searches(slow)).toEqual(['search "logo"'])
+    // The open request was aborted by the keystroke, so its 5 seconds end without a request.
+    await page.clock.runFor(4999)
+    await page.waitForTimeout(200)
+    expect(images.requests).toEqual([])
+    await expect(slow.getByText('Searching…')).toBeVisible()
+    await page.clock.runFor(1)
+    await expect.poll(() => images.requests).toEqual([{ search: 'logo', offset: 0, limit: 20 }])
+    await images.release()
+    await expect(options(slow)).toHaveCount(10)
 })
