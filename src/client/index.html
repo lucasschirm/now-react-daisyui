@@ -5,6 +5,9 @@
 <html data-theme="$[jvar_theme]" class="app-loading">
 <head>
   <title>Tailwind CSS + daisyUI Showcase</title>
+  <!-- Without it a phone lays the page out about 980px wide and scales it down, so the sm:/md: breakpoints and the
+       phone menu never apply. Self-closed: the page is processed as XML. See docs/showcase-shell.md, "Breakpoints". -->
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <!-- Initialize globals and Include ServiceNow's required scripts -->
   <sdk:now-ux-globals></sdk:now-ux-globals>

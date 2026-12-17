@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test'
+import { devices, type Locator, type Page } from '@playwright/test'
 import { themes, type Theme } from '../src/client/themes'
 import { baseUrl, collectErrors, componentSlugs, pageUrl } from './helpers'
 import { expect, test, themeStoreFor } from './themePreference'
@@ -591,6 +591,24 @@ test.describe('tablet', () => {
         await page.locator(`${NAV} a[href="?component=badge"]`).click()
         await expect(page.locator('main h1')).toHaveText('Badge')
         await expect.poll(() => navWidth(page)).toBe(52)
+    })
+})
+
+// A real phone, not a narrowed desktop window: a mobile browser lays a page out about 980px wide unless the page has a
+// viewport meta tag, so only device emulation (isMobile) shows whether the phone layout really applies. The device's own
+// browser type is dropped because the project runs Chromium.
+const { defaultBrowserType: _phoneBrowser, ...IPHONE } = devices['iPhone 13']
+
+test.describe('phone device', () => {
+    test.use(IPHONE)
+
+    test('a phone lays the page out at its own width and shows the phone menu', async ({ page }) => {
+        await gotoShell(page)
+        await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', 'width=device-width, initial-scale=1')
+        expect(await page.evaluate(() => document.documentElement.clientWidth)).toBe(390)
+        await expect(page.locator(NAV)).toBeHidden()
+        await expect(page.getByRole('button', { name: 'Expand Menu' })).toBeVisible()
+        expect(await page.evaluate(() => window.matchMedia('(width >= 40rem)').matches)).toBe(false)
     })
 })
 

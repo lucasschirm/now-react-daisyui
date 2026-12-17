@@ -89,7 +89,7 @@ keeps the old props object); a subtree React did not clone is skipped, as React 
 
 Deploy first (`pnpm run deploy`). If the CSS changed, open `https://<instance>/cache.do` as an admin before the run, or the
 instance serves the previous stylesheet and the theme tests fail (see `docs/tailwind-daisyui-integration.md`, "ServiceNow
-page runtime quirks", (d)). Expected result: `256 passed`, `1 skipped` (the dev-only theme fallback test).
+page runtime quirks", (d)). Expected result: `257 passed`, `1 skipped` (the dev-only theme fallback test).
 
 The shell tests open each page through `gotoShell` (in `e2e/shell.spec.ts`). It waits until the rail nav is `position: absolute`, which only the shell's CSS gives it, so the test does not interact before the stylesheet applies. On the instance the `/uxta/` CSS can land after the first React render.
 
@@ -131,6 +131,9 @@ before a change is considered done.
    `e2e/interactions.spec.ts`. Use `pageUrl('<slug>')`, and prefer roles and labels over CSS classes.
 3. If the page depends on the ServiceNow runtime (Prototype.js, the platform's theme CSS, quirks mode), add a case to
    `e2e/runtime.spec.ts`. It runs on an instance only.
+   A test at phone width that resizes the viewport runs desktop Chromium, which ignores the page's viewport meta tag.
+   To check what a phone really does, emulate a device as the `phone device` block in `e2e/shell.spec.ts` does
+   (`devices['iPhone 13']` without its `defaultBrowserType`).
 4. Run `pnpm typecheck` (it checks `src/` and, through `e2e/tsconfig.json`, the suite) and `pnpm e2e`. A test that passes only because it checks nothing is a bug: check that it fails
    when the behaviour is broken.
 
