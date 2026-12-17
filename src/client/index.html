@@ -1,14 +1,47 @@
-<html>
+<g2:evaluate var="jvar_theme">
+  var savedTheme = String(gs.getUser().getPreference('x_2350307_twdaisy.theme'));
+  ['light', 'dark', 'sand', 'sand-dark'].indexOf(savedTheme) == -1 ? null : savedTheme;
+</g2:evaluate>
+<html data-theme="$[jvar_theme]" class="app-loading">
 <head>
   <title>Tailwind CSS + daisyUI Showcase</title>
 
   <!-- Initialize globals and Include ServiceNow's required scripts -->
   <sdk:now-ux-globals></sdk:now-ux-globals>
 
-  <!-- Include your React entry point -->
-  <script src="./main.tsx" type="module"></script>
+  <!-- The loading overlay's own styles. Tailwind is not loaded yet when it shows, so it is styled here.
+       See docs/page-loading.md. No less-than or ampersand characters: the page is processed as XML.
+       With no saved theme, Jelly renders data-theme="null" (removed by themePreference.ts), so "no theme" is written as
+       "none of the four themes" rather than :not([data-theme]). -->
+  <style>
+    .app-loader { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; background: #eeeeee; color: #3d3d3d; opacity: 1; transition: opacity 250ms ease-out; }
+    .app-loader--done { opacity: 0; pointer-events: none; }
+    .app-loader-spinner { width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; opacity: 0; animation: app-loader-appear 1ms linear 150ms forwards, app-loader-spin 700ms linear infinite; }
+    .app-loader-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    html[data-theme="dark"] .app-loader { background: #1d232a; color: #d0d4da; }
+    html[data-theme="sand"] .app-loader { background: #edece9; color: #0e4e69; }
+    html[data-theme="sand-dark"] .app-loader { background: #0d0d0c; color: #e3e2df; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"], [data-theme="dark"], [data-theme="sand"], [data-theme="sand-dark"]) .app-loader { background: #1d232a; color: #d0d4da; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .app-loader { transition: none; }
+      .app-loader-spinner { animation: app-loader-appear 1ms linear 150ms forwards; }
+    }
+    @keyframes app-loader-appear { to { opacity: 1; } }
+    @keyframes app-loader-spin { to { transform: rotate(360deg); } }
+    html.app-loading *:not(.app-loader, .app-loader *) { transition: none !important; }
+  </style>
+
+  <!-- The React entry point. async: run as soon as its own files are in, without waiting for the platform's module
+       scripts above (docs/page-loading.md). -->
+  <script src="./main.tsx" type="module" async="async"></script>
 </head>
 <body>
+  <div id="app-loader" class="app-loader" role="status" aria-live="polite">
+    <span class="app-loader-spinner" aria-hidden="true"></span>
+    <span class="app-loader-label">Loading the showcase</span>
+  </div>
   <div id="root"></div>
 </body>
 </html>

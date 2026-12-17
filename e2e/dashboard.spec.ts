@@ -1,5 +1,6 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { pageUrl } from './helpers'
+import { expect, test } from './themePreference'
 
 // The Dashboard sample page: score cards, filters, sorting, selection and the two drawers. See docs/showcase-app.md, "Sample pages".
 
@@ -122,8 +123,8 @@ test('assignee typeahead is a listbox dropdown: type, pick with the keyboard, sh
     await expect(rows(page)).toHaveCount(TOTAL)
 })
 
-test('the Priority trigger and the date field share the input surface in sand', async ({ page }) => {
-    await page.evaluate(() => localStorage.setItem('showcase-theme', 'sand'))
+test('the Priority trigger and the date field share the input surface in sand', async ({ page, themePreference }) => {
+    themePreference.theme = 'sand'
     await page.reload({ waitUntil: 'networkidle' })
     const trigger = priorityTrigger(page)
     const date = page.getByLabel('Opened on or after')
@@ -238,3 +239,4 @@ test('a filter with no matches shows the empty state, and its button restores th
         .click()
     await expect(rows(page)).toHaveCount(TOTAL)
 })
+

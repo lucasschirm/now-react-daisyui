@@ -17,6 +17,18 @@ declare global {
                         table: 'sys_module'
                         id: '232026f8ca214794aebc147bef2dfb3f'
                     }
+                    'theme-api': {
+                        table: 'sys_ws_definition'
+                        id: 'efffe2d10166489eb1217608e3cd4849'
+                    }
+                    'theme-api-get': {
+                        table: 'sys_ws_operation'
+                        id: '7e8b715e559f4fd6814b1f5f42c8410e'
+                    }
+                    'theme-api-put': {
+                        table: 'sys_ws_operation'
+                        id: '3d5dbbc09349448ca656f5592bf1ddaf'
+                    }
                 }
                 composite: [
                     {
