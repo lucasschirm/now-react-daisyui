@@ -2,7 +2,7 @@
 // then fades out. See docs/page-loading.md.
 
 // rel="stylesheet" matters: the build also puts a rel="preload" link with the same href in <head> (preloadAssetsPlugin in
-// now.tailwind.mjs). A preload link never gets a .sheet, so matching it would hold the overlay until the time limit.
+// now.preload.mjs). A preload link never gets a .sheet, so matching it would hold the overlay until the time limit.
 const TAILWIND_STYLESHEET = 'link[rel="stylesheet"][href*="generated/tailwind.css"]'
 const LOADING_CLASS = 'app-loading'
 const LOADER_ID = 'app-loader'
@@ -64,7 +64,7 @@ export function withTimeLimit(promise: Promise<void>, timeLimitMs: number, waiti
     })
 }
 
-// Turns CSS transitions back on and fades the overlay out.
+// Turns CSS transitions back on, makes the page usable (#root is inert while covered) and fades the overlay out.
 // html.app-loading switches transitions off, so elements take their styled values at once instead of animating from
 // the unstyled ones. Reading layout first makes the browser compute those styles while transitions are still off;
 // removing the class afterwards changes no value, so nothing animates.
@@ -72,6 +72,7 @@ export function revealPage(): void {
     const root = document.documentElement
     root.getBoundingClientRect()
     root.classList.remove(LOADING_CLASS)
+    document.getElementById('root')?.removeAttribute('inert')
     const loader = document.getElementById(LOADER_ID)
     if (loader === null) return
     window.requestAnimationFrame(() => {

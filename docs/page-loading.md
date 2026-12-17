@@ -83,11 +83,17 @@ The Fluent step then copies the HTML into `dist/app/update/sys_ui_page_*.xml`, w
 - A `<g2:evaluate var="jvar_theme">` block before `<html>` reads `gs.getUser().getPreference('x_2350307_twdaisy.theme')`.
   It returns the value only if it is one of the four themes, otherwise `null`.
 - `<html data-theme="$[jvar_theme]" class="app-loading">`.
-- The overlay `<div id="app-loader" role="status" aria-live="polite">` holds a spinner and a visually hidden label. Its
-  inline styles cover:
-  - the colours for each theme, and the browser's preference when there is no theme;
+- The overlay `<div id="app-loader" role="progressbar" aria-label="Loading the showcase">` is an indeterminate progress
+  bar with a spinner. `role="status"` was not used: a live region whose text is there from the start is never announced.
+  `<div id="root" inert>` keeps keyboard and screen-reader users out of the page while it is covered. `revealPage`
+  removes `inert`. The overlay's inline styles cover:
+  - the colours for each theme, and the browser's preference when there is no theme. They are copied from each theme's
+    page surface (`--es-surface`), so keep them in step when a surface changes;
   - a spinner that appears only after 150 ms, so cached loads do not flicker;
-  - a 250 ms fade, removed under `prefers-reduced-motion`.
+  - a 250 ms fade, removed under `prefers-reduced-motion`;
+  - `app-loader-expire`, a CSS animation that hides the overlay after 12 s. It needs no script, so a page whose
+    JavaScript never runs (a vendor chunk that fails, a module that throws) is not covered for ever. Its keyframes set
+    the values at both `from` and `to`: with only `to`, Chromium kept `visibility: visible`.
 - `html.app-loading *:not(.app-loader, .app-loader *) { transition: none !important; }` stops the first-load transitions.
 - `<script … type="module" async="async">`: the app runs as soon as its own files are in, without waiting for the
   platform's module scripts.
@@ -109,7 +115,8 @@ The Fluent step then copies the HTML into `dist/app/update/sys_ui_page_*.xml`, w
 - **`src/client/themePreference.ts`**:
   - `resolveInitialTheme()` keeps a valid server-rendered theme. It removes any other value. When the value is the
     unrendered `$[jvar_theme]` (dev server), it fetches the theme with `GET`.
-  - `saveThemePreference()` sends a `PUT`, with the `X-UserToken` header (`window.g_ck`) when there is one.
+  - `saveThemePreference()` sends a `PUT`, with the `X-UserToken` header (`window.g_ck`) when there is one, and
+    `keepalive`, so the save completes when the user leaves the page right after a pick.
 - **`src/client/components/ThemeProvider.tsx`** takes `initialTheme`. `setTheme` applies the theme at once, then saves it.
   Saves run one after another, and a failed save is logged; the theme still applies for the page view.
 
@@ -122,7 +129,7 @@ A scripted REST API in the scope:
 | `GET /api/x_2350307_twdaisy/theme` | `{ "result": { "theme": "dark" } }`, or `null` |
 | `PUT` with `{ "theme": "sand" }` | Saves it with `gs.getUser().savePreference`. |
 | `PUT` with `{ "theme": "" }` | Clears it. |
-| `PUT` with an unknown theme | HTTP 400. |
+| `PUT` with an unknown theme, or a body that is not JSON | HTTP 400. |
 
 The theme list appears three times: `themes.ts`, the Jelly block and the REST API. They cannot import each other, so
 `scripts/check-source.mjs` (`pnpm test`) fails when the three differ.
@@ -143,9 +150,15 @@ instance. There is no preload: the dev hook does not use `preloadAssetsPlugin`.
   - the shipped `sys_ui_page_*.xml` carries the same preload with `$[AMP]`.
 - **`pnpm e2e`:**
   - `e2e/loading.spec.ts` records every animation frame and fails on any frame that shows React content while neither
-    styled nor covered. It also checks that no frame shows an empty `#root` after the fade starts, that no CSS
-    transition runs after the reveal, and that the theme is set before the reveal. It covers the dev REST fallback, the
-    `PUT` on a theme pick, the error and timeout fallbacks, and reduced motion.
+    styled nor covered. It also checks:
+    - that no frame shows an empty `#root` after the fade starts;
+    - that no CSS transition runs after the reveal. The stylesheet is held back 1.5 s so React commits first. With the
+      `html.app-loading` guard removed, this test fails with hundreds of running transitions (654 on the instance);
+    - that the theme is set before the reveal;
+    - the progress-bar role and `inert` while loading.
+
+    It also covers the dev REST fallback, the `PUT` on a theme pick, the error, timeout and no-JavaScript fallbacks,
+    and reduced motion.
   - The theme is a preference shared by every test (one user, four workers), so `e2e/themePreference.ts` mocks it per test.
   - `e2e/runtime.spec.ts` (instance only) checks the preloads, one download per file, no page errors from the platform
     scripts, the overlay clearing well before the limit, and the real preference round trip (saved, rendered as
@@ -157,8 +170,8 @@ instance. There is no preload: the dev hook does not use `preloadAssetsPlugin`.
 pnpm typecheck && pnpm test          # test-preload: 9 cases; check-source: theme lists match
 pnpm build && pnpm check:css         # "preload links present"
 pnpm run deploy                      # after pnpm build; then open https://<instance>/cache.do as admin
-pnpm e2e                             # dev server: 217 passed, 6 skipped
-E2E_BASE_URL='https://<instance>/x_2350307_twdaisy_showcase.do' E2E_USER=… E2E_PASSWORD=… pnpm e2e   # 222 passed, 1 skipped
+pnpm e2e                             # dev server: every test passes; the 6 instance-only tests are skipped
+E2E_BASE_URL='https://<instance>/x_2350307_twdaisy_showcase.do' E2E_USER=… E2E_PASSWORD=… pnpm e2e   # 224 passed, 1 skipped
 ```
 
 In devtools on the instance, the Network panel shows the `.assetx` request and the vendor chunks starting with

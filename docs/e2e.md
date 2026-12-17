@@ -34,7 +34,8 @@ e2e/
   dashboard.spec.ts           the Dashboard sample page: filters, sorting, selection and both drawers
   interactions.spec.ts        hover, modal, tabs, toast, OTP focus, pagination, theme controller
   loading.spec.ts             the loading overlay: no unstyled frame, no first-load transitions, theme before reveal,
-                              error and timeout fallbacks, reduced motion (docs/page-loading.md)
+                              progress-bar role and inert page, error, timeout and no-JavaScript fallbacks, reduced
+                              motion (docs/page-loading.md)
   runtime.spec.ts             instance only: quirks mode, Prototype.js, served CSS, Array.from regression, preloads,
                               one download per file, platform script errors, the real theme preference round trip
 ```
@@ -72,7 +73,7 @@ Instance-only tests are skipped. The run prints the `list` reporter summary.
 
 Deploy first (`pnpm run deploy`). If the CSS changed, open `https://<instance>/cache.do` as an admin before the run, or the
 instance serves the previous stylesheet and the theme tests fail (see `docs/tailwind-daisyui-integration.md`, "ServiceNow
-page runtime quirks", (d)). Expected result: `222 passed`, `1 skipped` (the dev-only theme fallback test).
+page runtime quirks", (d)). Expected result: `224 passed`, `1 skipped` (the dev-only theme fallback test).
 
 The shell tests open each page through `gotoShell` (in `e2e/shell.spec.ts`). It waits until the rail nav is `position: absolute`, which only the shell's CSS gives it, so the test does not interact before the stylesheet applies. On the instance the `/uxta/` CSS can land after the first React render.
 
@@ -119,7 +120,10 @@ before a change is considered done.
 
 ## Verify
 
-`pnpm e2e` against the dev server prints `217 passed` and `6 skipped` (the instance-only tests), in about a minute and a half. The regression checks used when the suite was written:
+`pnpm e2e` against the dev server passes every test and skips the 6 instance-only ones, in about a minute and a half.
+The dev server always listens on port 3000 (hard-coded in the SDK), and the config reuses a server already there. When
+another checkout's `pnpm dev` holds that port, the suite runs against that checkout's code. Check with
+`ss -ltnp | grep :3000` before trusting a dev run. The regression checks used when the suite was written:
 
 - Remove `cssCompatPlugin()` from `now.dev.mjs`. The Hover Gallery test fails, because `:hover` no longer matches in
   quirks mode.

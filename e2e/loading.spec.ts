@@ -80,11 +80,30 @@ test('the overlay covers the page until it is styled and rendered, then goes', a
     const empty = frames.slice(lastCovered + 1).filter((frame) => !frame.content)
     expect(empty.length, 'frames after the overlay started to fade with an empty #root').toBe(0)
     expect(await page.locator('html').getAttribute('class')).not.toContain('app-loading')
+    await expect(page.locator('#root')).not.toHaveAttribute('inert')
     expect(errors).toEqual([])
 })
 
+test('while loading, the overlay is an indeterminate progress bar and the page behind it is inert', async ({ page }) => {
+    await page.route(TAILWIND_CSS, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1_500))
+        await route.continue().catch(() => {})
+    })
+    await page.goto(pageUrl(), { waitUntil: 'commit' })
+    await expect(page.getByRole('progressbar', { name: 'Loading the showcase' })).toBeAttached()
+    await expect(page.locator('#root')).toHaveAttribute('inert')
+    await expect(page.locator(LOADER)).toHaveCount(0)
+    await expect(page.locator('#root')).not.toHaveAttribute('inert')
+})
+
+// The stylesheet is held back so React commits first, unstyled, as it can on a slow network. Without the
+// html.app-loading guard in index.html, the elements would then animate from their unstyled values when it lands.
 test('no CSS transition runs from the unstyled look when the overlay fades', async ({ page }) => {
     await recordLoading(page)
+    await page.route(TAILWIND_CSS, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1_500))
+        await route.continue().catch(() => {})
+    })
     await page.goto(pageUrl())
     await expect(page.locator(LOADER)).toHaveCount(0)
     await expect.poll(async () => (await revealOf(page)).transitionsAfterReveal).toBeGreaterThanOrEqual(0)
@@ -150,6 +169,17 @@ test('the overlay clears after the time limit when the stylesheet never arrives'
     await expect(page.locator(LOADER)).toBeAttached()
     await expect(page.locator(LOADER)).toHaveCount(0, { timeout: 15_000 })
     release()
+})
+
+test('without JavaScript the overlay hides itself after 12 s', async ({ page }) => {
+    test.setTimeout(45_000)
+    // The entry chunk never arrives, so no script can remove the overlay. Only the CSS animation in index.html can.
+    await page.route(/\/main\.[a-z]+(\?|$)/, (route) => route.abort())
+    await page.goto(pageUrl(), { waitUntil: 'commit' })
+    await expect(page.locator(LOADER)).toBeVisible()
+    await page.waitForTimeout(5_000)
+    await expect(page.locator(LOADER)).toBeVisible()
+    await expect(page.locator(LOADER)).toBeHidden({ timeout: 15_000 })
 })
 
 test('with reduced motion the overlay is hidden at once, without a fade', async ({ page }) => {

@@ -32,7 +32,14 @@ RestApi({
             path: '/',
             script: `(function process(request, response) {
     var THEMES = ['light', 'dark', 'sand', 'sand-dark'];
-    var body = request.body.data || {};
+    var body;
+    try {
+        body = request.body.data || {};
+    } catch (e) {
+        response.setStatus(400);
+        response.setBody({ error: 'The body must be JSON: { "theme": "<name>" }' });
+        return;
+    }
     var theme = body.theme === null || body.theme === undefined ? '' : String(body.theme);
     if (theme !== '' && THEMES.indexOf(theme) == -1) {
         response.setStatus(400);

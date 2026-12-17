@@ -34,6 +34,8 @@ export async function saveThemePreference(theme: Theme | null): Promise<void> {
         method: 'PUT',
         headers: apiHeaders(),
         credentials: 'same-origin',
+        // keepalive: the save still completes when the user leaves the page right after picking a theme.
+        keepalive: true,
         body: JSON.stringify({ theme: theme ?? '' }),
     })
     if (!response.ok) throw new Error(`PUT ${THEME_API} returned HTTP ${response.status}`)
