@@ -23,7 +23,8 @@ The page card is the only scroll container, so the page does not scroll sideways
 - **Theme persistence as a ServiceNow user preference.** The choice is the user preference `x_2350307_twdaisy.theme`,
   so it follows the user to any browser. The server renders it into `<html data-theme>` with Jelly, so the first paint
   already has it. A scripted REST API saves it. See `page-loading.md`.
-  With no saved theme, `data-theme` is removed, so daisyUI's defaults apply (light, or dark when the browser prefers dark).
+  With no saved theme, `data-theme` is removed, so daisyUI's defaults apply (sand, or sand-dark when the browser prefers
+  dark; see `docs/sand-theme.md`, "Default theme").
   A saved value that is not in `themes` is rendered as no theme, so the page falls back to the defaults. The REST API
   rejects unknown themes.
   The themes are `light`, `dark`, `sand` and `sand-dark`. Sand is ServiceNow's Next Experience palette; see `sand-theme.md`.
@@ -88,13 +89,17 @@ Notes per category: which components need JavaScript, which are pure CSS, and an
 
 ### Actions
 
-Six pages: Button, Dropdown, FAB / Speed Dial, Modal, Swap, Theme Controller. Verified in a headless browser (`pnpm dev`).
+Seven pages: Button, Dropdown, Typeahead, FAB / Speed Dial, Modal, Swap, Theme Controller. Verified in a headless browser (`pnpm dev`).
 
 - **Pure CSS, no JavaScript:** Button (every color, style, size and shape; the `loading` spinner and `btn-active` are CSS too),
   and the open and close behaviour of Dropdown and FAB. Those two open when they get focus (`:focus-within`), so a click on the
   trigger opens them and a click outside closes them.
 - **Needs JavaScript for Escape:** Dropdown. CSS cannot react to a key, so the page blurs the focused element on Escape. FAB needs
   no key handling.
+- **Typeahead** sits right after Dropdown, because it is built on the daisyUI dropdown, and links to the Dropdown docs. It is not
+  a daisyUI component: it is the shared combobox in `components/typeahead/`, in lazy mode, reading the instance's `db_image`
+  table. Five demos: lazy search, paged search, an empty search state, a 5-second loading state and a preselected value
+  (`10on.png`). See `docs/typeahead.md`.
 - **Needs JavaScript (`showModal`):** Modal. The button calls `showModal()` on a ref, and Escape comes from the native dialog. A click
   on the backdrop (the `<dialog>` itself, not the `.modal-box`) calls `close()`.
 - **Pure CSS swap, React state for text:** Swap. The toggle is a hidden checkbox inside a label, so the CSS swaps the on and off content
@@ -242,13 +247,16 @@ Slug `dashboard`. It is the React version of an approved design, with 14 sample 
   card's topic. Two of them have a `progress` bar: Resolved within SLA (success) and Weekly target (primary, capped at 100%).
 - **State badges** (`StateBadges.tsx`): a `role="group"` of five `<button aria-pressed>` badges (All, New, In progress, On hold,
   Resolved), each with its count. The active one is `badge-primary`.
-- **Filters** (`FilterBar.tsx`, `AssigneeTypeahead.tsx`): a priority dropdown (a `btn`-sized `input` trigger, so it has the same
+- **Filters** (`FilterBar.tsx`, with the shared `Typeahead` from `components/typeahead/` in local mode; see `docs/typeahead.md`): a priority dropdown (a `btn`-sized `input` trigger, so it has the same
   surface and border as the date field; the panel is a `menu` with `menuitemradio` items), a date input (`input`, "Opened on or after"),
   an assignee combobox (`role="combobox"` with a `listbox` popup, ARIA APG list autocomplete), and "Clear filters" (`btn btn-ghost`).
   The list opens on focus, typing, the arrow keys (Alt+ArrowDown opens without moving) or the chevron (`Show people`). Empty text, or
   text that is exactly a name, lists everyone; other text lists the names that contain it, the same rule as the table. ArrowUp and
   ArrowDown move the active option (wrapping), Home and End jump to the ends, Enter picks, Escape closes, and a second Escape clears
-  the text. "No matches" shows when nothing fits. Filters combine.
+  the text. "No matches" shows when nothing fits. Filters combine. The options are `menu` items like the Priority menu's, with
+  the menu's own padding. The keyboard-active option gets daisyUI's `menu-focus`, which paints the same `base-content`/10 colour as
+  the mouse hover while focus stays in the input. A hand-picked `bg-base-200` on the `<li>` was tried first: it differed from the
+  hover colour, looked pressed in on the dark themes (darker than the `base-100` panel), and stacked with the hover on the same row.
 - **Table** (`IncidentTable.tsx`): `table table-zebra` in an `overflow-x-auto` box, with `hover:bg-base-content/10` rows (unselected) so the hover shows on the lifted dark cards. A row click selects
   the incident (`bg-primary/15`, `data-selected="true"`) and opens its record. Each sortable header holds a button and an `aria-sort`;
   a click cycles ascending, descending and off. "Sortable columns" (a `dropdown` with a `toggle` per column) turns a column's sorting

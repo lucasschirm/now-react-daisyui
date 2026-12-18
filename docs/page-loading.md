@@ -48,7 +48,7 @@ paint. The theme was also kept per browser, so it did not follow the user.
   the dev server, which serves `index.html` raw. The SDK's own `<sdk:now-ux-globals>` expands to `<g:requires>` and
   `$[…]` Jelly, so Jelly works on the instance. The dev case is handled with a REST fallback (below).
 - **Jelly renders a null value as `data-theme="null"`**, not as a missing attribute. daisyUI follows the browser's
-  light/dark setting only when there is no `data-theme`, so the client removes any value that is not a known theme.
+  light/dark setting (Sand, or Sand dark) only when there is no `data-theme`, so the client removes any value that is not a known theme.
 - **`now-sdk install` (`pnpm run deploy`) does not build.** It installs whatever is in `dist/`, so run `pnpm build` first.
 
 ### Alternatives considered
@@ -171,7 +171,7 @@ pnpm typecheck && pnpm test          # test-preload: 9 cases; check-source: them
 pnpm build && pnpm check:css         # "preload links present"
 pnpm run deploy                      # after pnpm build; then open https://<instance>/cache.do as admin
 pnpm e2e                             # dev server: every test passes; the 6 instance-only tests are skipped
-E2E_BASE_URL='https://<instance>/x_2350307_twdaisy_showcase.do' E2E_USER=… E2E_PASSWORD=… pnpm e2e   # 224 passed, 1 skipped
+E2E_BASE_URL='https://<instance>/x_2350307_twdaisy_showcase.do' E2E_USER=… E2E_PASSWORD=… pnpm e2e   # 265 passed, 1 skipped
 ```
 
 In devtools on the instance, the Network panel shows the `.assetx` request and the vendor chunks starting with

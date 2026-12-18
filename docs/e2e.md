@@ -28,10 +28,12 @@ e2e/
   tsconfig.json               Node types for the suite only, so src/ never sees Node globals
   helpers.ts                  pageUrl(slug), componentSlugs(), collectErrors(page), isInstanceUrl()
   themePreference.ts          the `test` every spec imports: mocks the user's theme preference per test (see below)
+  renderCounter.ts            counts component renders by display name, through a minimal React DevTools hook
   global-setup.ts             instance only: logs in and saves e2e/.auth/state.json
   shell.spec.ts               rail (1440px), tablet overlay (900px), phone menu (390px), theme controls, routing
   pages.spec.ts               every component page at 1280px and 375px (one test per slug and width)
   dashboard.spec.ts           the Dashboard sample page: filters, sorting, selection and both drawers
+  typeahead.spec.ts           the Typeahead page: debounce, loading, abort, onPopoverOpened, pagination (db_image stubbed)
   interactions.spec.ts        hover, modal, tabs, toast, OTP focus, pagination, theme controller
   loading.spec.ts             the loading overlay: no unstyled frame, no first-load transitions, theme before reveal,
                               progress-bar role and inert page, error, timeout and no-JavaScript fallbacks, reduced
@@ -69,11 +71,25 @@ pnpm e2e
 
 Instance-only tests are skipped. The run prints the `list` reporter summary.
 
+The reused server is whatever listens on port 3000, even another worktree's `pnpm dev`; the suite then tests that
+worktree's code. When port 3000 is taken, `pnpm dev` picks another port (it prints `dev-server listening on ...`). Run
+your own `pnpm dev` and point the suite at it with `E2E_BASE_URL=http://localhost:<port>/ pnpm e2e`. `pnpm build`
+writes the production `index.html` into `dist/static`, the folder the dev server serves, so restart `pnpm dev` after a build.
+
+### Counting renders
+
+`renderCounter.ts` installs a minimal `window.__REACT_DEVTOOLS_GLOBAL_HOOK__` with `page.addInitScript` (call
+`installRenderCounter(page)` before `goto` or `reload`). React calls its `onCommitFiberRoot` after every commit, in
+development and production builds. A fiber counts as rendered when it is new or its props object changed (a `memo` bailout
+keeps the old props object); a subtree React did not clone is skipped, as React DevTools does. Components are found by
+`displayName`, which a component must set explicitly because production builds minify function names
+(`TypeaheadOption.displayName = 'TypeaheadOption'`). `resetRenderCount(page)` and `renderCount(page, name)` read it.
+
 ### Against an instance
 
 Deploy first (`pnpm run deploy`). If the CSS changed, open `https://<instance>/cache.do` as an admin before the run, or the
 instance serves the previous stylesheet and the theme tests fail (see `docs/tailwind-daisyui-integration.md`, "ServiceNow
-page runtime quirks", (d)). Expected result: `224 passed`, `1 skipped` (the dev-only theme fallback test).
+page runtime quirks", (d)). Expected result: `265 passed`, `1 skipped` (the dev-only theme fallback test).
 
 The shell tests open each page through `gotoShell` (in `e2e/shell.spec.ts`). It waits until the rail nav is `position: absolute`, which only the shell's CSS gives it, so the test does not interact before the stylesheet applies. On the instance the `/uxta/` CSS can land after the first React render.
 
@@ -130,6 +146,9 @@ before a change is considered done.
    `e2e/interactions.spec.ts`. Use `pageUrl('<slug>')`, and prefer roles and labels over CSS classes.
 3. If the page depends on the ServiceNow runtime (Prototype.js, the platform's theme CSS, quirks mode), add a case to
    `e2e/runtime.spec.ts`. It runs on an instance only.
+   A test at phone width that resizes the viewport runs desktop Chromium, which ignores the page's viewport meta tag.
+   To check what a phone really does, emulate a device as the `phone device` block in `e2e/shell.spec.ts` does
+   (`devices['iPhone 13']` without its `defaultBrowserType`).
 4. Run `pnpm typecheck` (it checks `src/` and, through `e2e/tsconfig.json`, the suite) and `pnpm e2e`. A test that passes only because it checks nothing is a bug: check that it fails
    when the behaviour is broken.
 

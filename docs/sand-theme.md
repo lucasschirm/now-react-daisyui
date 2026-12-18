@@ -1,8 +1,8 @@
 # Sand theme
 
 The showcase's `sand` and `sand-dark` themes use the colours of ServiceNow's Lux (AIUX) Employee Slate experience, so the
-pages look at home on the new experience. The app ships four themes: `light` (default), `dark` (used when the browser
-prefers dark), `sand` and `sand-dark`. Sand is defined in `src/client/styles/app.css` with two `@plugin "daisyui/theme"`
+pages look at home on the new experience. The app ships four themes: `sand` (the default), `sand-dark` (the default when
+the browser prefers dark), `light` and `dark`. Sand is defined in `src/client/styles/app.css` with two `@plugin "daisyui/theme"`
 blocks; `src/client/themes.ts` lists the names and `THEME_LABELS` gives the switcher labels (Light, Dark, Sand, Sand dark).
 
 ## Source
@@ -57,11 +57,11 @@ no variable for. The plain themes take them from their own tokens, so the shell 
 
 | variable | sand | sand-dark | light | dark | no `data-theme` |
 |---|---|---|---|---|---|
-| --es-surface | #edece9 | #0d0d0c | `--color-base-300` | `--color-base-100` | `--color-base-300`, or `--color-base-100` under `prefers-color-scheme: dark` |
-| --es-card | #ffffff | `color-mix(in oklab, --color-base-content 10%, --color-base-100)` | `--color-base-100` | the same as `dark` | the same as `light` (`dark` under the media query) |
-| --es-divider | #c2c1be | #3e3e3b | `color-mix(in oklab, --color-base-content 20%, --color-base-100)` | the same | the same as `light` (dark under the media query) |
-| --es-item | `--color-secondary` | `--color-secondary` | `color-mix(in oklab, --color-base-content 10%, transparent)` | the same | the same as `light` (dark under the media query) |
-| --es-item-content | `--color-secondary-content` | `--color-secondary-content` | `--color-base-content` | the same | the same as `light` (dark under the media query) |
+| --es-surface | #edece9 | #0d0d0c | `--color-base-300` | `--color-base-100` | the same as `sand` (`sand-dark` under `prefers-color-scheme: dark`) |
+| --es-card | #ffffff | `color-mix(in oklab, --color-base-content 10%, --color-base-100)` | `--color-base-100` | the same as `dark` | the same as `sand` (`sand-dark` under `prefers-color-scheme: dark`) |
+| --es-divider | #c2c1be | #3e3e3b | `color-mix(in oklab, --color-base-content 20%, --color-base-100)` | the same | the same as `sand` (`sand-dark` under `prefers-color-scheme: dark`) |
+| --es-item | `--color-secondary` | `--color-secondary` | `color-mix(in oklab, --color-base-content 10%, transparent)` | the same | the same as `sand` (`sand-dark` under `prefers-color-scheme: dark`) |
+| --es-item-content | `--color-secondary-content` | `--color-secondary-content` | `--color-base-content` | the same | the same as `sand` (`sand-dark` under `prefers-color-scheme: dark`) |
 
 `--es-item` is the rail's active and hover pill. `sand` keeps daisyUI's `secondary`, which is the Employee Slate grey. The plain
 themes use a neutral mix instead, because their `secondary` is saturated pink.
@@ -92,8 +92,8 @@ right: its `neutral` is the light tone (`#d0cfcd`) and `neutral-content` the dar
 **How.** `app.css` changes the built-in `dark` theme with a `@plugin "daisyui/theme" { name: "dark"; … }` block. The
 block swaps dark's own two values: `--color-neutral` becomes `oklch(92% 0.004 286.32)` (dark's old `neutral-content`)
 and `--color-neutral-content` becomes `oklch(14% 0.005 285.823)` (dark's old `neutral`). daisyUI keeps every other
-`dark` value. The block also sets `prefersdark: true`, so the same values apply to the no-`data-theme` rule under
-`prefers-color-scheme: dark`. Filled `neutral` surfaces (`bg-neutral text-neutral-content`, `btn-neutral`, the rail
+`dark` value. (The block used to set `prefersdark: true`; since Sand became the default, `sand-dark` is the theme for a
+dark browser with no saved theme, and `dark` applies only when picked. See "Default theme".) Filled `neutral` surfaces (`bg-neutral text-neutral-content`, `btn-neutral`, the rail
 tooltip) become a light chip with dark text in `dark`, as they already were in `sand-dark`.
 
 Alternatives considered and rejected:
@@ -103,6 +103,32 @@ Alternatives considered and rejected:
 **Verified** on the instance (2026-12-17). The "4 - Low" badge has a contrast of 10.5:1 in `dark` (text
 `rgb(228 228 231)` on `rgb(42 48 55)`), 11.3:1 in `sand-dark` and 16.2:1 in `light`. `pnpm e2e` checks it in all four
 themes (`e2e/dashboard.spec.ts`, "the Low priority badge is readable in every theme").
+
+## Default theme
+
+**Why.** The showcase is meant to look like ServiceNow's Employee Slate, so a user who has never picked a theme gets Sand,
+not daisyUI's stock light theme. `light` and `dark` stay available in the theme menu.
+
+**How.**
+- `app.css`: the `sand` block has `default: true` and the `sand-dark` block has `prefersdark: true`. The built-in themes
+  are listed without flags (`themes: light, dark;`), and the `dark` override block no longer sets `prefersdark`. daisyUI
+  then writes Sand's variables on `:where(:root)`, which has no specificity, so a picked `data-theme` (light, dark,
+  sand-dark) always wins. Sand dark's are in `@media (prefers-color-scheme: dark) { :root:not([data-theme]) }`.
+- `app.css`, shell tokens: `:root:not([data-theme])` shares the `sand` rule (`--es-surface`, `--es-card`, `--es-divider`,
+  `--es-item`), and its copy under `prefers-color-scheme: dark` has the `sand-dark` values.
+- `index.html`, the loading overlay: the base `.app-loader` rule has Sand's surface and primary; `light` has its own rule
+  now; the no-theme rule under `prefers-color-scheme: dark` has Sand dark's colours. The overlay therefore matches the
+  page it uncovers, with no flash.
+- `themes.ts`: with no saved theme, the light/dark switch flips to `sand` or `sand-dark` (the other half of the family
+  on screen), and that becomes the saved preference.
+- A saved preference always wins over the default. The no-theme path only applies to a user who has never picked a theme
+  (and to a saved value that is not a known theme).
+
+**Verify.** `e2e/shell.spec.ts` "with no saved theme a light browser gets sand" and "…a dark browser gets sand-dark"
+check that the page has no `data-theme`, that `bg-primary` and `bg-base-100` resolve to Sand's (or Sand dark's) colours,
+the page card's surface, and the switch's state. "the switch follows prefers-color-scheme with no stored theme" checks
+the flip saves `sand`. `e2e/loading.spec.ts` checks the overlay colours with no theme (light and dark browser) and with a
+saved `light`.
 
 ## Page background and text
 

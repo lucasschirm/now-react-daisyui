@@ -5,7 +5,7 @@ import { saveThemePreference } from '../themePreference'
 
 // Shared theme state, applied as data-theme on <html>. The choice is the ServiceNow user preference
 // x_2350307_twdaisy.theme (themePreference.ts, docs/page-loading.md), so it follows the user to any browser.
-// With no theme (null), data-theme is removed, so daisyUI's defaults apply (light, or dark when the browser prefers dark).
+// With no theme (null), data-theme is removed, so daisyUI's defaults apply (sand, or sand-dark when the browser prefers dark).
 
 type ThemeState = { theme: Theme | null; setTheme: (theme: Theme | null) => void }
 
