@@ -10,6 +10,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { buildTailwindCss, cssCompatPlugin, watchTailwindCss } from '../now.tailwind.mjs'
+import { mockApiPlugin } from './mock-api.mjs'
 
 const playgroundDir = path.dirname(fileURLToPath(import.meta.url))
 const rootDir = path.resolve(playgroundDir, '..')
@@ -72,7 +73,7 @@ const port = Number(process.env.PLAYGROUND_PORT ?? 5173)
 
 export default {
     root: playgroundDir,
-    plugins: [{ ...cssCompatPlugin(), enforce: 'pre' }, react(), playgroundTailwind()],
+    plugins: [{ ...cssCompatPlugin(), enforce: 'pre' }, react(), playgroundTailwind(), mockApiPlugin()],
     server: { port, strictPort: true },
     preview: { port, strictPort: true },
     build: {

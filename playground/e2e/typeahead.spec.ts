@@ -1,37 +1,54 @@
 import { expect, test } from '@playwright/test'
 
-// The lazy Typeahead reads db_image through the Table API. The playground has no instance, so the endpoint is stubbed
-// with three names, and the test checks that the field lists the matches and picks one. See docs/playground.md.
+// The lazy Typeahead reads db_image through the Table API. The playground has no instance, so the dev and preview
+// servers answer that endpoint from playground/mock-api.mjs; these tests run against them with no stub. See docs/playground.md.
 
-const NAMES = ['chart_1.png', 'chart_2.png', 'logo.png']
+const DB_IMAGE_PATH = '/api/now/table/db_image'
 
-test('the lazy typeahead lists the stubbed images and picks one', async ({ page }) => {
-    await page.route(
-        (url) => url.pathname.endsWith('/api/now/table/db_image'),
-        async (route) => {
-            const query = new URL(route.request().url()).searchParams.get('sysparm_query') ?? ''
-            const search = /nameLIKE(.*?)\^/.exec(query)?.[1] ?? ''
-            const names = NAMES.filter((name) => name.includes(search.toLowerCase()))
-            await route.fulfill({
-                status: 200,
-                contentType: 'application/json',
-                headers: { 'X-Total-Count': String(names.length) },
-                body: JSON.stringify({ result: names.map((name) => ({ sys_id: `id-${name}`, name })) }),
-            })
-        }
-    )
+function isDbImageResponse(url: string, search: string): boolean {
+    const parsed = new URL(url)
+    return parsed.pathname === DB_IMAGE_PATH && parsed.searchParams.get('sysparm_query')?.startsWith(search) === true
+}
 
+test('the lazy typeahead lists the matching images from the mock and picks one', async ({ page }) => {
     await page.goto('/?component=typeahead&variation=lazy-search')
     const input = page.getByRole('combobox', { name: 'Image' })
     await input.click()
-    await input.fill('chart')
+    // The search is typed in upper case: the mock matches names case-insensitively.
+    const searched = page.waitForResponse((response) => isDbImageResponse(response.url(), 'nameLIKECHART'))
+    await input.fill('CHART')
+    const response = await searched
+    expect(response.status()).toBe(200)
+
+    const names = ((await response.json()) as { result: { name: string }[] }).result.map((row) => row.name)
+    expect(names.length).toBeGreaterThan(0)
+    for (const name of names) expect(name.toLowerCase()).toContain('chart')
 
     // The theme select in the navbar also has options, so the list is found by its listbox.
     const options = page.getByRole('listbox').getByRole('option')
-    await expect(options).toHaveCount(2)
-    await options.filter({ hasText: 'chart_2.png' }).click()
+    await expect(options).toHaveText(names)
+    await options.first().click()
 
-    await expect(input).toHaveValue('chart_2.png')
+    await expect(input).toHaveValue(names[0])
     await expect(page.getByRole('listbox')).toHaveCount(0)
-    await expect(page.locator('ol[aria-label="Request log"]')).toContainText('search "chart"')
+    await expect(page.locator('ol[aria-label="Request log"]')).toContainText('search "CHART"')
+})
+
+test('scrolling the paged list to the end loads the next page from the mock', async ({ page }) => {
+    await page.goto('/?component=typeahead&variation=paged-search')
+    const paged = page.locator('#paged-search')
+    const input = paged.getByRole('combobox')
+    const options = paged.getByRole('listbox').getByRole('option')
+
+    await input.click()
+    await expect(options).toHaveCount(20)
+
+    const nextPage = page.waitForResponse((response) => new URL(response.url()).searchParams.get('sysparm_offset') === '20')
+    await paged.locator('.dropdown-content').evaluate((element) => {
+        element.scrollTop = element.scrollHeight
+    })
+    const response = await nextPage
+    expect(response.status()).toBe(200)
+    expect(Number(await response.headerValue('x-total-count'))).toBeGreaterThan(40)
+    await expect(options).toHaveCount(40)
 })

@@ -120,6 +120,7 @@ playground/
   components/<slug>.tsx one file per component: its summary, docs link and variations (each with a Render)
   components/typeahead/ copies of the Typeahead's component and page helpers (imageTable.ts, wait.ts); the only subfolder
                         here, so the e2e suite's top-level .tsx scan still sees one file per component
+  mock-api.mjs          the local handlers for the instance APIs the copied demos call (see "Instance APIs" below)
   shell/                Sidebar, HomeView, ComponentView, VariationFrame, ThemeSelect, PlaygroundLink, DemoLink, NotFound
   e2e/                  the Playwright specs (their config is playwright.playground.config.ts, at the repo root)
   styles/playground.css the Tailwind entry: imports src/client/styles/app.css, adds @source for playground/
@@ -139,7 +140,8 @@ paths (relative to the repo root); the defaults are the app's paths, so the SDK 
 **Vite config.** `playground/vite.config.mjs` is plain JavaScript, like the other hook files:
 - `root` is the `playground/` folder.
 - Plugins, in order: `cssCompatPlugin()` with `enforce: 'pre'` (the same quirks-mode hover and `var()` rewrites as the
-  instance build, applied to the playground CSS), `@vitejs/plugin-react`, and `playgroundTailwind()`.
+  instance build, applied to the playground CSS), `@vitejs/plugin-react`, `playgroundTailwind()` and `mockApiPlugin()`
+  (the local handlers for the instance APIs the copied demos call, see "Instance APIs").
 - `playgroundTailwind()` generates `playground/generated/tailwind.css` in `buildStart`. In dev it then starts the
   Tailwind watcher, after that first build has finished, so the watcher never races the build for the output file. The
   watcher is killed when the server closes, on exit, and on SIGINT or SIGTERM.
@@ -155,6 +157,20 @@ paths (relative to the repo root); the defaults are the app's paths, so the SDK 
 | `pnpm playground:preview` | `vite preview --config playground/vite.config.mjs` |
 
 `pnpm typecheck` also runs `tsc --noEmit -p playground`.
+
+**Instance APIs.** A copied demo may call an instance API verbatim: the Typeahead's `imageTable.ts` reads
+`GET /api/now/table/db_image`. The playground has no instance, so `mockApiPlugin()` answers those calls under both
+`pnpm playground` and `pnpm playground:preview`, through `configureServer` and `configurePreviewServer`. The copied fetch code
+is never changed to suit the mock.
+
+- What it covers: only `GET /api/now/table/db_image`. It answers the two `sysparm_query` shapes that `imageTable.ts`
+  sends (`nameLIKE<text>^ORDERBYname^ORDERBYsys_id` and `ORDERBYname^ORDERBYsys_id`), with a case-insensitive
+  substring match, the sort by name then `sys_id`, `sysparm_limit` and `sysparm_offset`, the `X-Total-Count` header,
+  and a 150 ms delay so the loading states show. Any other query returns every row, sorted, because the encoded-query
+  language is not implemented. The fixture is 120 generated image names, 20 of them repeated, with no randomness.
+- The query logic is `queryImages()`, a pure function, tested by `scripts/test-playground-mock.mjs` (run by `pnpm test`).
+- **A copied component that calls another instance API needs a handler in `playground/mock-api.mjs`.** Add a route
+  there, with a test if its answer has logic. Never change the copied fetch code: the copy must match the showcase.
 
 **Isolation from the instance build.** Nothing in `playground/` is imported by `src/` or read by `now-sdk build`. The
 only dependency on the app is the CSS entry.
@@ -190,8 +206,8 @@ Chromium, or run `pnpm exec playwright install chromium`.
   the sidebar, and Escape closes it and returns focus to the Menu button; the shell logs no errors.
 - `demo-links.spec.ts`: a link inside a variation keeps `variation` in the URL (for `link/default` and `menu/vertical`),
   and the page still shows exactly one variation frame.
-- `typeahead.spec.ts`: the lazy Typeahead lists the matches of a stubbed `db_image` (the playground has no instance), and a
-  pick sets the field and closes the list.
+- `typeahead.spec.ts`: the lazy Typeahead lists the matches that `mock-api.mjs` returns for a search (status 200), and a
+  pick sets the field and closes the list; scrolling the paged list to its end loads a second page.
 - `variations.spec.ts`: for every file in `playground/components/`, the component page shows at least one variation with
   content, and each variation's own URL shows exactly one frame with that id, with no errors.
 
@@ -265,6 +281,20 @@ Each git worktree that runs a playground at the same time needs its own port.
   the markup into `playground/` or add a `@source` line for the file to `playground/styles/playground.css`.
 
 After a change, the dev server regenerates the CSS by itself. A built copy needs `pnpm playground:build` again.
+
+**A demo shows a load error.** The message "Could not load images." means the `db_image` request failed. In the
+playground the request is answered by `playground/mock-api.mjs`, so check the response in the browser's network panel:
+
+- a 404 means the page calls a path that no handler serves. The path is an instance API the copied demo calls: add a
+  handler to `playground/mock-api.mjs`, as section 5 says;
+- a 200 with rows the demo does not show, or a list that stops early, means the query shape is one the mock does not
+  parse. Check `nameFilter` and `queryImages` in `playground/mock-api.mjs`, and `scripts/test-playground-mock.mjs`.
+
+Check the same request with curl against a running `pnpm playground`:
+
+```sh
+curl -si 'http://localhost:5173/api/now/table/db_image?sysparm_query=nameLIKEchart%5EORDERBYname%5EORDERBYsys_id&sysparm_fields=sys_id,name&sysparm_limit=5&sysparm_offset=0'
+```
 
 **Sync-check failures.** `pnpm check:playground` prints one line per problem and exits 1. Each message names the
 component and what to change. The fix is always in `playground/`:
