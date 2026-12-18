@@ -185,7 +185,7 @@ Run these on a dev instance that the repo owner has approved. Do not use a produ
 
 1. Add the instance credential: `npx now-sdk auth --add` (interactive). In a container, use the environment-variable setup from the checklist above.
 2. Deploy: `pnpm run deploy`. Expected: exit 0, and the install summary reports success. If the CSS changed since the last deploy, open `https://<instance>/cache.do` as an admin (see "ServiceNow page runtime quirks", (d)).
-3. Run the browser suite against the instance: `E2E_BASE_URL='https://<instance>/x_2350307_twdaisy_showcase.do' E2E_USER=… E2E_PASSWORD=… pnpm e2e` (see [e2e.md](e2e.md)). Expected: `263 passed`, `1 skipped`. It covers steps 4 and 5 below, and the hover effects.
+3. Run the browser suite against the instance: `E2E_BASE_URL='https://<instance>/x_2350307_twdaisy_showcase.do' E2E_USER=… E2E_PASSWORD=… pnpm e2e` (see [e2e.md](e2e.md)). Expected: `265 passed`, `1 skipped`. It covers steps 4 and 5 below, and the hover effects.
 4. Open `https://<instance>/x_2350307_twdaisy_showcase.do` in a browser. In devtools, confirm the CSS is requested from `/uxta/…assetx` and not inlined in the JS. Confirm the CSS response is minified (no indented lines).
 5. Confirm the theme switcher changes the theme and the choice survives a reload. Confirm every `?component=<slug>` page for every slug in the registry renders. Confirm `?component=nope` shows the home page.
 6. Confirm that Tailwind preflight does not visibly clash with what `<sdk:now-ux-globals>` loads. Compare the ServiceNow chrome on the page with and without the showcase CSS, or state what you observed.

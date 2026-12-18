@@ -172,7 +172,7 @@ export default function TypeaheadPage(): JSX.Element {
 
             <DemoSection
                 title="Preselected value"
-                description="The field starts with 10on.png, an out-of-box image. Nothing is requested until the list opens; opening searches for that text, and the matching image shows the check mark."
+                description="The field starts with 10on.png, an out-of-box image. Nothing is requested until the list opens; opening lists every image, not just that one, because the selected text is not a search until the user types."
             >
                 <LazyImageDemo sectionId="preselected-value" label="Image (preselected)" initialText="10on.png" />
             </DemoSection>
