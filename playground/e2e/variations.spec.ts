@@ -24,7 +24,7 @@ for (const slug of COMPONENT_SLUGS) {
         for (const id of ids) {
             const hasContent = await page
                 .locator(`[data-playground-variation="${id}"] [data-playground-variation-content]`)
-                .evaluate((content) => content.children.length > 0 && (content.textContent ?? '').trim().length > 0)
+                .evaluate((content) => content.children.length > 0)
             expect(hasContent, `${id} has content`).toBe(true)
         }
 

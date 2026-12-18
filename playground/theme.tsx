@@ -1,5 +1,5 @@
-import { createContext, createElement, useCallback, useContext, useEffect, useState } from 'react'
-import type { ReactElement, ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import type { JSX, ReactNode } from 'react'
 
 // The daisyUI themes enabled in src/client/styles/app.css, and the playground's own theme state. Keep the list in sync
 // with src/client/themes.ts (scripts/check-source.mjs compares the two). Nothing is imported from src/client.
@@ -45,7 +45,7 @@ type ThemeState = { theme: Theme | null; setTheme: (theme: Theme | null) => void
 
 const ThemeContext = createContext<ThemeState | null>(null)
 
-export function ThemeProvider({ children }: { children: ReactNode }): ReactElement {
+export function ThemeProvider({ children }: { children: ReactNode }): JSX.Element {
     const [theme, setThemeState] = useState<Theme | null>(readSavedTheme)
 
     useEffect(() => {
@@ -59,8 +59,7 @@ export function ThemeProvider({ children }: { children: ReactNode }): ReactEleme
         setThemeState(next)
     }, [])
 
-    // createElement, not JSX: this file is .ts, and the playground's sync check reads it as a plain module.
-    return createElement(ThemeContext.Provider, { value: { theme, setTheme } }, children)
+    return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>
 }
 
 export function useTheme(): ThemeState {

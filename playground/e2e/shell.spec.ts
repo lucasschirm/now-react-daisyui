@@ -104,6 +104,17 @@ test.describe('shell', () => {
         expect(marker).toBe('kept')
     })
 
+    test('on a phone, picking a component closes the drawer', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.goto('/')
+        const drawer = page.locator('input.drawer-toggle')
+        await page.getByText('Menu', { exact: true }).click()
+        await expect(drawer).toBeChecked()
+        await page.locator(`${NAV} a[href="?component=button"]`).click()
+        await expect(page).toHaveURL(/\?component=button$/)
+        await expect(drawer).not.toBeChecked()
+    })
+
     test('the shell loads without errors', async ({ page }) => {
         const errors = collectErrors(page)
         await page.goto('/?component=button')

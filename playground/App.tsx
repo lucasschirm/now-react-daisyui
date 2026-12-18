@@ -1,4 +1,4 @@
-import { useEffect, useId } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { JSX, ReactNode } from 'react'
 import ComponentView from './shell/ComponentView'
 import HomeView from './shell/HomeView'
@@ -49,6 +49,7 @@ function Shell(): JSX.Element {
     const componentSlug = useQueryParam('component')
     const variationSlug = useQueryParam('variation')
     const drawerId = useId()
+    const [drawerOpen, setDrawerOpen] = useState(false)
     const { title, content } = resolve(componentSlug, variationSlug)
 
     useEffect(() => {
@@ -57,7 +58,13 @@ function Shell(): JSX.Element {
 
     return (
         <div className="drawer lg:drawer-open">
-            <input id={drawerId} type="checkbox" className="drawer-toggle" />
+            <input
+                id={drawerId}
+                type="checkbox"
+                className="drawer-toggle"
+                checked={drawerOpen}
+                onChange={(event) => setDrawerOpen(event.target.checked)}
+            />
             <div className="drawer-content flex min-h-screen flex-col">
                 <header className="navbar border-b border-base-300 bg-base-100">
                     <div className="navbar-start gap-2">
@@ -76,7 +83,7 @@ function Shell(): JSX.Element {
             </div>
             <div className="drawer-side">
                 <label htmlFor={drawerId} aria-label="Close navigation" className="drawer-overlay" />
-                <Sidebar component={componentSlug} variation={variationSlug} />
+                <Sidebar component={componentSlug} variation={variationSlug} onNavigate={() => setDrawerOpen(false)} />
             </div>
         </div>
     )

@@ -10,7 +10,7 @@
  *      each, ...), so for...in over an array also visits those. Use for...of or a method such as map.
  *   3. The theme list. The allowlist of themes is written in places that cannot import each other:
  *      src/client/themes.ts (the client), the Jelly block in src/client/index.html (the server render), the REST
- *      API in src/fluent/rest/theme-preference.now.ts (the saved preference) and playground/theme.ts (the local
+ *      API in src/fluent/rest/theme-preference.now.ts (the saved preference) and playground/theme.tsx (the local
  *      playground, which imports nothing from src/client). They must hold the same names.
  *
  * It is plain Node with no dependencies. Run it with `node scripts/check-source.mjs` (pnpm test runs it).
@@ -62,7 +62,7 @@ for (const file of findSourceFiles(clientDir)) {
 
 // Check 3: every quoted list of theme names must equal the one in themes.ts. The lists are found as
 // ['light', 'dark', ...] array literals that contain 'light'.
-const THEME_SOURCES = ['src/fluent/rest/theme-preference.now.ts', 'src/client/index.html', 'playground/theme.ts']
+const THEME_SOURCES = ['src/fluent/rest/theme-preference.now.ts', 'src/client/index.html', 'playground/theme.tsx']
 const themeLists = (text) =>
     [...text.matchAll(/\[((?:\s*'[a-z-]+'\s*,?)+)\]/g)]
         .map((match) => [...match[1].matchAll(/'([a-z-]+)'/g)].map((name) => name[1]))

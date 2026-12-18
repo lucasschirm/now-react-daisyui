@@ -15,7 +15,9 @@ export default function VariationFrame({ id, name, description, children }: Vari
             <div className="card-body">
                 <h2 className="card-title">{name}</h2>
                 {description && <p className="text-base-content/70">{description}</p>}
-                <div data-playground-variation-content="">{children}</div>
+                <div className="contents" data-playground-variation-content="">
+                    {children}
+                </div>
             </div>
         </section>
     )

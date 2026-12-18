@@ -45,6 +45,7 @@ pnpm playground        # http://localhost:5173/, with hot reload
 
 - **Navigation.** The sidebar lists every component by category. Opening a component shows all of its variations. A
   variation in the sidebar shows that variation alone, and "Show all" returns to the component.
+- **Phone.** Below the `lg` breakpoint the sidebar is a drawer, opened with the Menu button. Picking a link closes it.
 - **URLs.** Query strings only: `?component=<slug>` and `?component=<slug>&variation=<slug>`, for example
   `?component=button&variation=sizes`. The home page is `/`. An unknown component or variation shows a "Not found" page
   (it does not fall back to the home page), so a stale link is visible.
@@ -65,7 +66,7 @@ playground/
   main.tsx              imports ./generated/tailwind.css and renders <App />
   App.tsx               the shell: navbar, theme select, sidebar drawer, and the view for the URL
   routing.ts            query-string router (?component=, &variation=) and navigate()
-  theme.ts              the four themes, the System choice and the playground-theme storage key
+  theme.tsx             the four themes, the System choice and the playground-theme storage key
   registry.ts           the types, and the component list combined from categories/ in showcase order
   categories/*.ts       one file per showcase category, listing its components
   components/<slug>.tsx one file per component: its summary, docs link and variations (each with a Render)
@@ -134,8 +135,8 @@ Chromium, or run `pnpm exec playwright install chromium`.
 - `shell.spec.ts`: the home page lists every component; the page is in quirks mode (`document.compatMode`); the hover
   rewrite (`:where(*):hover`) is in the loaded CSS; a utility used only in `playground/shell/` is generated; unknown
   component and variation slugs show "Not found"; the theme select sets `data-theme`, keeps it across a reload and
-  removes it for System; System follows a dark OS; a sidebar link changes the URL without a reload; the shell logs no
-  errors.
+  removes it for System; System follows a dark OS; a sidebar link changes the URL without a reload; on a phone
+  (390px) picking a link closes the drawer; the shell logs no errors.
 - `variations.spec.ts`: for every file in `playground/components/`, the component page shows at least one variation with
   content, and each variation's own URL shows exactly one frame with that id, with no errors.
 

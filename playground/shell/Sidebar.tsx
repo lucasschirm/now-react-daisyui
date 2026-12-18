@@ -2,12 +2,12 @@ import type { JSX } from 'react'
 import { categories, components } from '../registry'
 import PlaygroundLink from './PlaygroundLink'
 
-type SidebarProps = { component: string | null; variation: string | null }
+type SidebarProps = { component: string | null; variation: string | null; onNavigate?: () => void }
 
 // The component list, grouped by category. The open component lists its variations.
-export default function Sidebar({ component, variation }: SidebarProps): JSX.Element {
+export default function Sidebar({ component, variation, onNavigate }: SidebarProps): JSX.Element {
     return (
-        <nav aria-label="Components" className="max-h-dvh w-72 overflow-y-auto bg-base-200 p-4">
+        <nav aria-label="Components" className="min-h-full max-h-dvh w-72 overflow-y-auto bg-base-200 p-4">
             {categories.map((category) => {
                 const items = components.filter((item) => item.category === category)
                 if (items.length === 0) return null
@@ -23,6 +23,7 @@ export default function Sidebar({ component, variation }: SidebarProps): JSX.Ele
                                         component={item.slug}
                                         className={current ? 'menu-active' : undefined}
                                         aria-current={current ? 'page' : undefined}
+                                        onNavigate={onNavigate}
                                     >
                                         {item.name}
                                     </PlaygroundLink>
@@ -37,6 +38,7 @@ export default function Sidebar({ component, variation }: SidebarProps): JSX.Ele
                                                             variation={entry.slug}
                                                             className={selected ? 'menu-active' : undefined}
                                                             aria-current={selected ? 'page' : undefined}
+                                                            onNavigate={onNavigate}
                                                         >
                                                             {entry.name}
                                                         </PlaygroundLink>
