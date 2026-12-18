@@ -92,8 +92,16 @@ component files use it for every link in a demo. It sets only `component` and ke
 link in `?component=link&variation=default` stays on that variation. `shell/PlaygroundLink.tsx` is the shell's own link
 (the sidebar, the home page, the not-found page and the "Show all" link), and it builds the whole query from the route.
 
-**The rule.** `.claude/rules/playground.md` loads when a showcase page, category file, `DemoSection` or the styles change,
-and when a file under `playground/` is read. It says to change the playground in the same commit as the showcase, and
+**Helper copies.** A showcase helper that a playground demo needs (the Typeahead's files, for example) is copied
+verbatim into `playground/components/<slug>/`, one folder per helper, and each copy is registered in
+`playground/mirrors.json`: an array of `{ "copy", "source" }` pairs of repo-relative paths. The copy is byte for byte the
+source; it is never edited to suit the playground. The `playground/components/<slug>/` folders are not scanned for
+component files (the e2e suite and the registry read only the top level of `playground/components/`), so a helper
+copy is never mistaken for a component. When the showcase source changes, copy it over the playground copy in the same
+commit. Section 6 says what the check reports when the two differ.
+
+**The rule.** `.claude/rules/playground.md` loads when a showcase page, category file, shared component (`DemoSection` and
+the rest of `src/client/components/`) or the styles change, and when a file under `playground/` is read. It says to change the playground in the same commit as the showcase, and
 to fix the playground, never the check.
 
 **Checklist for a change.**
@@ -118,8 +126,9 @@ playground/
   registry.ts           the types, and the component list combined from categories/ in showcase order
   categories/*.ts       one file per showcase category, listing its components
   components/<slug>.tsx one file per component: its summary, docs link and variations (each with a Render)
-  components/typeahead/ copies of the Typeahead's component and page helpers (imageTable.ts, wait.ts); the only subfolder
+  components/typeahead/ verbatim copies of the Typeahead's component and page helpers (see section 4); the only helper folder
                         here, so the e2e suite's top-level .tsx scan still sees one file per component
+  mirrors.json          the verbatim copies in components/<folder>/ and their showcase sources (see section 4)
   mock-api.mjs          the local handlers for the instance APIs the copied demos call (see "Instance APIs" below)
   shell/                Sidebar, HomeView, ComponentView, VariationFrame, ThemeSelect, PlaygroundLink, DemoLink, NotFound
   e2e/                  the Playwright specs (their config is playwright.playground.config.ts, at the repo root)
@@ -223,6 +232,20 @@ Vite's SSR loader and compares the two. It runs in about 0.5 seconds. It catches
   so a section renamed or removed in the showcase cannot leave a stale copy behind);
 - a different name or category for a component (**name or category mismatch**).
 
+**Mirrored-file check.** The same run (`pnpm check:playground`, and so `pnpm test`) compares each verbatim helper copy
+with its showcase source, byte for byte, and lists the files that are copies without an entry. It reads
+`playground/mirrors.json` and lists `playground/components/*/**` recursively. It catches:
+
+- a copy whose text differs from its source (**differs**), so an edit to a shared showcase helper, such as the Typeahead,
+  cannot leave the playground copy behind. The message names both paths;
+- a source that does not exist (**source missing**): it was moved or deleted, so `mirrors.json` and the copy must be updated;
+- a copy that does not exist (**copy missing**);
+- a file under `playground/components/<folder>/` that no `mirrors.json` entry names as its copy (**unregistered copy**).
+
+The unit tests of these comparisons (`compareMirrors` and `unregisteredCopies` in `scripts/playground-inventory.mjs`) are in
+`scripts/test-check-playground.mjs`. A passing run prints the number of mirrored files, for example
+`check-playground passed (69 components, 224 variations, 9 mirrored files)`.
+
 A variation the showcase does not have on purpose (an edge case added for the playground) is marked in its registry
 entry with `extra: true`. Nothing else may differ. The check exits 1 and prints one line per problem; the fix is always
 in `playground/`, never in the check. `pnpm test` runs the unit tests of the comparison
@@ -307,6 +330,13 @@ component and what to change. The fix is always in `playground/`:
 | `category is "…" in the playground but "…" in the showcase` | the component is in another category file | move the entry to the showcase's category file |
 | `showcase section "…" has no playground variation` | a `DemoSection` has no variation | add the variation, in page order, with the section title as `name` |
 | `variation "…" is not a showcase section and is not marked extra: true (…)` | a variation name no longer matches a section | rename it to the section title, remove it, or mark it `extra: true` if it is an edge case added for the playground |
+| `"…" differs from its source "…": copy the source over the copy verbatim` | a verbatim helper copy no longer matches its showcase source | copy the source file over the copy (`cp <source> <copy>`), in the same commit as the source change |
+| `mirror source "…" is missing (…moved or deleted…)` | a `mirrors.json` entry names a source that is gone | the showcase file moved or was deleted: point the entry's `source` at the new path, or remove the entry and the copy |
+| `mirror copy "…" is missing: copy "…" over it verbatim, …` | a `mirrors.json` entry names a copy that is not on disk | restore the copy from its source, or remove the entry |
+| `"…" is under playground/components/ but has no entry in playground/mirrors.json` | a helper file in a folder under `playground/components/` is not registered | copy its showcase source over it verbatim and add a `{ "copy", "source" }` entry |
+
+The mirrored-file messages name a copy and a source, not a component. Their fix is the copy of the showcase file (or the
+entry in `playground/mirrors.json`), never the check.
 
 A different kind of failure is an exception from the check itself, `parsed N of M DemoSection titles` or
 `parsed N of M entries`. The check reads the showcase source as text and stops when it cannot read every entry. The

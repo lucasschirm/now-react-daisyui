@@ -10,12 +10,12 @@
  * It exits non-zero and lists every problem. Fix the playground, never the check. Run it with
  * `pnpm check:playground`.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { createServer } from 'vite'
-import { compareInventories } from './playground-inventory.mjs'
+import { compareInventories, compareMirrors, unregisteredCopies } from './playground-inventory.mjs'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const showcaseCategoriesDir = path.join(rootDir, 'src', 'client', 'categories')
@@ -105,10 +105,49 @@ async function readPlaygroundInventory() {
     }
 }
 
+// The mirrored copies: playground/mirrors.json, each a verbatim copy of a showcase helper file. Returns the entries and
+// the problems of the comparison. A copy or source that does not exist is read as null, which compareMirrors reports.
+const mirrorsFile = path.join(playgroundDir, 'mirrors.json')
+function readMirrors() {
+    const entries = JSON.parse(readFileSync(mirrorsFile, 'utf8'))
+    return entries.map(({ copy, source }) => ({
+        copy,
+        source,
+        copyText: readText(copy),
+        sourceText: readText(source),
+    }))
+}
+
+function readText(repoPath) {
+    const file = path.join(rootDir, repoPath)
+    return existsSync(file) && statSync(file).isFile() ? readFileSync(file, 'utf8') : null
+}
+
+// Every file under a subfolder of playground/components/ (playground/components/*/**), as repo-relative paths.
+function helperFiles(dir) {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = path.join(dir, entry.name)
+        if (entry.isDirectory()) return helperFiles(full)
+        return entry.isFile() ? [path.relative(rootDir, full).split(path.sep).join('/')] : []
+    })
+}
+
+function readHelperFiles() {
+    const componentsDir = path.join(playgroundDir, 'components')
+    return readdirSync(componentsDir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .flatMap((entry) => helperFiles(path.join(componentsDir, entry.name)))
+}
+
 async function main() {
     const showcase = readShowcaseInventory()
     const playground = await readPlaygroundInventory()
-    const problems = compareInventories(showcase, playground)
+    const mirrors = readMirrors()
+    const problems = [
+        ...compareInventories(showcase, playground),
+        ...compareMirrors(mirrors),
+        ...unregisteredCopies(readHelperFiles(), mirrors),
+    ]
 
     if (problems.length > 0) {
         console.error(`check-playground failed with ${problems.length} problem(s):`)
@@ -119,7 +158,9 @@ async function main() {
     }
 
     const variationCount = showcase.reduce((total, component) => total + component.variations.length, 0)
-    console.log(`check-playground passed (${showcase.length} components, ${variationCount} variations)`)
+    console.log(
+        `check-playground passed (${showcase.length} components, ${variationCount} variations, ${mirrors.length} mirrored files)`,
+    )
 }
 
 main().catch((error) => {

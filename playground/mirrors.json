@@ -1,0 +1,38 @@
+[
+    {
+        "copy": "playground/components/typeahead/Typeahead.tsx",
+        "source": "src/client/components/typeahead/Typeahead.tsx"
+    },
+    {
+        "copy": "playground/components/typeahead/TypeaheadOption.tsx",
+        "source": "src/client/components/typeahead/TypeaheadOption.tsx"
+    },
+    {
+        "copy": "playground/components/typeahead/match.ts",
+        "source": "src/client/components/typeahead/match.ts"
+    },
+    {
+        "copy": "playground/components/typeahead/types.ts",
+        "source": "src/client/components/typeahead/types.ts"
+    },
+    {
+        "copy": "playground/components/typeahead/useDebouncedCallback.ts",
+        "source": "src/client/components/typeahead/useDebouncedCallback.ts"
+    },
+    {
+        "copy": "playground/components/typeahead/useRequestState.ts",
+        "source": "src/client/components/typeahead/useRequestState.ts"
+    },
+    {
+        "copy": "playground/components/typeahead/useScrollEnd.ts",
+        "source": "src/client/components/typeahead/useScrollEnd.ts"
+    },
+    {
+        "copy": "playground/components/typeahead/imageTable.ts",
+        "source": "src/client/pages/components/typeahead/imageTable.ts"
+    },
+    {
+        "copy": "playground/components/typeahead/wait.ts",
+        "source": "src/client/pages/components/typeahead/wait.ts"
+    }
+]

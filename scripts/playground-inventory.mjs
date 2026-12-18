@@ -57,3 +57,39 @@ function compareVariations(page, copy) {
 
     return problems
 }
+
+// Each mirror is a verbatim copy of a showcase helper file. entries: [{ copy, source, copyText, sourceText }], where
+// the texts are the file contents, or null when the file does not exist. The comparison is byte for byte.
+export function compareMirrors(entries) {
+    const problems = []
+    for (const { copy, source, copyText, sourceText } of entries) {
+        if (sourceText === null) {
+            problems.push(
+                `mirror source "${source}" is missing (the source of the copy "${copy}" was moved or deleted): update playground/mirrors.json and the copy`,
+            )
+        }
+        if (copyText === null) {
+            problems.push(
+                `mirror copy "${copy}" is missing: copy "${source}" over it verbatim, or remove its entry from playground/mirrors.json`,
+            )
+        }
+        if (copyText !== null && sourceText !== null && copyText !== sourceText) {
+            problems.push(
+                `"${copy}" differs from its source "${source}": copy the source over the copy verbatim`,
+            )
+        }
+    }
+    return problems
+}
+
+// filesOnDisk: the repo-relative paths of every file under a subfolder of playground/components/ (playground/components/*/**).
+// entries: the mirrors.json entries. A file that no entry names as its copy is a helper copy nobody keeps in sync.
+export function unregisteredCopies(filesOnDisk, entries) {
+    const registered = new Set(entries.map((entry) => entry.copy))
+    return filesOnDisk
+        .filter((file) => !registered.has(file))
+        .map(
+            (file) =>
+                `"${file}" is under playground/components/ but has no entry in playground/mirrors.json: copy its showcase source over it verbatim and add the entry`,
+        )
+}
