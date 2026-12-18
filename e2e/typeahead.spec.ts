@@ -22,6 +22,9 @@ const LONG_NAMES = [
     'a long image name with many words wider than the dropdown.png',
 ]
 
+// The preselected demo's image. Only a search for exactly this name answers it, so the counts above stay as they are.
+const PRESELECTED_NAME = '10on.png'
+
 type TableRequest = { search: string; offset: number; limit: number }
 
 // The stubbed db_image endpoint. requests lists every request the page sent; release() answers the ones waiting, or
@@ -48,7 +51,9 @@ async function stubImageTable(page: Page): Promise<ImageTable> {
         for (const { request, route } of waiting.splice(0)) {
             const matches = request.search.toLowerCase().includes('long')
                 ? LONG_NAMES
-                : IMAGE_NAMES.filter((name) => name.includes(request.search.toLowerCase()))
+                : request.search === PRESELECTED_NAME
+                  ? [PRESELECTED_NAME]
+                  : IMAGE_NAMES.filter((name) => name.includes(request.search.toLowerCase()))
             const result = matches
                 .slice(request.offset, request.offset + request.limit)
                 .map((name) => ({ sys_id: `id-${name}`, name }))
@@ -85,7 +90,10 @@ test.beforeEach(async ({ page }) => {
     await page.clock.pauseAt(T0 + 10_000)
 })
 
-function section(page: Page, id: 'lazy-search' | 'paged-search' | 'empty-search' | 'slow-search'): Locator {
+function section(
+    page: Page,
+    id: 'lazy-search' | 'paged-search' | 'empty-search' | 'slow-search' | 'preselected-value'
+): Locator {
     return page.locator(`#${id}`)
 }
 
@@ -398,10 +406,12 @@ test('the check mark keeps its size next to a wrapped name', async ({ page }) =>
     // daisyUI scales a new panel in from 0.95 in real time, which the paused clock does not stop; without motion the
     // measured sizes are final.
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    const lazy = await searchLong(page)
-    await lazy.getByRole('option', { name: LONG_NAMES[1], exact: true }).click()
-    await lazy.getByRole('button', { name: 'Show images' }).click()
-    await expect.poll(() => typedRequests().length).toBe(2)
+    // Typing the whole name marks its row as selected. A pick would not do here: reopening after a pick lists every
+    // image, and the stub's unfiltered list has no long names.
+    const lazy = section(page, 'lazy-search')
+    await input(lazy).pressSequentially(LONG_NAMES[1])
+    await page.clock.runFor(500)
+    await expect.poll(() => typedRequests().map((request) => request.search)).toEqual([LONG_NAMES[1]])
     await images.release()
     const selected = lazy.getByRole('option', { name: LONG_NAMES[1], exact: true })
     await expect(selected).toHaveAttribute('aria-selected', 'true')
@@ -469,4 +479,60 @@ test('typing in the slow demo restarts the 5 seconds', async ({ page }) => {
     await expect.poll(() => images.requests).toEqual([{ search: 'logo', offset: 0, limit: 20 }])
     await images.release()
     await expect(options(slow)).toHaveCount(10)
+})
+
+test('the preselected demo starts with its image name and requests nothing', async ({ page }) => {
+    const preselected = section(page, 'preselected-value')
+    await expect(input(preselected)).toHaveValue(PRESELECTED_NAME)
+    expect(await log(preselected)).toEqual([])
+    expect(images.requests).toEqual([])
+})
+
+// Regression: the field text used to be the search filter too, so a selected or prefilled name narrowed the list to itself.
+test('opening the preselected demo shows the whole list, not just its image', async ({ page }) => {
+    const preselected = section(page, 'preselected-value')
+    await input(preselected).focus()
+    await expect.poll(() => log(preselected)).toEqual(['open ""'])
+    await expect.poll(() => images.requests).toEqual([{ search: '', offset: 0, limit: 20 }])
+    await images.release()
+    await expect(options(preselected)).toHaveCount(20)
+    await expect(input(preselected)).toHaveValue(PRESELECTED_NAME)
+})
+
+test('after a pick, reopening shows the whole list with the pick checked', async ({ page }) => {
+    const lazy = section(page, 'lazy-search')
+    await input(lazy).focus()
+    await expect.poll(() => images.requests.length).toBe(1)
+    await images.release()
+    await input(lazy).pressSequentially('banner')
+    await page.clock.runFor(500)
+    await expect.poll(() => typedRequests()).toEqual([{ search: 'banner', offset: 0, limit: 20 }])
+    await images.release()
+    await options(lazy).filter({ hasText: 'banner_2.png' }).click()
+    await expect(input(lazy)).toHaveValue('banner_2.png')
+    await lazy.getByRole('button', { name: 'Show images' }).click()
+    await expect.poll(async () => (await log(lazy)).at(-1)).toBe('open ""')
+    await expect.poll(() => images.requests.at(-1)).toEqual({ search: '', offset: 0, limit: 20 })
+    await images.release()
+    await expect(options(lazy)).toHaveCount(20)
+    await expect(options(lazy).filter({ hasText: 'banner_2.png' })).toHaveAttribute('aria-selected', 'true')
+    await expect(input(lazy)).toHaveValue('banner_2.png')
+})
+
+test('after a pick, the next page keeps the empty filter', async ({ page }) => {
+    const paged = section(page, 'paged-search')
+    await input(paged).focus()
+    await expect.poll(() => images.requests.length).toBe(1)
+    await images.release()
+    await input(paged).pressSequentially('banner')
+    await page.clock.runFor(250)
+    await expect.poll(() => typedRequests()).toEqual([{ search: 'banner', offset: 0, limit: 20 }])
+    await images.release()
+    await options(paged).filter({ hasText: 'banner_2.png' }).click()
+    await paged.getByRole('button', { name: 'Show images' }).click()
+    await expect.poll(() => images.requests.at(-1)).toEqual({ search: '', offset: 0, limit: 20 })
+    await images.release()
+    await expect(options(paged)).toHaveCount(20)
+    await scrollToEnd(paged)
+    await expect.poll(async () => (await log(paged)).at(-1)).toBe('page 2 ""')
 })

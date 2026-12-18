@@ -140,9 +140,10 @@ test('a picked theme is saved with PUT', async ({ page, themePreference }) => {
     await page.goto(pageUrl())
     await expect(page.locator(LOADER)).toHaveCount(0)
     const put = page.waitForRequest((request) => request.url().includes('/api/x_2350307_twdaisy/theme') && request.method() === 'PUT')
+    // With no saved theme the page shows Sand, so the switch flips to Sand dark.
     await page.locator('nav[aria-label="Sidebar Navigation"] [role="switch"]').click()
-    expect((await put).postDataJSON()).toEqual({ theme: 'dark' })
-    await expect.poll(() => themePreference.saved).toEqual(['dark'])
+    expect((await put).postDataJSON()).toEqual({ theme: 'sand-dark' })
+    await expect.poll(() => themePreference.saved).toEqual(['sand-dark'])
 })
 
 test('the overlay still clears when the stylesheet fails to load', async ({ page }) => {
@@ -188,4 +189,39 @@ test('with reduced motion the overlay is hidden at once, without a fade', async 
     await page.goto(pageUrl())
     await expect(page.locator(LOADER)).toHaveCount(0)
     expect((await revealOf(page)).loaderOpacityAtDone).toBe('0')
+})
+
+// The overlay is styled by index.html's own <style>, before Tailwind loads. Its colours must match the theme the page
+// then shows, so the reveal does not flash: with no saved theme that is Sand, or Sand dark when the browser prefers dark.
+async function overlayColours(page: Page): Promise<{ background: string; color: string }> {
+    return page.evaluate(() => {
+        const probe = document.createElement('div')
+        probe.className = 'app-loader'
+        document.body.appendChild(probe)
+        const style = getComputedStyle(probe)
+        const colours = { background: style.backgroundColor, color: style.color }
+        probe.remove()
+        return colours
+    })
+}
+
+for (const [scheme, theme, background, color] of [
+    ['light', 'sand', 'rgb(237, 236, 233)', 'rgb(14, 78, 105)'],
+    ['dark', 'sand-dark', 'rgb(13, 13, 12)', 'rgb(227, 226, 223)'],
+] as const) {
+    test(`with no saved theme the overlay uses ${theme} in a ${scheme} browser`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.goto(pageUrl())
+        await expect(page.locator(LOADER)).toHaveCount(0)
+        await expect(page.locator('html')).not.toHaveAttribute('data-theme')
+        expect(await overlayColours(page)).toEqual({ background, color })
+    })
+}
+
+test('a saved light theme keeps the light overlay', async ({ page, themePreference }) => {
+    themePreference.theme = 'light'
+    await page.goto(pageUrl())
+    await expect(page.locator(LOADER)).toHaveCount(0)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+    expect(await overlayColours(page)).toEqual({ background: 'rgb(238, 238, 238)', color: 'rgb(61, 61, 61)' })
 })

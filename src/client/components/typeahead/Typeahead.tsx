@@ -35,6 +35,10 @@ export default function Typeahead<T>({
     // the click handler, and both would otherwise see open === false and open the popover twice.
     const openRef = useRef(false)
     const [activeIndex, setActiveIndex] = useState(-1)
+    // The text the user typed, kept apart from value (the field's text). After a pick, or a value the page set, the two
+    // differ and the list browses with no filter, instead of narrowing to the selected label.
+    const [filter, setFilter] = useState('')
+    const search = filter === value ? filter : ''
 
     const requests = useRequestState(items, lazy?.loading)
     const debounce = useDebouncedCallback(
@@ -43,7 +47,7 @@ export default function Typeahead<T>({
     )
 
     // Lazy mode shows the items as given; the consumer already searched for the text.
-    const { shown, highlight } = lazy ? { shown: items, highlight: value.trim().toLowerCase() } : matchItems(items, value, getLabel)
+    const { shown, highlight } = lazy ? { shown: items, highlight: search.trim().toLowerCase() } : matchItems(items, search, getLabel)
     const loading = open && requests.loading
     const showList = open && !loading && shown.length > 0
     const active = showList && activeIndex < shown.length ? activeIndex : -1
@@ -65,7 +69,7 @@ export default function Typeahead<T>({
         setOpen(true)
         if (lazy && reason !== 'typing') {
             requests.start('search')
-            lazy.onPopoverOpened({ search: value, signal: requests.signal() })
+            lazy.onPopoverOpened({ search, signal: requests.signal() })
         }
     }
 
@@ -81,16 +85,18 @@ export default function Typeahead<T>({
     function loadNextPage() {
         if (!pagination || !hasMore || !openRef.current || requests.busy()) return
         requests.start('page')
-        pagination.onScrollEnd({ search: value, page: pagination.page + 1, signal: requests.signal() })
+        pagination.onScrollEnd({ search, page: pagination.page + 1, signal: requests.signal() })
     }
 
     function pick(item: T) {
+        setFilter('')
         onValueChange(getLabel(item))
         onSelect?.(item)
         closePopover()
     }
 
     function onInputChange(event: ChangeEvent<HTMLInputElement>) {
+        setFilter(event.target.value)
         onValueChange(event.target.value)
         openPopover('typing')
         setActiveIndex(-1)
@@ -137,6 +143,7 @@ export default function Typeahead<T>({
                 closePopover()
             } else if (value) {
                 event.preventDefault()
+                setFilter('')
                 onValueChange('')
             }
         }

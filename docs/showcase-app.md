@@ -23,7 +23,8 @@ The page card is the only scroll container, so the page does not scroll sideways
 - **Theme persistence as a ServiceNow user preference.** The choice is the user preference `x_2350307_twdaisy.theme`,
   so it follows the user to any browser. The server renders it into `<html data-theme>` with Jelly, so the first paint
   already has it. A scripted REST API saves it. See `page-loading.md`.
-  With no saved theme, `data-theme` is removed, so daisyUI's defaults apply (light, or dark when the browser prefers dark).
+  With no saved theme, `data-theme` is removed, so daisyUI's defaults apply (sand, or sand-dark when the browser prefers
+  dark; see `docs/sand-theme.md`, "Default theme").
   A saved value that is not in `themes` is rendered as no theme, so the page falls back to the defaults. The REST API
   rejects unknown themes.
   The themes are `light`, `dark`, `sand` and `sand-dark`. Sand is ServiceNow's Next Experience palette; see `sand-theme.md`.
@@ -97,7 +98,8 @@ Seven pages: Button, Dropdown, Typeahead, FAB / Speed Dial, Modal, Swap, Theme C
   no key handling.
 - **Typeahead** sits right after Dropdown, because it is built on the daisyUI dropdown, and links to the Dropdown docs. It is not
   a daisyUI component: it is the shared combobox in `components/typeahead/`, in lazy mode, reading the instance's `db_image`
-  table. Four demos: lazy search, paged search, an empty search state and a 5-second loading state. See `docs/typeahead.md`.
+  table. Five demos: lazy search, paged search, an empty search state, a 5-second loading state and a preselected value
+  (`10on.png`). See `docs/typeahead.md`.
 - **Needs JavaScript (`showModal`):** Modal. The button calls `showModal()` on a ref, and Escape comes from the native dialog. A click
   on the backdrop (the `<dialog>` itself, not the `.modal-box`) calls `close()`.
 - **Pure CSS swap, React state for text:** Swap. The toggle is a hidden checkbox inside a label, so the CSS swaps the on and off content

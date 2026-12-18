@@ -10,7 +10,7 @@ paths:
 
 - Keep `app.css` the only CSS source; never add another stylesheet, because `main.tsx` imports only the generated output of this one.
 - Add a design value as a token first: a CSS variable per theme in `@layer base`, exposed through `@theme inline` as `--color-*`, then use it as a utility (`bg-es-surface`). Follow the `--es-*` tokens as the example.
-- Give every new theme variable a value for all four themes: `sand`, `sand-dark`, `light` (with `:root:not([data-theme])`) and `dark` (with the no-theme rule under `prefers-color-scheme: dark`).
+- Give every new theme variable a value for all four themes: `sand` (with `:root:not([data-theme])`, because Sand is the default), `sand-dark` (with the no-theme rule under `prefers-color-scheme: dark`), `light` and `dark`.
 - Derive values from daisyUI variables (`var(--color-base-content)`, `color-mix(in oklab, …)`) instead of new literals, except for the Sand palette, which is pinned to ServiceNow's values (`docs/sand-theme.md`).
 - Use `@utility` for a reusable multi-property pattern that utilities cannot express; never write a plain class selector (`.my-card { … }`) for it.
 - Keep `@apply` inside `@utility` blocks only; in components, write the utilities in `className`.

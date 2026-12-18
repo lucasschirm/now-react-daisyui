@@ -1,6 +1,7 @@
 // Public props of the Typeahead combobox. See docs/typeahead.md.
 
-// What a lazy callback receives: the input text (possibly empty), and a signal that aborts when the user moves on (a new
+// What a lazy callback receives: the search, which is the text the user typed, or empty after a pick or a value the page
+// set (docs/typeahead.md, "The filter is not the value"), and a signal that aborts when the user moves on (a new
 // keystroke, a new request, or closing the popover), so the consumer can cancel or ignore the response.
 export type TypeaheadRequest = { search: string; signal: AbortSignal }
 
@@ -18,8 +19,8 @@ export type TypeaheadPagination = {
 export type TypeaheadLazy = {
     // Called with the text once typing stops for debounceMs.
     onSearch: (request: TypeaheadRequest) => void
-    // Called with the current text (even if empty) whenever the user opens the popover by focus, the chevron or the arrow
-    // keys. Opening by typing calls onSearch instead.
+    // Called with the search (the typed text, or empty after a pick or a value the page set) whenever the user opens the
+    // popover by focus, the chevron or the arrow keys. Opening by typing calls onSearch instead.
     onPopoverOpened: (request: TypeaheadRequest) => void
     // Default 500.
     debounceMs?: number
@@ -36,7 +37,8 @@ export type TypeaheadProps<T> = {
     // The chevron button's accessible name, e.g. 'Show people'.
     toggleLabel: string
     placeholder?: string
-    // The input text (controlled).
+    // The input text (controlled). Store the text from onValueChange unchanged: a value that differs from what the user
+    // typed reads as set by the page, so reopening and the next page then use an empty search.
     value: string
     onValueChange: (text: string) => void
     items: readonly T[]

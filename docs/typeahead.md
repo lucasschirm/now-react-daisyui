@@ -55,7 +55,7 @@ virtual list also conflicts with `aria-activedescendant`, which needs the active
 | `components/typeahead/useDebouncedCallback.ts` | The debounce, with cancel and unmount cleanup |
 | `components/typeahead/useRequestState.ts` | The pending request, inferred `loading`/`loadingMore`, the `AbortController` |
 | `components/typeahead/useScrollEnd.ts` | The `IntersectionObserver` on the last row |
-| `pages/components/TypeaheadPage.tsx` | The showcase page: four lazy demos, each with a request log |
+| `pages/components/TypeaheadPage.tsx` | The showcase page: five lazy demos, each with a request log |
 | `pages/components/typeahead/imageTable.ts` | The search demos' data source: `db_image` through the Table API |
 | `pages/components/typeahead/wait.ts` | An abortable delay, for the empty and slow demos |
 
@@ -79,14 +79,31 @@ virtual list also conflicts with `aria-activedescendant`, which needs the active
 `onScrollEnd` only exists inside `pagination`, whose `page` and `totalPages` are required, so TypeScript stops a consumer from
 turning on infinite scroll without them. An option is selected when its label equals `value`.
 
+### The filter is not the value
+
+The Typeahead keeps the text the user typed (its filter) apart from `value`, the field's text. While the user types, they
+are the same and the filter is the search. After a pick, or when the page sets `value` (a prefilled field, a reset), they
+differ, and the search is empty: the list browses every item, with the selected one checked when it is in the list. Typing
+again makes the typed text the filter. Before this, `value` was the filter too, so opening a field that held a selected or
+prefilled name searched for that name, and the list showed only the selected item. The rule is in `Typeahead.tsx`
+(`search`), and it covers `onPopoverOpened`, `onScrollEnd` and the local filter alike.
+
+The rule compares the typed text with `value`, so a consumer must store the text from `onValueChange` unchanged. One that
+trims or uppercases it would make typed text read as set by the page: in local mode the list would stop filtering, and in
+lazy mode the highlight, reopening and the next page would use an empty search while `onSearch` still gets the typed text.
+
+Text the user types that equals an item's name stays a filter: in lazy mode reopening searches for it and the list narrows
+to that item, while in local mode `matchItems` lists every item for text that is exactly one label.
+
 ### The lazy flows
 
 1. **Search.** A keystroke calls `onValueChange`, opens the popover, aborts the request in flight, and shows "Searching…" at once.
    When typing stops for `debounceMs` (500 by default), `onSearch` gets the text and a new signal. The consumer answers with a
    new `items` array: the list shows it, or "No matches" when it is empty.
-2. **Open.** Opening by focus, the chevron or the arrow keys calls `onPopoverOpened` with the current text, even when empty,
-   and shows "Searching…" until `items` changes. Opening by typing goes through the debounce instead, so a keystroke never
-   sends two requests. A chevron click on an unfocused field opens once: the focus handler and the click handler share a ref.
+2. **Open.** Opening by focus, the chevron or the arrow keys calls `onPopoverOpened` with the filter (the typed text, or
+   empty after a pick or a value the page set), and shows "Searching…" until `items` changes. Opening by typing goes through
+   the debounce instead, so a keystroke never sends two requests. A chevron click on an unfocused field opens once: the focus
+   handler and the click handler share a ref.
 3. **Close.** Blur, Escape and a pick close the popover, cancel the debounce and abort the request in flight. Reopening asks
    again through `onPopoverOpened`.
 4. **Pages.** While `page < totalPages`, the list ends with a "Loading more…" row. When it comes within 64px of the bottom of
@@ -133,7 +150,7 @@ hyphen fits. `min-w-0` is not needed for this, and the row's gap comes from dais
 
 ### The demos
 
-The page has four demos, each a lazy Typeahead with its own request log (`open "…"`, `search "…"`, `page N "…"`):
+The page has five demos, each a lazy Typeahead with its own request log (`open "…"`, `search "…"`, `page N "…"`):
 
 | Demo | Section id | Source | Shows |
 |---|---|---|---|
@@ -141,10 +158,16 @@ The page has four demos, each a lazy Typeahead with its own request log (`open "
 | Paged search | `paged-search` | `db_image`, pages of 20 | `debounceMs={250}` and `onScrollEnd` |
 | Empty search state | `empty-search` | no rows, answered after 300 ms; no request | "No matches" for every open and search |
 | Loading state | `slow-search` | waits 5 s, then `db_image` | "Searching…" for at least 5 s; a keystroke or closing the list aborts the wait |
+| Preselected value | `preselected-value` | `db_image`, page 1 only | a field that starts filled: `10on.png` (an out-of-box image); opening lists every image, not just that one |
 
 The slow demo waits first and reads `db_image` after, so a cancelled wait sends no request at all. Both delays use
 `wait(ms, signal)`, which rejects with an `AbortError` on abort, as `fetch` does, so the demo's existing abort handling
 covers it.
+
+The preselected demo only starts its text state at `10on.png`; `value` is the field's text, so that is all a preselected
+value takes. Nothing calls back when the page renders: the first request is `onPopoverOpened` with `search: ""` when the
+list opens (see "The filter is not the value"), so the list shows the first page of images, and `10on.png` is checked when it
+is among them.
 
 ### The db_image source
 
@@ -169,6 +192,8 @@ debounce (500 ms and 250 ms), the loading and "No matches" states, aborts, the `
 page, and reopening after a failure), `onPopoverOpened`, cancel
 on close, appending pages (same DOM nodes, same scroll position, exactly 20 row renders), the last page, a sentinel that stays
 visible, no wrap while pages remain, a new search starting at page 1, and long names (no sideways overflow at 1280px and
-375px, the check mark keeping its 16px, a two-line active row fully in view), the empty demo (No matches, no request)
-and the slow demo (Searching until 5 s have passed, and a keystroke restarting the wait). `e2e/dashboard.spec.ts` checks that moving the
+375px, the check mark keeping its 16px, a two-line active row fully in view), the empty demo (No matches, no request),
+the slow demo (Searching until 5 s have passed, and a keystroke restarting the wait), the preselected demo (its text
+before any request, and opening it listing every image), and the filter apart from the value (after a pick, reopening lists
+every image with the pick checked, and the next page keeps the empty search). `e2e/dashboard.spec.ts` checks that moving the
 active option renders one row, then two.
