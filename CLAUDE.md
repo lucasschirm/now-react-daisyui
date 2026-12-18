@@ -87,7 +87,7 @@ The installed SDK ships detailed guides in `node_modules/@servicenow/sdk/docs/`,
 
 ## Rules and skills for agents
 
-`.claude/rules/` holds the coding rules (styling, CSS, React + TypeScript, HTML and accessibility, code quality, ServiceNow runtime). Each one loads only when a matching file is read. `.claude/skills/` holds two vendored skills: daisyUI's official skill and Vercel's React best practices, pinned in `.claude/skills/VENDORED.md`. See `docs/agent-rules.md`.
+`.claude/rules/` holds the coding rules (styling, CSS, React + TypeScript, HTML and accessibility, code quality, ServiceNow runtime, playground). Each one loads only when a matching file is read. `.claude/skills/` holds two vendored skills: daisyUI's official skill and Vercel's React best practices, pinned in `.claude/skills/VENDORED.md`. See `docs/agent-rules.md`.
 
 ## Rule: document every implementation in `docs/`
 

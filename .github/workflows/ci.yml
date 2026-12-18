@@ -48,8 +48,8 @@ jobs:
       - name: Check CSS
         run: pnpm check:css
 
-  # Any playground failure fails this job: a type or build error in playground/, a failed sync check (in the build job),
-  # or a failed browser test. The suite runs the built copy: CI is set, so Playwright starts vite preview.
+  # This job fails on a playground build error or a failed browser test. The build job fails on a playground type error
+  # or sync-check drift. The suite runs the built copy: CI is set, so Playwright starts vite preview.
   playground:
     name: Playground
     runs-on: ubuntu-latest
