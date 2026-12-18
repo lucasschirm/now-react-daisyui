@@ -1,0 +1,199 @@
+# Typeahead
+
+`src/client/components/typeahead/` holds a reusable combobox (ARIA APG, list autocomplete) built from the daisyUI `dropdown`,
+`input` and `menu`. It has two modes:
+
+- **Local:** it filters the `items` it is given. The Dashboard's "Assigned to" filter uses it.
+- **Lazy:** the consumer loads the data. The component makes no request. It tells the consumer what the user did through
+  callbacks, shows a loading state, and renders what the consumer passes back. The Typeahead page
+  (`?component=typeahead`, listed right after Dropdown) shows it, with demos that read the instance's `db_image` table.
+
+## Why
+
+The Dashboard's assignee filter was a one-off component (`AssigneeTypeahead.tsx`) that could only filter a list held in memory.
+Most ServiceNow pickers search a table, so the combobox needed lazy loading, debounced search and infinite scroll. The
+component must not own the request: the consumer chooses the table, the query and the error handling.
+
+### Constraints found along the way
+
+- **No new dependency.** The project rules ask before adding one, so there is no data-fetching or virtualization library.
+- **Inferred loading.** The request is the consumer's, so the component cannot know when it ends. It treats a new `items`
+  array as the answer. A request that fails would then never end, so `lazy.loading` can override the inferred state.
+- **Stale answers.** The user keeps typing while a request is in flight. Each callback gets an `AbortSignal`, and a newer
+  keystroke, a new request or closing the popover aborts it, so the consumer can cancel the fetch or drop the answer.
+- **Debounce and inline callbacks.** react-bootstrap-typeahead documents that a new `onSearch` function on each render
+  cancels its debounce. Here the debounce reads the latest callback from a ref, so inline arrow props are safe.
+- **IntersectionObserver reports changes only.** When a page arrives and the end of the list is still visible (a short page,
+  or a tall panel), the observer would never fire again. React Aria re-observes its load-more sentinel for the same reason.
+  `useScrollEnd` recreates the observer whenever the item count changes.
+- **Appending must keep the DOM.** MUI's Autocomplete has reports of the list jumping to the top when options are appended.
+  Rows use stable keys (`getKey`), so React keeps every existing node, and the scroll position and the active option stay.
+
+### Alternatives considered
+
+| Library | Pattern | Used here |
+|---|---|---|
+| react-bootstrap-typeahead `AsyncTypeahead` | Consumer owns the request: `onSearch`, `isLoading`, `delay` | Callback-only API with a debounce prop |
+| react-select-async-paginate | `loadOptions(search, loaded, { page })` returning `hasMore` | Page contract: `page` and `totalPages` |
+| React Aria `ComboBox` | `loadingState` (`loading` and `loadingMore`), `onLoadMore`, a sentinel, an `AbortSignal` per load | Two loading states, the sentinel, abort signals |
+| MUI Autocomplete, Headless UI v2, TanStack Virtual | Virtualize 1,000 to 100,000+ options | Not used (see below) |
+
+**Virtualization is out of scope.** Pages arrive 20 at a time, and memoized rows make an append cost the new rows only. A
+virtual list also conflicts with `aria-activedescendant`, which needs the active option in the DOM. Revisit it, with
+`@tanstack/react-virtual` (a new dependency, so ask first), if a consumer keeps more than about 1,000 rows loaded.
+
+## How
+
+### Files
+
+| File | Responsibility |
+|---|---|
+| `components/typeahead/types.ts` | The public props: `TypeaheadProps<T>`, `TypeaheadLazy`, `TypeaheadPagination`, `TypeaheadRequest` |
+| `components/typeahead/Typeahead.tsx` | The combobox: open state, the active option, the keyboard, the panel states, wiring to the hooks |
+| `components/typeahead/TypeaheadOption.tsx` | One memoized `<li role="option">` with the match highlight |
+| `components/typeahead/match.ts` | The local filter rule and the highlight split |
+| `components/typeahead/useDebouncedCallback.ts` | The debounce, with cancel and unmount cleanup |
+| `components/typeahead/useRequestState.ts` | The pending request, inferred `loading`/`loadingMore`, the `AbortController` |
+| `components/typeahead/useScrollEnd.ts` | The `IntersectionObserver` on the last row |
+| `pages/components/TypeaheadPage.tsx` | The showcase page: five lazy demos, each with a request log |
+| `pages/components/typeahead/imageTable.ts` | The search demos' data source: `db_image` through the Table API |
+| `pages/components/typeahead/wait.ts` | An abortable delay, for the empty and slow demos |
+
+### The props
+
+```ts
+<Typeahead<T>
+    label listLabel toggleLabel placeholder?      // visible label, listbox name, chevron name
+    value onValueChange                           // the input text, controlled
+    items getKey getLabel onSelect?               // the options; a pick calls onValueChange(getLabel(item)) then onSelect
+    lazy?={{                                      // set = lazy mode
+        onSearch({ search, signal })              // typing stopped for debounceMs
+        onPopoverOpened({ search, signal })       // opened by focus, the chevron or the arrow keys (not by typing)
+        debounceMs?                               // default 500 (DEFAULT_DEBOUNCE_MS)
+        loading?                                  // overrides the inferred state, e.g. false after a failure
+        pagination?: { page, totalPages, onScrollEnd({ search, page, signal }) }  // page = the next page
+    }}
+/>
+```
+
+`onScrollEnd` only exists inside `pagination`, whose `page` and `totalPages` are required, so TypeScript stops a consumer from
+turning on infinite scroll without them. An option is selected when its label equals `value`.
+
+### The filter is not the value
+
+The Typeahead keeps the text the user typed (its filter) apart from `value`, the field's text. While the user types, they
+are the same and the filter is the search. After a pick, or when the page sets `value` (a prefilled field, a reset), they
+differ, and the search is empty: the list browses every item, with the selected one checked when it is in the list. Typing
+again makes the typed text the filter. Before this, `value` was the filter too, so opening a field that held a selected or
+prefilled name searched for that name, and the list showed only the selected item. The rule is in `Typeahead.tsx`
+(`search`), and it covers `onPopoverOpened`, `onScrollEnd` and the local filter alike.
+
+The rule compares the typed text with `value`, so a consumer must store the text from `onValueChange` unchanged. One that
+trims or uppercases it would make typed text read as set by the page: in local mode the list would stop filtering, and in
+lazy mode the highlight, reopening and the next page would use an empty search while `onSearch` still gets the typed text.
+
+Text the user types that equals an item's name stays a filter: in lazy mode reopening searches for it and the list narrows
+to that item, while in local mode `matchItems` lists every item for text that is exactly one label.
+
+### The lazy flows
+
+1. **Search.** A keystroke calls `onValueChange`, opens the popover, aborts the request in flight, and shows "Searching…" at once.
+   When typing stops for `debounceMs` (500 by default), `onSearch` gets the text and a new signal. The consumer answers with a
+   new `items` array: the list shows it, or "No matches" when it is empty.
+2. **Open.** Opening by focus, the chevron or the arrow keys calls `onPopoverOpened` with the filter (the typed text, or
+   empty after a pick or a value the page set), and shows "Searching…" until `items` changes. Opening by typing goes through
+   the debounce instead, so a keystroke never sends two requests. A chevron click on an unfocused field opens once: the focus
+   handler and the click handler share a ref.
+3. **Close.** Blur, Escape and a pick close the popover, cancel the debounce and abort the request in flight. Reopening asks
+   again through `onPopoverOpened`.
+4. **Pages.** While `page < totalPages`, the list ends with a "Loading more…" row. When it comes within 64px of the bottom of
+   the panel, `onScrollEnd` gets `page + 1`. The consumer appends that page to `items` (a new array) and updates `page`. Only
+   one page request runs at a time; a new search starts again at page 1 (the consumer resets `page`). ArrowDown on the last
+   loaded option does not wrap while pages remain; scrolling it into view loads the next page.
+5. **Failure.** The consumer passes `lazy.loading={false}` after a failed request and shows its own error. The loading rows go
+   away, and nothing loads more pages on its own (no "Loading more…" row, no retry loop) until the next search or open. The
+   consumer clears the flag when it starts the next request (the demo does it in each request and on typing), so that
+   request shows its loading state again.
+
+### Loading state
+
+`useRequestState` records `{ kind, snapshot: items }` when a request starts. During render, `loading` is "a search or open
+request is pending and `items` is still the snapshot", and `loadingMore` is the same for a page request. The rows show
+`loading loading-spinner loading-sm`. While searching, the panel shows "Searching…" instead of the listbox, so
+`aria-expanded` is false and `aria-controls` points at nothing. While loading more, the listbox has `aria-busy="true"`. The
+live region says "Searching", "N results" or "No matches".
+
+### Rendering only what changed
+
+`TypeaheadOption` is wrapped in `memo`, and its props are primitives: `id`, `index`, `label`, `highlight`, `active`,
+`selected`. It takes no callbacks: one `onMouseDown` on the `<ul>` finds the row through `data-index`. Appending a page of 20
+renders 20 rows, and moving the active option renders the two rows involved. The active row's item gets `menu-focus`, so it
+has the same colour as the mouse hover.
+
+### Long labels
+
+A label wider than the dropdown wraps onto more lines; the panel never scrolls sideways. Each row is a flex item, and a
+flex item never shrinks below its min-content width, which for a name with no space or hyphen (a file name such as
+`long_image_name.png`, or an ID) is the whole name. On the instance, two such names made the 240px panel 392px wide and
+scroll sideways. The label span has `wrap-anywhere`: `overflow-wrap: anywhere` counts a break inside a word when the
+browser works out the min-content width, so the label can shrink, and it breaks inside a word only where no space or
+hyphen fits. `min-w-0` is not needed for this, and the row's gap comes from daisyUI's `.menu` item style. The check mark has `shrink-0`, or the label squeezes it
+(it fell to 7px in the test). `aria-label` keeps the whole name for screen readers.
+
+| Rejected | Why |
+|---|---|
+| `break-all` | Breaks every word mid-word, even when a space or hyphen would do |
+| `wrap-break-word` (`overflow-wrap: break-word`) | Does not lower the min-content width, so the row still grows and the panel still scrolls |
+| `truncate` | Hides the end of the name |
+| `hyphens-auto` | Needs a language dictionary, and does not hyphenate file names or IDs |
+| `overflow-x-hidden` on the panel | Hides the overflow instead of wrapping it |
+
+### The demos
+
+The page has five demos, each a lazy Typeahead with its own request log (`open "…"`, `search "…"`, `page N "…"`):
+
+| Demo | Section id | Source | Shows |
+|---|---|---|---|
+| Lazy search | `lazy-search` | `db_image`, page 1 only | debounce (500 ms), Searching, results, and the failure path |
+| Paged search | `paged-search` | `db_image`, pages of 20 | `debounceMs={250}` and `onScrollEnd` |
+| Empty search state | `empty-search` | no rows, answered after 300 ms; no request | "No matches" for every open and search |
+| Loading state | `slow-search` | waits 5 s, then `db_image` | "Searching…" for at least 5 s; a keystroke or closing the list aborts the wait |
+| Preselected value | `preselected-value` | `db_image`, page 1 only | a field that starts filled: `10on.png` (an out-of-box image); opening lists every image, not just that one |
+
+The slow demo waits first and reads `db_image` after, so a cancelled wait sends no request at all. Both delays use
+`wait(ms, signal)`, which rejects with an `AbortError` on abort, as `fetch` does, so the demo's existing abort handling
+covers it.
+
+The preselected demo only starts its text state at `10on.png`; `value` is the field's text, so that is all a preselected
+value takes. Nothing calls back when the page renders: the first request is `onPopoverOpened` with `search: ""` when the
+list opens (see "The filter is not the value"), so the list shows the first page of images, and `10on.png` is checked when it
+is among them.
+
+### The db_image source
+
+`imageTable.ts` calls `GET /api/now/table/db_image` with `sysparm_query=nameLIKE<text>^ORDERBYname^ORDERBYsys_id` (names
+repeat in `db_image`, so `sys_id` breaks ties and offset pages never overlap or skip a row), `sysparm_fields=sys_id,name`,
+`sysparm_limit` and `sysparm_offset`, and reads `X-Total-Count` for `totalPages`. A `^` in the text is dropped, because it would
+add encoded-query conditions. On an instance it sends `X-UserToken: window.g_ck`, the SDK's documented pattern for UI pages. The
+dev server's proxy authenticates on its own and has no `g_ck`. Every user can read `db_image`. The page logs each callback
+(`open "…"`, `search "…"`, `page N "…"`) next to its demo.
+
+## Verify
+
+```sh
+pnpm typecheck && pnpm test
+pnpm build && pnpm check:css        # check:css requires .menu-focus, .loading-sm and .wrap-anywhere
+pnpm e2e typeahead.spec.ts dashboard.spec.ts
+```
+
+`e2e/typeahead.spec.ts` stubs `db_image` with `page.route` (120 fixed names), holds each response until the test calls
+`release()`, and runs the debounce on Playwright's clock, so the results do not depend on the instance's data. It covers the
+debounce (500 ms and 250 ms), the loading and "No matches" states, aborts, the `loading` override (a failed search, a failed
+page, and reopening after a failure), `onPopoverOpened`, cancel
+on close, appending pages (same DOM nodes, same scroll position, exactly 20 row renders), the last page, a sentinel that stays
+visible, no wrap while pages remain, a new search starting at page 1, and long names (no sideways overflow at 1280px and
+375px, the check mark keeping its 16px, a two-line active row fully in view), the empty demo (No matches, no request),
+the slow demo (Searching until 5 s have passed, and a keystroke restarting the wait), the preselected demo (its text
+before any request, and opening it listing every image), and the filter apart from the value (after a pick, reopening lists
+every image with the pick checked, and the next page keeps the empty search). `e2e/dashboard.spec.ts` checks that moving the
+active option renders one row, then two.

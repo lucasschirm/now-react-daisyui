@@ -5,7 +5,7 @@ import { THEME_LABELS, themes } from '../../themes'
 
 // daisyUI's theme-controller is global by design: its CSS keys off `:root:has(input.theme-controller:checked)`, so any
 // theme-controller on the page changes the whole app, not just this demo box. Every input here is controlled by
-// useTheme(), so the page, the Theme menu in the sidebar and localStorage (`showcase-theme`) all stay in step.
+// useTheme(), so the page, the Theme menu in the sidebar and the saved user preference all stay in step.
 export default function ThemeControllerPage(): JSX.Element {
     const { theme, setTheme } = useTheme()
 
@@ -42,7 +42,7 @@ export default function ThemeControllerPage(): JSX.Element {
 
             <DemoSection
                 title="Checkbox"
-                description="A checkbox with value sand. Checked picks Sand, unchecked returns to light. Sand is ServiceNow's Next Experience (Lux) theme, mapped to daisyUI: its colours and corner radii come from the instance's Sand UX theme, so these pages look at home on Next Experience."
+                description="A checkbox with value sand. Checked picks Sand, unchecked picks Light. Like the theme menu, it shows the saved choice: with no saved theme the page already shows Sand, the default, and the checkbox starts unchecked. Sand uses the colours of ServiceNow's Lux (AIUX) Employee Slate experience, so these pages look at home on the new experience."
             >
                 <label className="flex items-center gap-3">
                     <input

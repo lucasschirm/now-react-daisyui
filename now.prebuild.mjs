@@ -1,5 +1,6 @@
 import { servicenowFrontEndPlugins, rollup, glob } from '@servicenow/isomorphic-rollup'
 import { buildTailwindCss, minifyCssPlugin, cssCompatPlugin } from './now.tailwind.mjs'
+import { preloadAssetsPlugin } from './now.preload.mjs'
 
 /**
  * Prebuild script for building the client assets of the application before running the rest of the build.
@@ -76,6 +77,9 @@ async function buildClient({ rootDir, config, fs, path, logger, registerExplicit
             // Minify the CSS after the SDK preset. The preset's Sass step re-expands CSS,
             // so this plugin has to come after servicenowFrontEndPlugins(...).
             minifyCssPlugin(),
+            // Preload the stylesheet and the vendor chunks from the built index.html. It must come after
+            // servicenowFrontEndPlugins(...), which emits index.html and writes the stylesheet URL (see now.preload.mjs).
+            preloadAssetsPlugin({ scope: config.scope }),
         ],
     })
     // Write the build output to the configured destination

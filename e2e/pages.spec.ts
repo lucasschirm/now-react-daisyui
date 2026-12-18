@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './themePreference'
 import { collectErrors, componentSlugs, pageUrl } from './helpers'
 
 // Every component page, at desktop and phone width. One test per page and width, so a failure names the page.

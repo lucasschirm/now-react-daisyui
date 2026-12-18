@@ -44,8 +44,9 @@ Two values have no daisyUI variable, so they are CSS variables that the shell re
 | --es-item-content | `--color-secondary-content` | `--color-secondary-content` | | text and icon on the pill |
 
 The item tokens are a separate pair. In `sand` and `sand-dark` the pill is daisyUI's `secondary`, which is the neutral grey
-Employee Slate uses. In `light`, `dark` and the no-theme case daisyUI's `secondary` is a saturated colour, so the pill is
-`color-mix(in oklab, var(--color-base-content) 10%, transparent)` with the content colour as text. Shell rows use the tokens
+Employee Slate uses. In `light` and `dark` daisyUI's `secondary` is a saturated colour, so the pill is
+`color-mix(in oklab, var(--color-base-content) 10%, transparent)` with the content colour as text. The no-theme case is
+the default, Sand, so it has Sand's pill (Sand dark's in a dark browser). Shell rows use the tokens
 (`bg-es-item`, `hover:bg-es-item`, `text-es-item-content`), never `bg-secondary`.
 
 They are set per theme in a `@layer base` block in `src/client/styles/app.css`, under `[data-theme="sand"]` and
@@ -76,8 +77,8 @@ The shell has no `data-theme` of its own. It paints the app theme that `ThemePro
 | `src/client/App.tsx` | Holds the rail's `expanded` state (from storage), renders `Shell`, and sets the title and the Polaris permalink. |
 | `src/client/registry.ts` | Every page's `icon` (a Lucide icon) and its category. The rail, the phone menu and the home page read the registry. |
 
-Storage key: `showcase-sidebar-expanded`, with `'1'` (expanded) or `'0'`. The default is collapsed. The theme keeps its own
-key, `showcase-theme`.
+Storage key: `showcase-sidebar-expanded`, with `'1'` (expanded) or `'0'`. The default is collapsed. The theme is not in
+storage: it is the ServiceNow user preference `x_2350307_twdaisy.theme` (`page-loading.md`).
 
 ## Layout
 
@@ -96,6 +97,14 @@ a `main` column with `pt-2 pl-2` (none at 768px and below), so the card starts 8
 
 The expanded state persists across reloads. A resize keeps it: a rail expanded at 1440px is still expanded after a trip
 through 390px and back.
+
+These widths, and Tailwind's `sm:`/`md:`/`lg:` breakpoints, only work on a phone because `index.html` has
+`<meta name="viewport" content="width=device-width, initial-scale=1" />` (self-closed: the UI page is processed as XML).
+`<sdk:now-ux-globals>` does not add one. Without it a mobile browser lays the page out about 980px wide and scales it
+down: on an emulated iPhone 13 (390px) the deployed page had a 980px layout, `sm:` and `md:` matched, and the desktop
+rail showed instead of the phone menu. A narrowed desktop window ignores the tag, so the `phone width` tests could not see
+this; the `phone device` test in `e2e/shell.spec.ts` emulates the iPhone 13 (`isMobile`) and checks the 390px layout, the
+tag and the phone menu. Inside the Polaris iframe the top page's viewport applies, so the tag changes nothing there.
 
 ### Rail structure (top to bottom)
 
@@ -269,9 +278,9 @@ page links (`railItem.ts`), so they line up with the items above.
 - **Prefers dark.** With no stored theme the switch shows `prefers-color-scheme`. `usePrefersDark` follows its `change`
   event. The first flip stores the opposite of the effective theme. `isDarkTheme` and `toggleScheme` in `themes.ts` hold
   this rule.
-- **Surface and divider.** `light` and `dark`, and the no-theme case, get the shell's `--es-surface` and `--es-divider`
-  from their own tokens in `app.css` (see [sand-theme.md](sand-theme.md)). Without them the shell would be transparent
-  on those themes.
+- **Surface and divider.** `light` and `dark` get the shell's `--es-surface` and `--es-divider` from their own tokens in
+  `app.css` (see [sand-theme.md](sand-theme.md)). Without them the shell would be transparent on those themes. The
+  no-theme case is the default, Sand, so it shares the `sand` tokens (and `sand-dark`'s when the browser prefers dark).
 
 ## Build and runtime notes
 
@@ -305,8 +314,9 @@ pnpm e2e e2e/shell.spec.ts
   the viewport, and the box scrolls. Tab order is toggle, Home, then the first Actions items. The scrollbar takes no width.
 - **tablet:** the expanded rail stays over the content (the card stays at x = 60), with z-index 9999. A pick collapses it.
 - **theme controls:** the menu offers all four themes and a pick applies, stores and survives a reload. Escape and an
-  outside click close it, returning focus on Escape. The switch flips within each family, follows `prefers-color-scheme`
-  with no stored theme, and gives `light`, `dark` and no-theme a surface and a divider.
+  outside click close it, returning focus on Escape. The switch flips within each family and follows
+  `prefers-color-scheme` with no stored theme (flipping to `sand` or `sand-dark`). `light` and `dark` get a surface and
+  a divider, and with no stored theme the page is Sand, or Sand dark in a dark browser.
 - **page header:** on `?component=button` the strip shows the title `Button`, its subtitle and one icon; the tab title is
   `Button · Tailwind CSS + daisyUI showcase`; `main` has one `<h1>` and the first `<h2>` is `About the Button`. Home shows
   the site title in the strip and the tab, and `About this showcase`. A long title (`FAB / Speed Dial`) stays on one line

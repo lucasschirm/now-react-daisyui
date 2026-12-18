@@ -1,5 +1,8 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { themes } from '../src/client/themes'
 import { pageUrl } from './helpers'
+import { installRenderCounter, renderCount, resetRenderCount } from './renderCounter'
+import { expect, test } from './themePreference'
 
 // The Dashboard sample page: score cards, filters, sorting, selection and the two drawers. See docs/showcase-app.md, "Sample pages".
 
@@ -122,8 +125,44 @@ test('assignee typeahead is a listbox dropdown: type, pick with the keyboard, sh
     await expect(rows(page)).toHaveCount(TOTAL)
 })
 
-test('the Priority trigger and the date field share the input surface in sand', async ({ page }) => {
-    await page.evaluate(() => localStorage.setItem('showcase-theme', 'sand'))
+test('moving the active assignee option re-renders only the rows that change', async ({ page }) => {
+    await installRenderCounter(page)
+    await page.reload({ waitUntil: 'networkidle' })
+    await expect(page.locator('#app-loader')).toHaveCount(0)
+    await page.getByRole('combobox', { name: 'Assigned to' }).focus()
+    await expect(page.getByRole('listbox', { name: 'Matching people' }).getByRole('option')).toHaveCount(5)
+    await resetRenderCount(page)
+    // -1 → 0: one row changes.
+    await page.keyboard.press('ArrowDown')
+    await expect.poll(() => renderCount(page, 'TypeaheadOption')).toBe(1)
+    // 0 → 1: two rows change.
+    await page.keyboard.press('ArrowDown')
+    await expect.poll(() => renderCount(page, 'TypeaheadOption')).toBe(3)
+})
+
+for (const theme of themes) {
+    test(`the keyboard-active assignee option uses the menu hover colour in ${theme}`, async ({ page, themePreference }) => {
+        // The menu fades its item colours in only when motion is allowed; reduced motion lets the test read the final colours.
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        themePreference.theme = theme
+        await page.reload({ waitUntil: 'networkidle' })
+        await expect(page.locator('#app-loader')).toHaveCount(0)
+        const input = page.getByRole('combobox', { name: 'Assigned to' })
+        const items = page.getByRole('listbox', { name: 'Matching people' }).locator('li > span')
+        const background = (index: number) => items.nth(index).evaluate((item) => getComputedStyle(item).backgroundColor)
+
+        await input.focus()
+        await page.keyboard.press('ArrowDown')
+        await expect(items.first()).toHaveClass(/\bmenu-focus\b/)
+        await items.nth(1).hover()
+        const active = await background(0)
+        expect(active).not.toMatch(/\/ 0\)$|rgba\(0, 0, 0, 0\)/)
+        expect(await background(1)).toBe(active)
+    })
+}
+
+test('the Priority trigger and the date field share the input surface in sand', async ({ page, themePreference }) => {
+    themePreference.theme = 'sand'
     await page.reload({ waitUntil: 'networkidle' })
     const trigger = priorityTrigger(page)
     const date = page.getByLabel('Opened on or after')
@@ -253,3 +292,35 @@ test('the header subtitle follows the filters, and the override is gone on the n
     await page.goBack()
     await expect(subtitle).toHaveText(`Incidents assigned to your groups: ${TOTAL} of ${TOTAL} shown`)
 })
+
+// "4 - Low" is badge-neutral badge-soft: neutral text on 8% neutral over base-100. daisyUI's stock dark theme had a
+// near-black neutral, so the text could not be read (docs/sand-theme.md, "Neutral in the dark themes").
+for (const theme of themes) {
+    test(`the Low priority badge is readable in ${theme}`, async ({ page, themePreference }) => {
+        themePreference.theme = theme
+        await page.reload({ waitUntil: 'networkidle' })
+        await expect(page.locator('#app-loader')).toHaveCount(0)
+        const badge = page.locator('.badge-neutral.badge-soft').first()
+        await expect(badge).toHaveText('4 - Low')
+        const contrast = await badge.evaluate((el) => {
+            const toRgb = (colour: string) => {
+                const context = document.createElement('canvas').getContext('2d')
+                if (context === null) throw new Error('no 2d canvas')
+                context.fillStyle = colour
+                context.fillRect(0, 0, 1, 1)
+                return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3)
+            }
+            const luminance = (rgb: number[]) => {
+                const [r, g, b] = rgb.map((channel) => {
+                    const value = channel / 255
+                    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+                })
+                return 0.2126 * r + 0.7152 * g + 0.0722 * b
+            }
+            const style = getComputedStyle(el)
+            const [light, dark] = [luminance(toRgb(style.color)), luminance(toRgb(style.backgroundColor))].sort((a, b) => b - a)
+            return (light + 0.05) / (dark + 0.05)
+        })
+        expect(contrast, `text contrast of the Low badge in ${theme}`).toBeGreaterThanOrEqual(4.5)
+    })
+}

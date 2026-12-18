@@ -1,6 +1,7 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { devices, type Locator, type Page } from '@playwright/test'
 import { themes, type Theme } from '../src/client/themes'
 import { baseUrl, collectErrors, componentSlugs, pageUrl } from './helpers'
+import { expect, test, themeStoreFor } from './themePreference'
 
 // The showcase shell: the Employee Slate rail (52px collapsed, 18rem expanded), the tablet overlay, the phone top bar and
 // menu, the theme switcher and query-string routing. The numbers come from the Employee Slate captures (kept locally in
@@ -24,14 +25,11 @@ const SAND_EXPECTED: Record<string, { base100: string; primary: string }> = {
     'sand-dark': { base100: 'rgb(13, 13, 12)', primary: 'rgb(11, 77, 103)' },
 }
 
-// Opens a page with the shell in place. With a theme, the choice is written on the same origin first, so the page loads
-// with it. Then it waits for the stylesheet: on the instance the generated CSS is served from /uxta/ and can land after
-// React's first render. The nav is `absolute` in the class list, so its computed position shows the CSS has applied.
+// Opens a page with the shell in place. With a theme, the fixture's saved preference is set first (themePreference.ts),
+// so the page loads with it. Then it waits for the stylesheet. The nav is `absolute` in the class list, so its computed
+// position shows the CSS has applied.
 async function gotoShell(page: Page, slug?: string, theme?: Theme): Promise<void> {
-    if (theme !== undefined) {
-        await page.goto(pageUrl())
-        await page.evaluate((value) => localStorage.setItem('showcase-theme', value), theme)
-    }
+    if (theme !== undefined) themeStoreFor(page).theme = theme
     await page.goto(pageUrl(slug))
     await expect.poll(() => page.locator(NAV).evaluate((el) => getComputedStyle(el).position)).toBe('absolute')
 }
@@ -204,13 +202,13 @@ test.describe('shell', () => {
     })
 
     for (const theme of themes) {
-        test(`theme ${theme}: switch, persist, survive reload and paint the page`, async ({ page }) => {
+        test(`theme ${theme}: switch, persist, survive reload and paint the page`, async ({ page, themePreference }) => {
             const errors = collectErrors(page)
             await page.goto(pageUrl('button'))
             await pickTheme(page, theme)
 
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
-            expect(await page.evaluate(() => localStorage.getItem('showcase-theme'))).toBe(theme)
+            await expect.poll(() => themePreference.theme).toBe(theme)
 
             await page.reload()
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
@@ -247,11 +245,10 @@ test.describe('shell', () => {
         })
     }
 
-    test('a stale stored theme falls back to the default without errors', async ({ page }) => {
+    test('a stale stored theme falls back to the default without errors', async ({ page, themePreference }) => {
         const errors = collectErrors(page)
+        themePreference.theme = 'synthwave'
         await page.goto(pageUrl())
-        await page.evaluate(() => localStorage.setItem('showcase-theme', 'synthwave'))
-        await page.reload()
         await expect(page.locator('main')).toContainText(HOME_TEXT)
         await expect(page.locator('html')).not.toHaveAttribute('data-theme')
         await openThemeMenu(page)
@@ -274,7 +271,7 @@ test.describe('theme controls', () => {
         await expect(page.locator(`${NAV} ${THEME_MENU}`)).toHaveCount(0)
     })
 
-    test('the switch flips within the family', async ({ page }) => {
+    test('the switch flips within the family', async ({ page, themePreference }) => {
         const errors = collectErrors(page)
         await gotoShell(page, undefined, 'sand')
         const sw = page.locator(`${NAV} ${SWITCH}`)
@@ -282,7 +279,7 @@ test.describe('theme controls', () => {
         await sw.click()
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'sand-dark')
         await expect(sw).toHaveAttribute('aria-checked', 'true')
-        expect(await page.evaluate(() => localStorage.getItem('showcase-theme'))).toBe('sand-dark')
+        await expect.poll(() => themePreference.theme).toBe('sand-dark')
         await page.reload()
         await expect(page.locator(`${NAV} ${SWITCH}`)).toHaveAttribute('aria-checked', 'true')
         await page.locator(`${NAV} ${SWITCH}`).click()
@@ -295,16 +292,31 @@ test.describe('theme controls', () => {
         expect(errors).toEqual([])
     })
 
-    test('the switch follows prefers-color-scheme with no stored theme', async ({ page }) => {
+    test('the switch follows prefers-color-scheme with no stored theme', async ({ page, themePreference }) => {
         await page.emulateMedia({ colorScheme: 'dark' })
         await gotoShell(page)
         const sw = page.locator(`${NAV} ${SWITCH}`)
         await expect(sw).toHaveAttribute('aria-checked', 'true')
         await sw.click()
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-        expect(await page.evaluate(() => localStorage.getItem('showcase-theme'))).toBe('light')
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'sand')
+        await expect.poll(() => themePreference.theme).toBe('sand')
         await expect(sw).toHaveAttribute('aria-checked', 'false')
     })
+
+    // With no saved theme the default is Sand, or Sand dark when the browser prefers dark (docs/sand-theme.md).
+    for (const scheme of ['light', 'dark'] as const) {
+        const expected = scheme === 'dark' ? 'sand-dark' : 'sand'
+        test(`with no saved theme a ${scheme} browser gets ${expected}`, async ({ page }) => {
+            await page.emulateMedia({ colorScheme: scheme })
+            await gotoShell(page)
+            await expect(page.locator('html')).not.toHaveAttribute('data-theme')
+            await expect.poll(() => backgroundOf(page, 'bg-primary')).toBe(SAND_EXPECTED[expected].primary)
+            expect(await backgroundOf(page, 'bg-base-100')).toBe(SAND_EXPECTED[expected].base100)
+            const surface = scheme === 'dark' ? SAND_EXPECTED['sand-dark'].base100 : SAND_SURFACE
+            await expect.poll(() => page.locator(CARD).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(surface)
+            await expect(page.locator(`${NAV} ${SWITCH}`)).toHaveAttribute('aria-checked', scheme === 'dark' ? 'true' : 'false')
+        })
+    }
 
     // The active rail item uses the shell's item token: daisyUI's secondary in sand, a neutral grey in the plain themes.
     for (const theme of ['light', 'dark', 'sand'] as const) {
@@ -322,11 +334,10 @@ test.describe('theme controls', () => {
         })
     }
 
-    for (const theme of ['light', 'dark', null] as const) {
-        test(`plain theme ${theme ?? 'default'} gets a surface and a divider`, async ({ page }) => {
-            await gotoShell(page, undefined, theme ?? undefined)
-            // The surface is base-300 in light and base-100 in dark (docs/sand-theme.md). With no theme the browser's
-            // preference decides, and headless Chromium prefers light.
+    for (const theme of ['light', 'dark'] as const) {
+        test(`plain theme ${theme} gets a surface and a divider`, async ({ page }) => {
+            await gotoShell(page, undefined, theme)
+            // The surface is base-300 in light and base-100 in dark (docs/sand-theme.md).
             const surface = theme === 'dark' ? 'bg-base-100' : 'bg-base-300'
             const expected = await backgroundOf(page, surface)
             await expect
@@ -451,7 +462,7 @@ test.describe('rail', () => {
         await page.locator(TOGGLE).click()
         await expect.poll(() => navWidth(page)).toBe(288)
         await page.locator(`${NAV} ${SWITCH}`).click()
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'sand-dark')
         // The dev runtime logs "Failed to clear all caches" when storage is blocked. The showcase home does the same,
         // so that one message is not the shell's. Every other error still fails the test.
         expect(errors.filter((error) => !error.includes('Failed to clear all caches'))).toEqual([])
@@ -634,6 +645,24 @@ test.describe('tablet', () => {
         await page.locator(`${NAV} a[href="?component=badge"]`).click()
         await expect(page.locator('main h1')).toHaveText('Badge')
         await expect.poll(() => navWidth(page)).toBe(52)
+    })
+})
+
+// A real phone, not a narrowed desktop window: a mobile browser lays a page out about 980px wide unless the page has a
+// viewport meta tag, so only device emulation (isMobile) shows whether the phone layout really applies. The device's own
+// browser type is dropped because the project runs Chromium.
+const { defaultBrowserType: _phoneBrowser, ...IPHONE } = devices['iPhone 13']
+
+test.describe('phone device', () => {
+    test.use(IPHONE)
+
+    test('a phone lays the page out at its own width and shows the phone menu', async ({ page }) => {
+        await gotoShell(page)
+        await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', 'width=device-width, initial-scale=1')
+        expect(await page.evaluate(() => document.documentElement.clientWidth)).toBe(390)
+        await expect(page.locator(NAV)).toBeHidden()
+        await expect(page.getByRole('button', { name: 'Expand Menu' })).toBeVisible()
+        expect(await page.evaluate(() => window.matchMedia('(width >= 40rem)').matches)).toBe(false)
     })
 })
 

@@ -1,12 +1,26 @@
 @import "tailwindcss" source(none);
 @source "../**/*.{ts,tsx,html}";
+/* The default theme is Sand, and Sand dark when the browser prefers dark: the sand and sand-dark blocks below carry
+   default and prefersdark. light and dark are only used when picked. See docs/sand-theme.md, "Default theme". */
 @plugin "daisyui" {
-  themes: light --default, dark --prefersdark;
+  themes: light, dark;
+}
+
+/* daisyUI's built-in dark theme has a near-black neutral (oklch 14%) on a dark base, so everything that draws neutral on
+   the page itself (badge-soft text, link-neutral, status-neutral, neutral field borders) cannot be read. In a dark theme
+   neutral is the light tone and neutral-content the dark one, as in sand-dark (docs/sand-theme.md). These are dark's own
+   two values, swapped. The rest of dark is inherited. See docs/sand-theme.md, "Neutral in the dark themes". */
+@plugin "daisyui/theme" {
+  name: "dark";
+  color-scheme: dark;
+  --color-neutral: oklch(92% 0.004 286.32);
+  --color-neutral-content: oklch(14% 0.005 285.823);
 }
 
 /* ServiceNow Lux (AIUX) Employee Slate theme, captured from /aiux/employeeslate on 2026-12-13. See docs/sand-theme.md. */
 @plugin "daisyui/theme" {
   name: "sand";
+  default: true;
   color-scheme: light;
   --color-base-100: #ffffff;
   --color-base-200: #f4f3f0;
@@ -40,6 +54,7 @@
 
 @plugin "daisyui/theme" {
   name: "sand-dark";
+  prefersdark: true;
   color-scheme: dark;
   --color-base-100: #0d0d0c;
   --color-base-200: #1a1917;
@@ -73,14 +88,15 @@
 
 /* Employee Slate values daisyUI has no variable for (AIUX --theme-background and --neutral-400). See docs/showcase-shell.md.
    The plain themes take the shell's surface and divider from their own greys (docs/sand-theme.md). With no stored theme
-   daisyUI shows light, or dark when the browser prefers dark, so the no-attribute rule has a dark copy under that media query.
+   daisyUI shows sand, or sand-dark when the browser prefers dark, so the no-attribute rule shares sand's values and has a
+   sand-dark copy under that media query.
    Cards (bg-es-card) sit on the page card; in the dark themes they are lifted 10% toward the text colour, because base-100 is the surface itself and base-200 is daisyUI's zebra stripe. */
 @layer base {
-  [data-theme="sand"] { --es-surface: #edece9; --es-card: #ffffff; --es-divider: #c2c1be; --es-item: var(--color-secondary); --es-item-content: var(--color-secondary-content); }
+  [data-theme="sand"],
+  :root:not([data-theme]) { --es-surface: #edece9; --es-card: #ffffff; --es-divider: #c2c1be; --es-item: var(--color-secondary); --es-item-content: var(--color-secondary-content); }
   [data-theme="sand-dark"] { --es-surface: #0d0d0c; --es-card: color-mix(in oklab, var(--color-base-content) 10%, var(--color-base-100)); --es-divider: #3e3e3b; --es-item: var(--color-secondary); --es-item-content: var(--color-secondary-content); }
 /* The rail and phone-menu active or hover pill is neutral in the plain themes: daisyUI secondary is a saturated colour there. */
-  [data-theme="light"],
-  :root:not([data-theme]) {
+  [data-theme="light"] {
     --es-surface: var(--color-base-300);
     --es-card: var(--color-base-100);
     --es-divider: color-mix(in oklab, var(--color-base-content) 20%, var(--color-base-100));
@@ -95,13 +111,7 @@
     --es-item-content: var(--color-base-content);
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme]) {
-      --es-surface: var(--color-base-100);
-      --es-card: color-mix(in oklab, var(--color-base-content) 10%, var(--color-base-100));
-      --es-divider: color-mix(in oklab, var(--color-base-content) 20%, var(--color-base-100));
-      --es-item: color-mix(in oklab, var(--color-base-content) 10%, transparent);
-      --es-item-content: var(--color-base-content);
-    }
+    :root:not([data-theme]) { --es-surface: #0d0d0c; --es-card: color-mix(in oklab, var(--color-base-content) 10%, var(--color-base-100)); --es-divider: #3e3e3b; --es-item: var(--color-secondary); --es-item-content: var(--color-secondary-content); }
   }
 }
 @theme inline {
