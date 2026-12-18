@@ -56,6 +56,49 @@ pnpm playground        # http://localhost:5173/, with hot reload
 - **Built copy.** `pnpm playground:build` writes `playground/dist/`, and `pnpm playground:preview` serves it. Both use
   `PLAYGROUND_PORT`. CI runs the built copy.
 
+## 4. Adding or changing a component
+
+**File shape.** One showcase page is one file, `playground/components/<slug>.tsx`, with the slug of its showcase entry.
+The file has three parts:
+
+- a `default` export of a `PlaygroundComponent` (`playground/registry.ts`): `slug`, `name`, `category`, `summary` (the
+  page's intro paragraph), `docsUrl` (its daisyUI docs link) and `variations`;
+- one `Variation` per showcase `DemoSection`, in page order: `slug`, `name` (the section title, verbatim),
+  `description` (the section description, verbatim) and `Render`;
+- each `Render` is a module-level component that holds the section's markup, copied verbatim. Page-level state the
+  section uses moves into its `Render`, so each variation stands alone.
+
+**Where it is listed.** Add the export to its category file, `playground/categories/<category>.ts`, in showcase order.
+Do not edit `registry.ts`: it only combines the category files.
+
+**Variations.** A variation's `slug` is the kebab-case of the section title: lower case, every run of characters that is
+not a letter or digit becomes `-`, and the ends are trimmed. It must be unique within its component. The slug forms the
+URL (`?component=<slug>&variation=<slug>`) and the `data-playground-variation="<component>/<variation>"` hook.
+
+**`extra: true`.** A variation the showcase does not have on purpose (an edge case added for the playground) is marked
+`extra: true`. The sync check ignores it. Nothing else may be marked: a showcase section that is missing or renamed must
+show up as a problem, not be hidden by the flag.
+
+**Classes.** Full class names only, written in the source, as in the showcase: `'btn btn-primary'`, never
+`` `btn-${color}` ``. Tailwind finds classes by scanning the text of `playground/`, so a class built at run time is
+missing from the CSS (see Troubleshooting).
+
+**Imports.** Nothing in `playground/` imports from `src/client/`, except the CSS entry, which is imported by
+`playground/styles/playground.css`. The playground has its own copies of `ThemeProvider`, `RouteLink` and `DemoSection`
+(`theme.tsx`, `shell/PlaygroundLink.tsx`, `shell/VariationFrame.tsx`).
+
+**The rule.** `.claude/rules/playground.md` loads when a showcase page, category file, `DemoSection` or the styles change,
+and when a file under `playground/` is read. It says to change the playground in the same commit as the showcase, and
+to fix the playground, never the check.
+
+**Checklist for a change.**
+
+1. Change the showcase page, then the matching `playground/components/<slug>.tsx`, in the same commit.
+2. New page: add the file and its entry to the category file. Removed or renamed page or section: do the same change in
+   the playground.
+3. Run `pnpm typecheck`, `pnpm test` (it includes `pnpm check:playground`) and `pnpm e2e:playground`.
+4. Run `pnpm check:playground` alone if only the sync check is needed. It prints the same messages as in section 6.
+
 ## 5. How it is built
 
 **Folder layout.**
@@ -155,7 +198,7 @@ Vite's SSR loader and compares the two. It runs in about 0.5 seconds. It catches
 A variation the showcase does not have on purpose (an edge case added for the playground) is marked in its registry
 entry with `extra: true`. Nothing else may differ. The check exits 1 and prints one line per problem; the fix is always
 in `playground/`, never in the check. `pnpm test` runs the unit tests of the comparison
-(`scripts/test-check-playground.mjs`), not the check itself.
+(`scripts/test-check-playground.mjs`) and then the check itself (`scripts/check-playground.mjs`).
 
 Example output, from a run where the button variation "Colors" was renamed to "Colours" in
 `playground/components/button.tsx`, with every component present:
@@ -179,3 +222,66 @@ headings and links:
 | `data-playground-menu-toggle` | `App`, on the navbar's Menu label | opens the phone drawer |
 
 **Type check.** `pnpm typecheck` also checks `playground/` and `playground/e2e/`.
+
+**CI.** The `playground` job in `.github/workflows/ci.yml` (named "Playground") runs on every pull request and on every
+push to `main`. It installs with `pnpm install --frozen-lockfile`, runs `pnpm playground:build`, installs Chromium with
+`pnpm exec playwright install --with-deps chromium`, and runs `pnpm e2e:playground`. CI sets `CI`, so the suite starts
+`pnpm playground:preview` and tests the built copy. Any playground failure fails the job: a type or build error, or a
+failed browser test. The `build` job runs `pnpm typecheck` and `pnpm test`, which include the playground type check and
+the sync check, so a stale playground fails that job too. No instance credentials are used.
+
+
+## 7. Troubleshooting
+
+**The port is in use.** Vite exits with an error that the port is taken, because the port is strict. Another checkout
+or worktree may hold it. Find the holder with `ss -ltnp | grep :5173`, then pick another port for this run:
+
+```sh
+PLAYGROUND_PORT=5174 pnpm playground
+PLAYGROUND_PORT=5174 pnpm e2e:playground    # the suite reads the same variable
+```
+
+Each git worktree that runs a playground at the same time needs its own port.
+
+**A class renders unstyled.** The playground CSS is generated from the text of `playground/**/*.{ts,tsx}` and
+`playground/index.html`. A class is missing from it when:
+
+- the class is built from a template string or concatenation (`` `btn-${color}` ``), so the full name never appears in
+  the source. Write each full class name in the source instead, as the existing files do;
+- the file that uses the class is outside those globs (for example a `.css` file or a file in another folder). Move
+  the markup into `playground/` or add a `@source` line for the file to `playground/styles/playground.css`.
+
+After a change, the dev server regenerates the CSS by itself. A built copy needs `pnpm playground:build` again.
+
+**Sync-check failures.** `pnpm check:playground` prints one line per problem and exits 1. Each message names the
+component and what to change. The fix is always in `playground/`:
+
+| Message | Meaning | Fix |
+|---|---|---|
+| `in the showcase ("…") but missing from the playground` | a showcase page has no playground component of that slug | add `playground/components/<slug>.tsx` and its category entry |
+| `in the playground but has no showcase page` | a playground component has no showcase entry | the showcase page was removed: delete the playground file and its entry |
+| `name is "…" in the playground but "…" in the showcase` | the component name differs | copy the showcase name |
+| `category is "…" in the playground but "…" in the showcase` | the component is in another category file | move the entry to the showcase's category file |
+| `showcase section "…" has no playground variation` | a `DemoSection` has no variation | add the variation, in page order, with the section title as `name` |
+| `variation "…" is not a showcase section and is not marked extra: true (…)` | a variation name no longer matches a section | rename it to the section title, remove it, or mark it `extra: true` if it is an edge case added for the playground |
+
+A different kind of failure is an exception from the check itself, `parsed N of M DemoSection titles` or
+`parsed N of M entries`. The check reads the showcase source as text and stops when it cannot read every entry. The
+showcase must then keep each `title="..."` a plain string literal, and each entry in the `{ slug, name, category,
+icon, Page }` shape. Change the showcase source to that shape, then copy the change to the playground. Never change the
+check to skip the entry.
+
+**Chromium is missing locally.** `pnpm e2e:playground` fails at launch with a message that the browser executable does
+not exist. Either install Playwright's Chromium:
+
+```sh
+pnpm exec playwright install chromium
+```
+
+or point the suite at a Chromium that is already installed:
+
+```sh
+E2E_CHROMIUM_PATH=/path/to/chromium pnpm e2e:playground
+```
+
+CI installs Chromium with `pnpm exec playwright install --with-deps chromium`.

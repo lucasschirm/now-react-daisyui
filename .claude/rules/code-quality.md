@@ -4,6 +4,7 @@ paths:
   - "scripts/**/*.mjs"
   - "e2e/**/*.ts"
   - "now.*.mjs"
+  - "playground/**/*.{ts,tsx,mjs}"
 ---
 
 <!-- Owner of: general code quality and the checks to run. React specifics live in react-tsx.md. -->

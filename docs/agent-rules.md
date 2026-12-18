@@ -13,12 +13,13 @@
 
 | File | Loads for | Covers |
 |---|---|---|
-| `code-quality.md` | `src/**/*.{ts,tsx,mjs}`, `scripts/**/*.mjs`, `e2e/**/*.ts`, `now.*.mjs` | Writing code, checks before a change is done, secrets |
-| `css.md` | `src/client/styles/**/*.css`, `scripts/check-css.mjs` | What goes in `app.css`: tokens, themes, `var()` fallbacks, required classes, deploy cache |
-| `html-a11y.md` | `src/client/**/*.{tsx,html}` | Semantic elements, names and labels, keyboard and focus, state and contrast |
-| `react-tsx.md` | `src/client/**/*.{ts,tsx}` | Rules of React, effects, components and types, project conventions, the Vercel skill |
+| `code-quality.md` | `src/**/*.{ts,tsx,mjs}`, `scripts/**/*.mjs`, `e2e/**/*.ts`, `now.*.mjs`, `playground/**/*.{ts,tsx,mjs}` | Writing code, checks before a change is done, secrets |
+| `css.md` | `src/client/styles/**/*.css`, `scripts/check-css.mjs` | What goes in `app.css`: tokens, themes, `var()` fallbacks, required classes, deploy cache, the playground's CSS entry |
+| `html-a11y.md` | `src/client/**/*.{tsx,html}`, `playground/**/*.{ts,tsx,html}` | Semantic elements, names and labels, keyboard and focus, state and contrast |
+| `react-tsx.md` | `src/client/**/*.{ts,tsx}`, `playground/**/*.{ts,tsx}` | Rules of React, effects, components and types, project conventions, the Vercel skill |
 | `servicenow-runtime.md` | `src/client/**/*` | Prototype.js limits, page and CSS quirks in quirks mode, query-string routing |
-| `styling.md` | `src/client/**/*.{ts,tsx,html,css}` | Order of preference for classes, the never-list, themes, the daisyUI skill |
+| `playground.md` | `src/client/pages/components/**`, `src/client/categories/**`, `src/client/components/DemoSection.tsx`, `src/client/styles/**`, `playground/**` | Keeping the playground in step with the showcase, and the checks to run after a change |
+| `styling.md` | `src/client/**/*.{ts,tsx,html,css}`, `playground/**/*.{ts,tsx,html}` | Order of preference for classes, the never-list, themes, the daisyUI skill |
 
 ## Precedence
 
@@ -45,7 +46,7 @@
 
 ## Verify
 
-- `ls .claude/rules` lists the six files.
+- `ls .claude/rules` lists the seven files.
 - `head -5 .claude/rules/*.md` shows a `paths:` block in each.
 - In a new Claude Code session, open `src/client/App.tsx` and ask "which rules apply to this file?". It should list styling, react-tsx, html-a11y, code-quality and servicenow-runtime, and not css.
 - `/skills` lists `daisyui` and `vercel-react-best-practices`.

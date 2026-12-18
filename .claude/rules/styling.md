@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/client/**/*.{ts,tsx,html,css}"
+  - "playground/**/*.{ts,tsx,html}"
 ---
 
 <!-- Owner of: how UI is styled (daisyUI + Tailwind). CSS-file specifics live in css.md. See docs/agent-rules.md. -->

@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/client/**/*.{ts,tsx}"
+  - "playground/**/*.{ts,tsx}"
 ---
 
 <!-- Owner of: React and TypeScript in the client. Based on react.dev "Rules of React" and "You Might Not Need an Effect". -->
