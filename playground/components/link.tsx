@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { JSX } from 'react'
-import PlaygroundLink from '../shell/PlaygroundLink'
+import DemoLink from '../shell/DemoLink'
 import type { PlaygroundComponent } from '../registry'
 
 const SLUG = 'link'
@@ -20,51 +20,51 @@ const COLOR_CLASS = {
 
 const HOVER_CLASS = 'link link-hover'
 
-// PlaygroundLink to this page keeps the playground on ?component=link. A plain click only changes the query string
-// to the same value, so the page does not leave. The button below shows a link-styled control that stays on the page.
+// A DemoLink to this page sets only the component parameter, to the same value, and keeps the variation. A click
+// therefore stays on this variation. The button below shows a link-styled control that stays on the page.
 function DefaultVariation(): JSX.Element {
     return (
-        <PlaygroundLink component={SLUG} className={COLOR_CLASS.default}>
+        <DemoLink component={SLUG} className={COLOR_CLASS.default}>
             Default link
-        </PlaygroundLink>
+        </DemoLink>
     )
 }
 
 function HoverVariation(): JSX.Element {
     return (
-        <PlaygroundLink component={SLUG} className={HOVER_CLASS}>
+        <DemoLink component={SLUG} className={HOVER_CLASS}>
             Underline on hover
-        </PlaygroundLink>
+        </DemoLink>
     )
 }
 
 function ColorsVariation(): JSX.Element {
     return (
         <div className="flex flex-wrap gap-4">
-            <PlaygroundLink component={SLUG} className={COLOR_CLASS.primary}>
+            <DemoLink component={SLUG} className={COLOR_CLASS.primary}>
                 Primary
-            </PlaygroundLink>
-            <PlaygroundLink component={SLUG} className={COLOR_CLASS.secondary}>
+            </DemoLink>
+            <DemoLink component={SLUG} className={COLOR_CLASS.secondary}>
                 Secondary
-            </PlaygroundLink>
-            <PlaygroundLink component={SLUG} className={COLOR_CLASS.accent}>
+            </DemoLink>
+            <DemoLink component={SLUG} className={COLOR_CLASS.accent}>
                 Accent
-            </PlaygroundLink>
-            <PlaygroundLink component={SLUG} className={COLOR_CLASS.neutral}>
+            </DemoLink>
+            <DemoLink component={SLUG} className={COLOR_CLASS.neutral}>
                 Neutral
-            </PlaygroundLink>
-            <PlaygroundLink component={SLUG} className={COLOR_CLASS.info}>
+            </DemoLink>
+            <DemoLink component={SLUG} className={COLOR_CLASS.info}>
                 Info
-            </PlaygroundLink>
-            <PlaygroundLink component={SLUG} className={COLOR_CLASS.success}>
+            </DemoLink>
+            <DemoLink component={SLUG} className={COLOR_CLASS.success}>
                 Success
-            </PlaygroundLink>
-            <PlaygroundLink component={SLUG} className={COLOR_CLASS.warning}>
+            </DemoLink>
+            <DemoLink component={SLUG} className={COLOR_CLASS.warning}>
                 Warning
-            </PlaygroundLink>
-            <PlaygroundLink component={SLUG} className={COLOR_CLASS.error}>
+            </DemoLink>
+            <DemoLink component={SLUG} className={COLOR_CLASS.error}>
                 Error
-            </PlaygroundLink>
+            </DemoLink>
         </div>
     )
 }
@@ -73,9 +73,9 @@ function InTextVariation(): JSX.Element {
     return (
         <p className="text-base-content/80">
             Read the{' '}
-            <PlaygroundLink component={SLUG} className={COLOR_CLASS.primary}>
+            <DemoLink component={SLUG} className={COLOR_CLASS.primary}>
                 release notes
-            </PlaygroundLink>{' '}
+            </DemoLink>{' '}
             before you update the app.
         </p>
     )

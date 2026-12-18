@@ -2,12 +2,12 @@ import type { JSX } from 'react'
 import { categories, components } from '../registry'
 import PlaygroundLink from './PlaygroundLink'
 
-type SidebarProps = { component: string | null; variation: string | null; onNavigate?: () => void }
+type SidebarProps = { id: string; component: string | null; variation: string | null; onNavigate?: () => void }
 
 // The component list, grouped by category. The open component lists its variations.
-export default function Sidebar({ component, variation, onNavigate }: SidebarProps): JSX.Element {
+export default function Sidebar({ id, component, variation, onNavigate }: SidebarProps): JSX.Element {
     return (
-        <nav aria-label="Components" className="min-h-full max-h-dvh w-72 overflow-y-auto bg-base-200 p-4">
+        <nav id={id} aria-label="Components" className="min-h-full max-h-dvh w-72 overflow-y-auto bg-base-200 p-4">
             {categories.map((category) => {
                 const items = components.filter((item) => item.category === category)
                 if (items.length === 0) return null

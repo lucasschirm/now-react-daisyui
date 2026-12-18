@@ -118,6 +118,29 @@ test.describe('shell', () => {
         await expect(drawer).not.toBeChecked()
     })
 
+    test('on a phone, the Menu button opens the drawer from the keyboard and Escape closes it', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.goto('/')
+        const menu = page.locator(MENU_TOGGLE)
+        const drawer = page.locator('input.drawer-toggle')
+        // The drawer's checkbox is hidden from the tab order, so the first Tab lands on the Menu button.
+        await page.keyboard.press('Tab')
+        await expect(menu).toBeFocused()
+        await expect(menu).toBeVisible()
+        await expect(menu).toHaveAttribute('aria-expanded', 'false')
+        await page.keyboard.press('Enter')
+        await expect(drawer).toBeChecked()
+        await expect(menu).toHaveAttribute('aria-expanded', 'true')
+        // Focus follows the drawer's opening transition, so it is polled, not read once.
+        await expect
+            .poll(() => page.evaluate(() => document.activeElement?.closest('nav[aria-label="Components"]') !== null))
+            .toBe(true)
+        await page.keyboard.press('Escape')
+        await expect(drawer).not.toBeChecked()
+        await expect(menu).toHaveAttribute('aria-expanded', 'false')
+        await expect(menu).toBeFocused()
+    })
+
     test('the shell loads without errors', async ({ page }) => {
         const errors = collectErrors(page)
         await page.goto('/?component=button')

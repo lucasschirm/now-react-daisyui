@@ -45,7 +45,9 @@ pnpm playground        # http://localhost:5173/, with hot reload
 
 - **Navigation.** The sidebar lists every component by category. Opening a component shows all of its variations. A
   variation in the sidebar shows that variation alone, and "Show all" returns to the component.
-- **Phone.** Below the `lg` breakpoint the sidebar is a drawer, opened with the Menu button. Picking a link closes it.
+- **Phone.** Below the `lg` breakpoint the sidebar is a drawer, opened with the Menu button (a real button, so Tab and
+  Enter reach it). Opening the drawer moves focus to the first sidebar link, Escape closes it and returns focus to the
+  Menu button, and picking a link closes it.
 - **URLs.** Query strings only: `?component=<slug>` and `?component=<slug>&variation=<slug>`, for example
   `?component=button&variation=sizes`. The home page is `/`. An unknown component or variation shows a "Not found" page
   (it does not fall back to the home page), so a stale link is visible.
@@ -85,7 +87,10 @@ missing from the CSS (see Troubleshooting).
 
 **Imports.** Nothing in `playground/` imports from `src/client/`, except the CSS entry, which is imported by
 `playground/styles/playground.css`. The playground has its own copies of `ThemeProvider`, `RouteLink` and `DemoSection`
-(`theme.tsx`, `shell/PlaygroundLink.tsx`, `shell/VariationFrame.tsx`).
+(`theme.tsx`, `shell/DemoLink.tsx`, `shell/VariationFrame.tsx`). The copy of `RouteLink` is `DemoLink`, and the
+component files use it for every link in a demo. It sets only `component` and keeps the other query parameters, so a
+link in `?component=link&variation=default` stays on that variation. `shell/PlaygroundLink.tsx` is the shell's own link
+(the sidebar, the home page, the not-found page and the "Show all" link), and it builds the whole query from the route.
 
 **The rule.** `.claude/rules/playground.md` loads when a showcase page, category file, `DemoSection` or the styles change,
 and when a file under `playground/` is read. It says to change the playground in the same commit as the showcase, and
@@ -113,7 +118,7 @@ playground/
   registry.ts           the types, and the component list combined from categories/ in showcase order
   categories/*.ts       one file per showcase category, listing its components
   components/<slug>.tsx one file per component: its summary, docs link and variations (each with a Render)
-  shell/                Sidebar, HomeView, ComponentView, VariationFrame, ThemeSelect, PlaygroundLink, NotFound
+  shell/                Sidebar, HomeView, ComponentView, VariationFrame, ThemeSelect, PlaygroundLink, DemoLink, NotFound
   e2e/                  the Playwright specs (their config is playwright.playground.config.ts, at the repo root)
   styles/playground.css the Tailwind entry: imports src/client/styles/app.css, adds @source for playground/
   vite.config.mjs       the Vite config (see below)
@@ -179,7 +184,10 @@ Chromium, or run `pnpm exec playwright install chromium`.
   rewrite (`:where(*):hover`) is in the loaded CSS; a utility used only in `playground/shell/` is generated; unknown
   component and variation slugs show "Not found"; the theme select sets `data-theme`, keeps it across a reload and
   removes it for System; System follows a dark OS; a sidebar link changes the URL without a reload; on a phone
-  (390px) picking a link closes the drawer; the shell logs no errors.
+  (390px) picking a link closes the drawer, and the Menu button opens it from the keyboard (Tab, Enter), focus moves into
+  the sidebar, and Escape closes it and returns focus to the Menu button; the shell logs no errors.
+- `demo-links.spec.ts`: a link inside a variation keeps `variation` in the URL (for `link/default` and `menu/vertical`),
+  and the page still shows exactly one variation frame.
 - `variations.spec.ts`: for every file in `playground/components/`, the component page shows at least one variation with
   content, and each variation's own URL shows exactly one frame with that id, with no errors.
 
@@ -219,16 +227,17 @@ headings and links:
 | `data-playground-variation-content` | `VariationFrame`, on the wrapper around the variation's children | the content, which has a child element |
 | `data-playground-not-found` | `NotFound` | the not-found message |
 | `data-playground-component-heading` | `ComponentView`, on the component's `h1` | the component name |
-| `data-playground-menu-toggle` | `App`, on the navbar's Menu label | opens the phone drawer |
+| `data-playground-menu-toggle` | `App`, on the navbar's Menu button | opens the phone drawer |
 
 **Type check.** `pnpm typecheck` also checks `playground/` and `playground/e2e/`.
 
 **CI.** The `playground` job in `.github/workflows/ci.yml` (named "Playground") runs on every pull request and on every
 push to `main`. It installs with `pnpm install --frozen-lockfile`, runs `pnpm playground:build`, installs Chromium with
 `pnpm exec playwright install --with-deps chromium`, and runs `pnpm e2e:playground`. CI sets `CI`, so the suite starts
-`pnpm playground:preview` and tests the built copy. Any playground failure fails the job: a type or build error, or a
-failed browser test. The `build` job runs `pnpm typecheck` and `pnpm test`, which include the playground type check and
-the sync check, so a stale playground fails that job too. No instance credentials are used.
+`pnpm playground:preview` and tests the built copy. Any playground failure fails the job: a build error or a failed
+browser test. The `build` job runs `pnpm typecheck` (which includes the playground type check) and `pnpm test` (which
+includes the sync check), so a playground type error or a stale playground fails that job. No instance credentials are
+used.
 
 
 ## 7. Troubleshooting

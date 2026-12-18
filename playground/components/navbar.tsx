@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import PlaygroundLink from '../shell/PlaygroundLink'
+import DemoLink from '../shell/DemoLink'
 import type { PlaygroundComponent } from '../registry'
 
 const SLUG = 'navbar'
@@ -11,19 +11,20 @@ const COLOR_CLASS = {
     neutral: 'navbar rounded-box bg-neutral text-neutral-content',
 } as const
 
-// Demo links use PlaygroundLink to this page, so a click keeps the playground on ?component=navbar.
+// Demo links use DemoLink, which sets only the component parameter and keeps the variation, so a click stays on this
+// page and variation.
 function BasicVariation(): JSX.Element {
     return (
         <div className={COLOR_CLASS.base}>
             <div className="navbar-start">
-                <PlaygroundLink component={SLUG} className="btn btn-ghost text-xl">
+                <DemoLink component={SLUG} className="btn btn-ghost text-xl">
                     Brand
-                </PlaygroundLink>
+                </DemoLink>
             </div>
             <div className="navbar-end">
-                <PlaygroundLink component={SLUG} className="btn btn-ghost">
+                <DemoLink component={SLUG} className="btn btn-ghost">
                     Sign in
-                </PlaygroundLink>
+                </DemoLink>
             </div>
         </div>
     )
@@ -34,20 +35,20 @@ function StartCenterAndEndVariation(): JSX.Element {
         <div className="w-full overflow-x-auto">
             <div className={`${COLOR_CLASS.base} min-w-max`}>
                 <div className="navbar-start">
-                    <PlaygroundLink component={SLUG} className="btn btn-ghost text-xl">
+                    <DemoLink component={SLUG} className="btn btn-ghost text-xl">
                         Brand
-                    </PlaygroundLink>
+                    </DemoLink>
                 </div>
                 <div className="navbar-center">
                     <ul className="menu menu-horizontal px-1">
                         <li>
-                            <PlaygroundLink component={SLUG}>Home</PlaygroundLink>
+                            <DemoLink component={SLUG}>Home</DemoLink>
                         </li>
                         <li>
-                            <PlaygroundLink component={SLUG}>Reports</PlaygroundLink>
+                            <DemoLink component={SLUG}>Reports</DemoLink>
                         </li>
                         <li>
-                            <PlaygroundLink component={SLUG}>Settings</PlaygroundLink>
+                            <DemoLink component={SLUG}>Settings</DemoLink>
                         </li>
                     </ul>
                 </div>

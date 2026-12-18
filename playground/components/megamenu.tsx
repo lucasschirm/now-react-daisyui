@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import PlaygroundLink from '../shell/PlaygroundLink'
+import DemoLink from '../shell/DemoLink'
 import type { PlaygroundComponent } from '../registry'
 
 const SLUG = 'megamenu'
@@ -30,16 +30,16 @@ function MegaMenuDemo({ className, prefix }: { className: string; prefix: string
                 <div id={products} popover="auto" className="w-72 rounded-box bg-base-100 p-4 shadow-xl">
                     <ul className="menu w-full">
                         <li>
-                            <PlaygroundLink component={SLUG}>Analytics</PlaygroundLink>
+                            <DemoLink component={SLUG}>Analytics</DemoLink>
                         </li>
                         <li>
-                            <PlaygroundLink component={SLUG}>Automation</PlaygroundLink>
+                            <DemoLink component={SLUG}>Automation</DemoLink>
                         </li>
                         <li>
-                            <PlaygroundLink component={SLUG}>Integrations</PlaygroundLink>
+                            <DemoLink component={SLUG}>Integrations</DemoLink>
                         </li>
                         <li>
-                            <PlaygroundLink component={SLUG}>Security</PlaygroundLink>
+                            <DemoLink component={SLUG}>Security</DemoLink>
                         </li>
                     </ul>
                 </div>
@@ -49,22 +49,22 @@ function MegaMenuDemo({ className, prefix }: { className: string; prefix: string
                 <div id={solutions} popover="auto" className="w-72 rounded-box bg-base-100 p-4 shadow-xl">
                     <ul className="menu w-full">
                         <li>
-                            <PlaygroundLink component={SLUG}>Small business</PlaygroundLink>
+                            <DemoLink component={SLUG}>Small business</DemoLink>
                         </li>
                         <li>
-                            <PlaygroundLink component={SLUG}>Enterprise</PlaygroundLink>
+                            <DemoLink component={SLUG}>Enterprise</DemoLink>
                         </li>
                     </ul>
                 </div>
-                <PlaygroundLink component={SLUG}>Pricing</PlaygroundLink>
-                <PlaygroundLink component={SLUG}>Docs</PlaygroundLink>
+                <DemoLink component={SLUG}>Pricing</DemoLink>
+                <DemoLink component={SLUG}>Docs</DemoLink>
             </nav>
         </div>
     )
 }
 
 // megamenu-vertical is a popover itself: the nav carries the popover attribute and a button outside it opens it.
-// Its items are plain links, so they keep the playground on this page.
+// Its items are DemoLinks, which keep the playground on this page and variation.
 function VerticalMegaMenuDemo({ prefix }: { prefix: string }): JSX.Element {
     const menu = `${prefix}-menu`
 
@@ -74,11 +74,11 @@ function VerticalMegaMenuDemo({ prefix }: { prefix: string }): JSX.Element {
                 Open vertical menu
             </button>
             <nav id={menu} popover="auto" aria-label="Vertical mega menu demo" className="megamenu megamenu-vertical w-64 rounded-box bg-base-100 shadow-xl">
-                <PlaygroundLink component={SLUG}>Analytics</PlaygroundLink>
-                <PlaygroundLink component={SLUG}>Automation</PlaygroundLink>
-                <PlaygroundLink component={SLUG}>Integrations</PlaygroundLink>
-                <PlaygroundLink component={SLUG}>Security</PlaygroundLink>
-                <PlaygroundLink component={SLUG}>Pricing</PlaygroundLink>
+                <DemoLink component={SLUG}>Analytics</DemoLink>
+                <DemoLink component={SLUG}>Automation</DemoLink>
+                <DemoLink component={SLUG}>Integrations</DemoLink>
+                <DemoLink component={SLUG}>Security</DemoLink>
+                <DemoLink component={SLUG}>Pricing</DemoLink>
             </nav>
         </div>
     )

@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import PlaygroundLink from '../shell/PlaygroundLink'
+import DemoLink from '../shell/DemoLink'
 import type { PlaygroundComponent } from '../registry'
 
 const SLUG = 'menu'
@@ -11,33 +11,34 @@ const SIZE_CLASS = {
     lg: 'menu menu-horizontal rounded-box bg-base-200 menu-lg',
 } as const
 
-// Demo links use PlaygroundLink to this page, so a click keeps the playground on ?component=menu.
+// Demo links use DemoLink, which sets only the component parameter and keeps the variation, so a click stays on this
+// page and variation.
 function VerticalVariation(): JSX.Element {
     return (
         <ul className="menu w-56 rounded-box bg-base-200">
             <li className="menu-title">Components</li>
             <li>
-                <PlaygroundLink component={SLUG} className="menu-active">
+                <DemoLink component={SLUG} className="menu-active">
                     Active item
-                </PlaygroundLink>
+                </DemoLink>
             </li>
             <li>
-                <PlaygroundLink component={SLUG}>Item</PlaygroundLink>
+                <DemoLink component={SLUG}>Item</DemoLink>
             </li>
             <li>
-                <PlaygroundLink component={SLUG} className="menu-disabled">
+                <DemoLink component={SLUG} className="menu-disabled">
                     Disabled item
-                </PlaygroundLink>
+                </DemoLink>
             </li>
             <li>
                 <details>
                     <summary>Parent</summary>
                     <ul>
                         <li>
-                            <PlaygroundLink component={SLUG}>Submenu item</PlaygroundLink>
+                            <DemoLink component={SLUG}>Submenu item</DemoLink>
                         </li>
                         <li>
-                            <PlaygroundLink component={SLUG}>Submenu item</PlaygroundLink>
+                            <DemoLink component={SLUG}>Submenu item</DemoLink>
                         </li>
                     </ul>
                 </details>
@@ -50,20 +51,20 @@ function HorizontalVariation(): JSX.Element {
     return (
         <ul className="menu menu-horizontal rounded-box bg-base-200">
             <li>
-                <PlaygroundLink component={SLUG} className="menu-active">
+                <DemoLink component={SLUG} className="menu-active">
                     Home
-                </PlaygroundLink>
+                </DemoLink>
             </li>
             <li>
-                <PlaygroundLink component={SLUG}>Reports</PlaygroundLink>
+                <DemoLink component={SLUG}>Reports</DemoLink>
             </li>
             <li>
-                <PlaygroundLink component={SLUG}>Settings</PlaygroundLink>
+                <DemoLink component={SLUG}>Settings</DemoLink>
             </li>
             <li>
-                <PlaygroundLink component={SLUG} className="menu-disabled">
+                <DemoLink component={SLUG} className="menu-disabled">
                     Disabled
-                </PlaygroundLink>
+                </DemoLink>
             </li>
         </ul>
     )
@@ -75,10 +76,10 @@ function SizesVariation(): JSX.Element {
             {(Object.keys(SIZE_CLASS) as (keyof typeof SIZE_CLASS)[]).map((size) => (
                 <ul key={size} className={SIZE_CLASS[size]}>
                     <li>
-                        <PlaygroundLink component={SLUG}>Home</PlaygroundLink>
+                        <DemoLink component={SLUG}>Home</DemoLink>
                     </li>
                     <li>
-                        <PlaygroundLink component={SLUG}>{size}</PlaygroundLink>
+                        <DemoLink component={SLUG}>{size}</DemoLink>
                     </li>
                 </ul>
             ))}

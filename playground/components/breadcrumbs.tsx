@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import PlaygroundLink from '../shell/PlaygroundLink'
+import DemoLink from '../shell/DemoLink'
 import type { PlaygroundComponent } from '../registry'
 
 const SLUG = 'breadcrumbs'
@@ -24,10 +24,10 @@ function BasicVariation(): JSX.Element {
         <div className="breadcrumbs">
             <ul>
                 <li>
-                    <PlaygroundLink component={SLUG}>Home</PlaygroundLink>
+                    <DemoLink component={SLUG}>Home</DemoLink>
                 </li>
                 <li>
-                    <PlaygroundLink component={SLUG}>Documents</PlaygroundLink>
+                    <DemoLink component={SLUG}>Documents</DemoLink>
                 </li>
                 <li>Add document</li>
             </ul>
@@ -40,13 +40,13 @@ function WithIconsVariation(): JSX.Element {
         <div className="breadcrumbs">
             <ul>
                 <li>
-                    <PlaygroundLink component={SLUG}>Home</PlaygroundLink>
+                    <DemoLink component={SLUG}>Home</DemoLink>
                 </li>
                 <li>
-                    <PlaygroundLink component={SLUG} className="inline-flex items-center gap-2">
+                    <DemoLink component={SLUG} className="inline-flex items-center gap-2">
                         <DocumentIcon />
                         Documents
-                    </PlaygroundLink>
+                    </DemoLink>
                 </li>
                 <li>
                     <span className="inline-flex items-center gap-2">
@@ -66,10 +66,10 @@ function SizesVariation(): JSX.Element {
                 <div key={size} className={SIZE_CLASS[size]}>
                     <ul>
                         <li>
-                            <PlaygroundLink component={SLUG}>Home</PlaygroundLink>
+                            <DemoLink component={SLUG}>Home</DemoLink>
                         </li>
                         <li>
-                            <PlaygroundLink component={SLUG}>Documents</PlaygroundLink>
+                            <DemoLink component={SLUG}>Documents</DemoLink>
                         </li>
                         <li>{size}</li>
                     </ul>
