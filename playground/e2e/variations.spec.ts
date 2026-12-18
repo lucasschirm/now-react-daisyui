@@ -14,7 +14,12 @@ for (const slug of COMPONENT_SLUGS) {
     test(`${slug} shows every variation with content, and each variation alone`, async ({ page }) => {
         const errors = collectErrors(page)
         await page.goto(`/?component=${slug}`)
-        await expect(page.locator('h1')).toBeVisible()
+        const heading = page.locator('[data-playground-component-heading]')
+        await expect(heading).toBeVisible()
+        // The sidebar's link for this component carries the component's name.
+        const name = (await page.locator(`nav[aria-label="Components"] a[href="?component=${slug}"]`).textContent())?.trim()
+        expect(name, `${slug} has a name in the sidebar`).toBeTruthy()
+        await expect(heading).toHaveText(name ?? '')
 
         const ids = await page
             .locator(`[data-playground-variation^="${slug}/"]`)

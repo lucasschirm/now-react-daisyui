@@ -68,7 +68,7 @@ function Shell(): JSX.Element {
             <div className="drawer-content flex min-h-screen flex-col">
                 <header className="navbar border-b border-base-300 bg-base-100">
                     <div className="navbar-start gap-2">
-                        <label htmlFor={drawerId} className="btn btn-ghost lg:hidden">
+                        <label htmlFor={drawerId} className="btn btn-ghost lg:hidden" data-playground-menu-toggle="">
                             Menu
                         </label>
                         <PlaygroundLink component={null} className="px-2 text-lg font-bold">

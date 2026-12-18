@@ -167,4 +167,15 @@ check-playground failed with 2 problem(s):
 Update playground/ to match the showcase (docs/playground.md). Never edit this check to make it pass.
 ```
 
+**E2E hooks.** The specs select by these data attributes, not by text or tags, because component markup contains its own
+headings and links:
+
+| Attribute | Where | Meaning |
+|---|---|---|
+| `data-playground-variation="<component>/<variation>"` | `VariationFrame`, on the frame's `section` | one variation's frame |
+| `data-playground-variation-content` | `VariationFrame`, on the wrapper around the variation's children | the content, which has a child element |
+| `data-playground-not-found` | `NotFound` | the not-found message |
+| `data-playground-component-heading` | `ComponentView`, on the component's `h1` | the component name |
+| `data-playground-menu-toggle` | `App`, on the navbar's Menu label | opens the phone drawer |
+
 **Type check.** `pnpm typecheck` also checks `playground/` and `playground/e2e/`.

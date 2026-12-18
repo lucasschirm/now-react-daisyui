@@ -12,6 +12,9 @@ const COMPONENT_SLUGS = readdirSync(path.resolve(__dirname, '..', 'components'))
 
 const NAV = 'nav[aria-label="Components"]'
 const THEME_SELECT = 'select[aria-label="Theme"]'
+// Hooks, not text or tags: component pages contain other <h1>s and "Menu" links.
+const HEADING = '[data-playground-component-heading]'
+const MENU_TOGGLE = '[data-playground-menu-toggle]'
 const NOT_FOUND = '[data-playground-not-found]'
 
 // The page's background colour as computed, and as 8-bit sRGB painted on a canvas.
@@ -99,7 +102,7 @@ test.describe('shell', () => {
         })
         await page.locator(`${NAV} a[href="?component=button"]`).click()
         await expect(page).toHaveURL(/\?component=button$/)
-        await expect(page.locator('main h1')).toHaveText('Button')
+        await expect(page.locator(HEADING)).toHaveText('Button')
         const marker = await page.evaluate(() => (window as Window & { playgroundMarker?: string }).playgroundMarker)
         expect(marker).toBe('kept')
     })
@@ -108,7 +111,7 @@ test.describe('shell', () => {
         await page.setViewportSize({ width: 390, height: 844 })
         await page.goto('/')
         const drawer = page.locator('input.drawer-toggle')
-        await page.getByText('Menu', { exact: true }).click()
+        await page.locator(MENU_TOGGLE).click()
         await expect(drawer).toBeChecked()
         await page.locator(`${NAV} a[href="?component=button"]`).click()
         await expect(page).toHaveURL(/\?component=button$/)
@@ -118,7 +121,7 @@ test.describe('shell', () => {
     test('the shell loads without errors', async ({ page }) => {
         const errors = collectErrors(page)
         await page.goto('/?component=button')
-        await expect(page.locator('main h1')).toHaveText('Button')
+        await expect(page.locator(HEADING)).toHaveText('Button')
         expect(errors).toEqual([])
     })
 })

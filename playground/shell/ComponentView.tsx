@@ -11,7 +11,7 @@ export default function ComponentView({ component, variation }: ComponentViewPro
     return (
         <div className="flex flex-col gap-8">
             <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">{component.name}</h1>
+                <h1 className="text-3xl font-bold" data-playground-component-heading="">{component.name}</h1>
                 <p className="text-base-content/70">{component.summary}</p>
                 <a className="link link-primary w-fit" href={component.docsUrl} target="_blank" rel="noopener noreferrer">
                     daisyUI {component.name} documentation
