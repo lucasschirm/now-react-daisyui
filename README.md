@@ -15,6 +15,7 @@ It is for developers who want Tailwind and daisyUI in their own `now-sdk` app. C
 - Four themes: `light`, `dark`, `sand` and `sand-dark`. The Sand themes use the colours captured from ServiceNow's Employee Slate (Lux) experience. See [docs/sand-theme.md](docs/sand-theme.md).
 - A shell laid out like ServiceNow's Employee Slate: a collapsible rail that lists every page with its icon, and a phone menu. See [docs/showcase-shell.md](docs/showcase-shell.md).
 - A CI workflow that needs no instance (`.github/workflows/ci.yml`), and a browser suite (`pnpm e2e`) that checks the themes, routing, hover effects and layout.
+- A local component playground (`pnpm playground`) that shows every component and variation with no instance. Its sync check runs in `pnpm test`, and its browser suite runs in CI. See [docs/playground.md](docs/playground.md).
 
 ## Quick start
 

@@ -22,7 +22,12 @@ The package manager is pnpm (v12).
 | Type check (`tsc --noEmit`) | `pnpm typecheck` |
 | Build app + package (runs Tailwind first) | `pnpm build` (`now-sdk build`) |
 | Check the built CSS | `pnpm check:css` (run after `pnpm build`) |
-| Unit tests for the CSS rewrites and the preload helpers, the Prototype.js source scan, and the theme-list sync check | `pnpm test` |
+| Unit tests for the CSS rewrites and the preload helpers, the Prototype.js source scan, the theme-list sync check, and the playground sync check | `pnpm test` |
+| Local component playground, dev server with hot reload, no instance (`docs/playground.md`) | `pnpm playground` (`PLAYGROUND_PORT` sets the port, default 5173) |
+| Build the playground to `playground/dist/` | `pnpm playground:build` |
+| Serve the built playground (what CI tests) | `pnpm playground:preview` |
+| Browser suite for the playground (Playwright; no instance, no credentials) | `pnpm e2e:playground` |
+| Sync check: the playground's components and variations against the showcase (also run by `pnpm test`) | `pnpm check:playground` |
 | Browser end-to-end suite (Playwright; starts `pnpm dev`, needs instance credentials; see `docs/e2e.md`) | `pnpm e2e` |
 | CI build (no instance needed; also runs in GitHub Actions) | `pnpm exec now-sdk build --frozenKeys` |
 | Deploy to instance | `pnpm build`, then `pnpm run deploy` (`now-sdk install`, which deploys `dist/` as it is and does **not** build). **Not** `pnpm deploy`: that is a built-in pnpm command and does something else. After a CSS change, open `<instance>/cache.do` as admin, or `/uxta/` keeps serving the old stylesheet (integration doc, quirk (d)). |
@@ -72,13 +77,17 @@ Both hooks receive `{ rootDir, config, fs, path, logger, ... }` from the SDK. Us
 
 Full details, the troubleshooting list and the copy checklist are in `docs/tailwind-daisyui-integration.md`. The showcase shell and the component pages are in `docs/showcase-app.md`.
 
+### Playground
+
+`playground/` is a separate Vite + React app that shows every component and variation with no instance and no credentials. It imports nothing from `src/client/` except the CSS entry (`playground/styles/playground.css` imports `app.css`). Nothing in it is read by `now-sdk build`. A showcase page and its playground copy change in the same commit: `.claude/rules/playground.md` says so, and `pnpm check:playground` fails when they drift. See [docs/playground.md](docs/playground.md).
+
 ### SDK reference docs
 
 The installed SDK ships detailed guides in `node_modules/@servicenow/sdk/docs/`, notably `guides/ui-page-guide.md`, `guides/ui-page-patterns-guide.md`, `guides/ui-page-theming-guide.md` (Horizon tokens such as `--now-color_*`, useful for mapping a daisyUI theme), and `configuration/now-config-reference.md`. Read these before guessing at Fluent APIs or `now.config.json` keys.
 
 ## Rules and skills for agents
 
-`.claude/rules/` holds the coding rules (styling, CSS, React + TypeScript, HTML and accessibility, code quality, ServiceNow runtime). Each one loads only when a matching file is read. `.claude/skills/` holds two vendored skills: daisyUI's official skill and Vercel's React best practices, pinned in `.claude/skills/VENDORED.md`. See `docs/agent-rules.md`.
+`.claude/rules/` holds the coding rules (styling, CSS, React + TypeScript, HTML and accessibility, code quality, ServiceNow runtime, playground). Each one loads only when a matching file is read. `.claude/skills/` holds two vendored skills: daisyUI's official skill and Vercel's React best practices, pinned in `.claude/skills/VENDORED.md`. See `docs/agent-rules.md`.
 
 ## Rule: document every implementation in `docs/`
 

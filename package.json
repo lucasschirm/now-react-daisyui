@@ -13,10 +13,15 @@
         "transform": "now-sdk transform",
         "types": "now-sdk dependencies",
         "dev": "now-sdk run dev",
-        "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
+        "typecheck": "tsc --noEmit && tsc --noEmit -p e2e && tsc --noEmit -p playground && tsc --noEmit -p playground/e2e",
+        "playground": "vite --config playground/vite.config.mjs",
+        "playground:build": "vite build --config playground/vite.config.mjs",
+        "playground:preview": "vite preview --config playground/vite.config.mjs",
         "check:css": "node scripts/check-css.mjs",
-        "test": "node scripts/test-css-compat.mjs && node scripts/test-preload.mjs && node scripts/check-source.mjs",
-        "e2e": "playwright test"
+        "check:playground": "node scripts/check-playground.mjs",
+        "test": "node scripts/test-css-compat.mjs && node scripts/test-preload.mjs && node scripts/check-source.mjs && node scripts/test-check-playground.mjs && node scripts/check-playground.mjs && node scripts/test-playground-mock.mjs",
+        "e2e": "playwright test",
+        "e2e:playground": "playwright test -c playwright.playground.config.ts"
     },
     "devDependencies": {
         "@playwright/test": "1.66.0",
@@ -27,10 +32,12 @@
         "@types/node": "24.19.5",
         "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
+        "@vitejs/plugin-react": "6.3.1",
         "daisyui": "5.8.3",
         "lightningcss": "1.33.0",
         "tailwindcss": "4.3.5",
-        "typescript": "7.0.2"
+        "typescript": "7.0.2",
+        "vite": "8.4.4"
     },
     "dependencies": {
         "lucide-react": "1.78.0",

@@ -116,7 +116,22 @@ suite installs a browser by itself.
 The hover tests use a real pointer and pass in headless Chromium. A headed run is only needed to watch them:
 `pnpm e2e --headed`.
 
-## Why it is not in CI
+## Playground suite
+
+`pnpm e2e:playground` runs the suite for the local component playground (`playground/`, see `docs/playground.md`). It is
+separate from `pnpm e2e` and its config (`playwright.playground.config.ts`), so it needs no instance and no credentials.
+It starts `pnpm playground` on `PLAYGROUND_PORT` (default `5173`), or `pnpm playground:preview` when `CI` is set, and it
+uses the same `E2E_CHROMIUM_PATH` as the instance suite. Its specs are in `playground/e2e/`, and the instance suite's
+`testDir` does not include them.
+
+```sh
+pnpm e2e:playground    # Expected: "N passed" with no failures, and no skipped tests
+```
+
+CI runs it too, in the `playground` job of `.github/workflows/ci.yml`, against the built copy (`vite preview`). Any failed
+test fails that job. The job needs no secrets. See `docs/playground.md`, section 6.
+
+## Why the instance suite is not in CI
 
 CI (`.github/workflows/ci.yml`) needs no instance and no credentials, so it cannot run this suite. The dev server needs
 instance credentials for its proxy, and the instance-only tests need an instance login. Running it in CI would mean

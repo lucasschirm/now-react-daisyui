@@ -8,7 +8,8 @@ paths:
 
 # CSS source (`src/client/styles/app.css`)
 
-- Keep `app.css` the only CSS source; never add another stylesheet, because `main.tsx` imports only the generated output of this one.
+- Keep `app.css` the only CSS source with styles of its own; never add another stylesheet, because `main.tsx` imports only the generated output of this one.
+- `playground/styles/playground.css` only imports `app.css` and adds `@source` lines for `playground/`; it must not hold styles of its own (`docs/playground.md`).
 - Add a design value as a token first: a CSS variable per theme in `@layer base`, exposed through `@theme inline` as `--color-*`, then use it as a utility (`bg-es-surface`). Follow the `--es-*` tokens as the example.
 - Give every new theme variable a value for all four themes: `sand` (with `:root:not([data-theme])`, because Sand is the default), `sand-dark` (with the no-theme rule under `prefers-color-scheme: dark`), `light` and `dark`.
 - Derive values from daisyUI variables (`var(--color-base-content)`, `color-mix(in oklab, …)`) instead of new literals, except for the Sand palette, which is pinned to ServiceNow's values (`docs/sand-theme.md`).

@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/client/**/*.{tsx,html}"
+  - "playground/**/*.{ts,tsx,html}"
 ---
 
 <!-- Owner of: markup semantics and accessibility. Visual styling lives in styling.md. -->

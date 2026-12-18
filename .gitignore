@@ -37,6 +37,8 @@ docs/superpowers/
 
 # Generated CSS (Tailwind output, never committed)
 src/client/generated/
+playground/generated/
+playground/dist/
 
 # Browser suite (pnpm e2e): results, the HTML report and the saved instance login
 test-results/
