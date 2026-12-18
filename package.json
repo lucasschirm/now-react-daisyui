@@ -18,7 +18,8 @@
         "playground:build": "vite build --config playground/vite.config.mjs",
         "playground:preview": "vite preview --config playground/vite.config.mjs",
         "check:css": "node scripts/check-css.mjs",
-        "test": "node scripts/test-css-compat.mjs && node scripts/test-preload.mjs && node scripts/check-source.mjs",
+        "check:playground": "node scripts/check-playground.mjs",
+        "test": "node scripts/test-css-compat.mjs && node scripts/test-preload.mjs && node scripts/check-source.mjs && node scripts/test-check-playground.mjs",
         "e2e": "playwright test",
         "e2e:playground": "playwright test -c playwright.playground.config.ts"
     },

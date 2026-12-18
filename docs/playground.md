@@ -140,4 +140,31 @@ Chromium, or run `pnpm exec playwright install chromium`.
 - `variations.spec.ts`: for every file in `playground/components/`, the component page shows at least one variation with
   content, and each variation's own URL shows exactly one frame with that id, with no errors.
 
+**Sync check.** `pnpm check:playground` compares the playground with the showcase, from source text only (no browser and
+no instance). It reads each `src/client/categories/*.ts` file (except `sample-pages.ts`), takes the slug, name and
+category of each entry and the `<DemoSection title="...">` titles of its page, then loads `playground/registry.ts` with
+Vite's SSR loader and compares the two. It runs in about 0.5 seconds. It catches:
+
+- a showcase component with no playground component of the same slug (**missing component**);
+- a playground component with no showcase page (**orphan component**);
+- a showcase section with no playground variation of the same name (**missing variation**);
+- a playground variation that is not a showcase section and is not marked `extra: true` (**unmarked stale variation**,
+  so a section renamed or removed in the showcase cannot leave a stale copy behind);
+- a different name or category for a component (**name or category mismatch**).
+
+A variation the showcase does not have on purpose (an edge case added for the playground) is marked in its registry
+entry with `extra: true`. Nothing else may differ. The check exits 1 and prints one line per problem; the fix is always
+in `playground/`, never in the check. `pnpm test` runs the unit tests of the comparison
+(`scripts/test-check-playground.mjs`), not the check itself.
+
+Example output, from a run where the button variation "Colors" was renamed to "Colours" in
+`playground/components/button.tsx`, with every component present:
+
+```
+check-playground failed with 2 problem(s):
+  component "button": showcase section "Colors" has no playground variation
+  component "button": variation "Colours" is not a showcase section and is not marked extra: true (renamed or removed in the showcase?)
+Update playground/ to match the showcase (docs/playground.md). Never edit this check to make it pass.
+```
+
 **Type check.** `pnpm typecheck` also checks `playground/` and `playground/e2e/`.
