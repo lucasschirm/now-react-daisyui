@@ -1,0 +1,92 @@
+import { useState } from 'react'
+import type { ChangeEvent, JSX } from 'react'
+import type { PlaygroundComponent } from '../registry'
+
+// This drawer is a self-contained demo. It has its own checkbox id, so the labels always control this drawer, and no other
+// drawer on the page. Two drawers with the same id would make the labels control the wrong one.
+const demoDrawerId = 'layout-demo-drawer'
+
+// daisyUI's drawer-side is position: fixed to the viewport. In the demo it is overridden with `absolute h-full`, so it
+// stays in the bounded box below. The `.drawer` wrapper is also h-full, because the absolute drawer-side measures
+// against its nearest positioned ancestor. The bounded box is `relative`, has a fixed height, and is `overflow-hidden`.
+function DemoDrawer(): JSX.Element {
+    const [open, setOpen] = useState(false)
+
+    function onChange(event: ChangeEvent<HTMLInputElement>) {
+        setOpen(event.target.checked)
+    }
+
+    return (
+        <div className="flex flex-col gap-2">
+            <div className="relative h-64 overflow-hidden rounded-box border border-base-300 bg-base-200">
+                <div className="drawer h-full">
+                    <input id={demoDrawerId} type="checkbox" className="drawer-toggle" checked={open} onChange={onChange} />
+                    <div className="drawer-content flex h-full flex-col items-center justify-center gap-4 p-4">
+                        <p className="text-center text-base-content/70">The page content stays visible here.</p>
+                        <label htmlFor={demoDrawerId} className="btn btn-primary">
+                            Toggle drawer
+                        </label>
+                    </div>
+                    <div className="drawer-side absolute h-full">
+                        <label htmlFor={demoDrawerId} aria-label="Close demo drawer" className="drawer-overlay"></label>
+                        <ul className="menu min-h-full w-60 bg-base-100 p-4 text-base-content">
+                            <li className="menu-title">Demo menu</li>
+                            <li>
+                                <button type="button">Dashboard</button>
+                            </li>
+                            <li>
+                                <button type="button">Settings</button>
+                            </li>
+                            <li>
+                                <label htmlFor={demoDrawerId}>Close</label>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <p className="text-sm text-base-content/70" aria-live="polite">
+                Demo drawer is {open ? 'open' : 'closed'}.
+            </p>
+        </div>
+    )
+}
+
+function ContainedDrawerVariation(): JSX.Element {
+    return <DemoDrawer />
+}
+
+function AboutThisDemoVariation(): JSX.Element {
+    return (
+        <ul className="list-inside list-disc text-base-content/70">
+            <li>The demo has its own checkbox id, so its labels control only this drawer.</li>
+            <li>daisyUI positions drawer-side to the viewport. The demo overrides that with absolute h-full inside a relative box, so the drawer stays in the demo.</li>
+            <li>The label on the page toggles the checkbox, and the overlay label closes it.</li>
+        </ul>
+    )
+}
+
+const drawer: PlaygroundComponent = {
+    slug: 'drawer',
+    name: 'Drawer',
+    category: 'Layout',
+    summary:
+        "A sidebar that slides in beside the page content. It is driven by a hidden checkbox, so it opens and closes without JavaScript. The demo below is self-contained and separate from the app's own sidebar.",
+    docsUrl: 'https://daisyui.com/components/drawer/',
+    variations: [
+        {
+            slug: 'contained-drawer',
+            name: 'Contained drawer',
+            description:
+                'Toggle the drawer with the button, or click the dimmed overlay to close it. The drawer stays inside this box.',
+            Render: ContainedDrawerVariation,
+        },
+        {
+            slug: 'about-this-demo',
+            name: 'About this demo',
+            description: 'Why it is set up this way.',
+            Render: AboutThisDemoVariation,
+        },
+    ],
+}
+
+export default drawer
