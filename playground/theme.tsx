@@ -18,8 +18,8 @@ export const THEME_LABELS: Record<Theme, string> = {
     'sand-dark': 'Sand dark',
 }
 
-// The choice lives in this browser only. No theme (null) is "System": data-theme is removed and daisyUI's default
-// applies (light, or dark when the browser prefers dark).
+// The choice lives in this browser only. No theme (null) is "System": data-theme is removed and app.css's default
+// applies, Sand (Sand dark when the browser prefers dark). See docs/sand-theme.md, "Default theme".
 const STORAGE_KEY = 'playground-theme'
 
 // Storage throws in some private windows and with blocked site data, so every access is guarded.

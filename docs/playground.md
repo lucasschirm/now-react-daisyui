@@ -51,8 +51,8 @@ pnpm playground        # http://localhost:5173/, with hot reload
 - **URLs.** Query strings only: `?component=<slug>` and `?component=<slug>&variation=<slug>`, for example
   `?component=button&variation=sizes`. The home page is `/`. An unknown component or variation shows a "Not found" page
   (it does not fall back to the home page), so a stale link is visible.
-- **Theme.** The select in the navbar offers System (no `data-theme`, so the browser's preference decides, as on the
-  instance), Light, Dark, Sand and Sand dark. The choice is stored in this browser's `localStorage` under
+- **Theme.** The select in the navbar offers System (no `data-theme`, so the default applies: Sand, or Sand dark when the
+  browser prefers dark, as on the instance), Light, Dark, Sand and Sand dark. The choice is stored in this browser's `localStorage` under
   `playground-theme`. Nothing is sent anywhere and there is no REST call. Storage can be unavailable (private windows,
   blocked site data); the theme then applies for the page view only.
 - **Built copy.** `pnpm playground:build` writes `playground/dist/`, and `pnpm playground:preview` serves it. Both use
@@ -118,6 +118,8 @@ playground/
   registry.ts           the types, and the component list combined from categories/ in showcase order
   categories/*.ts       one file per showcase category, listing its components
   components/<slug>.tsx one file per component: its summary, docs link and variations (each with a Render)
+  components/typeahead/ copies of the Typeahead's component and page helpers (imageTable.ts, wait.ts); the only subfolder
+                        here, so the e2e suite's top-level .tsx scan still sees one file per component
   shell/                Sidebar, HomeView, ComponentView, VariationFrame, ThemeSelect, PlaygroundLink, DemoLink, NotFound
   e2e/                  the Playwright specs (their config is playwright.playground.config.ts, at the repo root)
   styles/playground.css the Tailwind entry: imports src/client/styles/app.css, adds @source for playground/
@@ -188,6 +190,8 @@ Chromium, or run `pnpm exec playwright install chromium`.
   the sidebar, and Escape closes it and returns focus to the Menu button; the shell logs no errors.
 - `demo-links.spec.ts`: a link inside a variation keeps `variation` in the URL (for `link/default` and `menu/vertical`),
   and the page still shows exactly one variation frame.
+- `typeahead.spec.ts`: the lazy Typeahead lists the matches of a stubbed `db_image` (the playground has no instance), and a
+  pick sets the field and closes the list.
 - `variations.spec.ts`: for every file in `playground/components/`, the component page shows at least one variation with
   content, and each variation's own URL shows exactly one frame with that id, with no errors.
 
