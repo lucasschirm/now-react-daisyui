@@ -27,8 +27,7 @@ function Icon({ path }: { path: string }): JSX.Element {
 export default function AlertPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Alert</h1>
+            <DemoSection title="About the Alert">
                 <p className="text-base-content/70">
                     A short message that tells the user something important. The colour comes from the variant class, and the
                     layout is plain CSS, so this page needs no JavaScript.
@@ -41,7 +40,7 @@ export default function AlertPage(): JSX.Element {
                 >
                     daisyUI Alert documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Variants" description="Info, success, warning and error, each with an icon.">
                 <div className="flex flex-col gap-3">

@@ -42,8 +42,7 @@ const shapes: Variant[] = [
 export default function ButtonPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Button</h1>
+            <DemoSection title="About the Button">
                 <p className="text-base-content/70">
                     A button in a color, style, size or shape. Buttons are pure CSS in daisyUI: no JavaScript is needed for any
                     variant on this page.
@@ -56,7 +55,7 @@ export default function ButtonPage(): JSX.Element {
                 >
                     daisyUI Button documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Colors" description="The semantic colors. Each is a separate class (btn-primary, btn-error, ...).">
                 <div className="flex flex-wrap items-center gap-2">

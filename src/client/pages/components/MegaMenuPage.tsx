@@ -88,8 +88,7 @@ function VerticalMegaMenuDemo({ prefix }: { prefix: string }): JSX.Element {
 export default function MegaMenuPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <header className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Mega Menu</h1>
+            <DemoSection title="About the Mega Menu">
                 <p className="text-base-content/70">
                     A mega menu is a horizontal menu whose items open a larger panel of links. Clicking an item opens
                     its panel. Clicking elsewhere closes it. The panels use the browser's Popover API, so no React
@@ -98,7 +97,7 @@ export default function MegaMenuPage(): JSX.Element {
                 <a className="link link-primary w-fit" href={DOCS_URL} target="_blank" rel="noopener noreferrer">
                     daisyUI mega menu documentation
                 </a>
-            </header>
+            </DemoSection>
 
             <DemoSection title="Basic" description="Click Products or Solutions to open a panel.">
                 <MegaMenuDemo className={NAV_CLASS.basic} prefix="basic" />

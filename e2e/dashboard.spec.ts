@@ -278,6 +278,21 @@ test('a filter with no matches shows the empty state, and its button restores th
     await expect(rows(page)).toHaveCount(TOTAL)
 })
 
+test('the header subtitle follows the filters, and the override is gone on the next page', async ({ page }) => {
+    const subtitle = page.locator('[data-card] > header p')
+    await expect(subtitle).toHaveText(`Incidents assigned to your groups: ${TOTAL} of ${TOTAL} shown`)
+    await stateBadge(page, 3, 'New').click()
+    await expect(subtitle).toHaveText(`Incidents assigned to your groups: 3 of ${TOTAL} shown`)
+    await expect(page).toHaveTitle(/^Dashboard · /)
+
+    await page.locator('nav[aria-label="Sidebar Navigation"] a[href="?component=button"]').click()
+    await expect(page.locator('[data-card] > header h1')).toHaveText('Button')
+    await expect(subtitle).toHaveText('A button in a color, style, size or shape')
+    // Back on the Dashboard the override returns with the page's fresh state.
+    await page.goBack()
+    await expect(subtitle).toHaveText(`Incidents assigned to your groups: ${TOTAL} of ${TOTAL} shown`)
+})
+
 // "4 - Low" is badge-neutral badge-soft: neutral text on 8% neutral over base-100. daisyUI's stock dark theme had a
 // near-black neutral, so the text could not be read (docs/sand-theme.md, "Neutral in the dark themes").
 for (const theme of themes) {

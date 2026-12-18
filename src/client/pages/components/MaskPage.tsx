@@ -17,8 +17,7 @@ const shapes = [
 export default function MaskPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Mask</h1>
+            <DemoSection title="About the Mask">
                 <p className="text-base-content/70">
                     Clips an element to a shape, such as a squircle, a circle or a heart. Masks are most useful on images
                     (avatars and thumbnails). The demos use colored blocks, so the page needs no image files.
@@ -32,7 +31,7 @@ export default function MaskPage(): JSX.Element {
                 >
                     daisyUI Mask documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Shapes" description="Each mask clips the same colored block to a different shape.">
                 <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">

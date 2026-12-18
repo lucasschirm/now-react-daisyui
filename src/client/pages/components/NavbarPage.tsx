@@ -16,8 +16,7 @@ const COLOR_CLASS = {
 export default function NavbarPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <header className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Navbar</h1>
+            <DemoSection title="About the Navbar">
                 <p className="text-base-content/70">
                     A navbar is a top bar with a start, center and end section. This page only demonstrates the
                     component. The showcase's own navbar is in the app shell. The component is CSS only.
@@ -25,7 +24,7 @@ export default function NavbarPage(): JSX.Element {
                 <a className="link link-primary w-fit" href={DOCS_URL} target="_blank" rel="noopener noreferrer">
                     daisyUI navbar documentation
                 </a>
-            </header>
+            </DemoSection>
 
             <DemoSection title="Basic" description="A brand on the start side and links on the end side.">
                 <div className={COLOR_CLASS.base}>

@@ -72,8 +72,7 @@ function ChecklistDemo(): JSX.Element {
 export default function CheckboxPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Checkbox</h1>
+            <DemoSection title="About the Checkbox">
                 <p className="text-base-content/70">
                     A checkbox lets the user pick one or more options. Each checkbox here is controlled by React state, and its
                     value is shown next to it.
@@ -86,7 +85,7 @@ export default function CheckboxPage(): JSX.Element {
                 >
                     daisyUI Checkbox documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Default" description="A plain checkbox with a label.">
                 <CheckboxDemo className="checkbox" label="Accept terms" />

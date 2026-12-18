@@ -63,7 +63,7 @@ export default function MobileMenu(props: { activeSlug: string | null; footer?: 
 
     return (
         <div className="min-[769px]:hidden">
-            <div className="absolute inset-x-0 top-0 z-[3] flex h-16 px-4 py-3">
+            <div className="absolute top-0 left-0 z-[3] flex h-14 items-center px-4">
                 <button
                     type="button"
                     aria-label="Expand Menu"

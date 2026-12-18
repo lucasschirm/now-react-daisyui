@@ -15,8 +15,7 @@ const placements = [
 export default function IndicatorPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Indicator</h1>
+            <DemoSection title="About the Indicator">
                 <p className="text-base-content/70">
                     A small badge or status dot pinned to the corner or edge of another element. The indicator wrapper
                     holds the content, and an indicator-item sits on top of it. Indicator is pure CSS, with no JavaScript.
@@ -29,7 +28,7 @@ export default function IndicatorPage(): JSX.Element {
                 >
                     daisyUI Indicator documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Badge" description="A count pinned to the top end corner.">
                 <div className="indicator">

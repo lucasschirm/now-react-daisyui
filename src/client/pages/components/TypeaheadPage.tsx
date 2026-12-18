@@ -125,8 +125,7 @@ function LazyImageDemo({
 export default function TypeaheadPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Typeahead</h1>
+            <DemoSection title="About the Typeahead">
                 <p className="text-base-content/70">
                     A combobox built from the daisyUI dropdown, input and menu. In lazy mode it makes no request itself: it
                     asks the page through callbacks, and shows a loading state until the page passes new items. The search
@@ -140,7 +139,7 @@ export default function TypeaheadPage(): JSX.Element {
                 >
                     daisyUI Dropdown documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection
                 title="Lazy search"

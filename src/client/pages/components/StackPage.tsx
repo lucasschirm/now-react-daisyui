@@ -42,8 +42,7 @@ function CardStack(): JSX.Element {
 export default function StackPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Stack</h1>
+            <DemoSection title="About the Stack">
                 <p className="text-base-content/70">
                     Puts elements on top of each other, with the cards behind the top one scaled down and faded. The stack
                     takes the first child as its top layer. Stack is pure CSS for the layout; the demo below adds a click handler
@@ -57,7 +56,7 @@ export default function StackPage(): JSX.Element {
                 >
                     daisyUI Stack documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Cycle the cards" description="Click the stack to move the top card to the back and bring the next one forward.">
                 <CardStack />

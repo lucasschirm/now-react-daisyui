@@ -12,16 +12,16 @@ import TextRotatePage from '../pages/components/TextRotatePage'
 import TimelinePage from '../pages/components/TimelinePage'
 
 // Data display component pages (Task 7). Add one entry per page:
-// { slug: '<slug>', name: '<Name>', category: 'Data display', icon: <LucideIcon>, Page: <Name>Page }
+// { slug: '<slug>', name: '<Name>', category: 'Data display', icon: <LucideIcon>, subtitle: '<short phrase>', Page: <Name>Page }
 export const dataDisplay2: ComponentEntry[] = [
-    { slug: 'hover-3d', name: 'Hover 3D', category: 'Data display', icon: Box, Page: Hover3dPage },
-    { slug: 'hover-gallery', name: 'Hover Gallery', category: 'Data display', icon: Images, Page: HoverGalleryPage },
-    { slug: 'kbd', name: 'Kbd', category: 'Data display', icon: Keyboard, Page: KbdPage },
-    { slug: 'list', name: 'List', category: 'Data display', icon: List, Page: ListPage },
-    { slug: 'stat', name: 'Stat', category: 'Data display', icon: TrendingUp, Page: StatPage },
-    { slug: 'status', name: 'Status', category: 'Data display', icon: Activity, Page: StatusPage },
-    { slug: 'table', name: 'Table', category: 'Data display', icon: Table, Page: TablePage },
-    { slug: 'text-rotate', name: 'Text Rotate', category: 'Data display', icon: Type, Page: TextRotatePage },
-    { slug: 'aura', name: 'Aura', category: 'Data display', icon: Sparkles, Page: AuraPage },
-    { slug: 'timeline', name: 'Timeline', category: 'Data display', icon: Milestone, Page: TimelinePage },
+    { slug: 'hover-3d', name: 'Hover 3D', category: 'Data display', icon: Box, subtitle: 'A card that tilts toward the mouse', Page: Hover3dPage },
+    { slug: 'hover-gallery', name: 'Hover Gallery', category: 'Data display', icon: Images, subtitle: 'A strip of items that opens on hover', Page: HoverGalleryPage },
+    { slug: 'kbd', name: 'Kbd', category: 'Data display', icon: Keyboard, subtitle: 'A keyboard key, shown as a small raised box', Page: KbdPage },
+    { slug: 'list', name: 'List', category: 'Data display', icon: List, subtitle: 'A vertical list of rows', Page: ListPage },
+    { slug: 'stat', name: 'Stat', category: 'Data display', icon: TrendingUp, subtitle: 'A number with a title and a description', Page: StatPage },
+    { slug: 'status', name: 'Status', category: 'Data display', icon: Activity, subtitle: 'A small dot that shows a status', Page: StatusPage },
+    { slug: 'table', name: 'Table', category: 'Data display', icon: Table, subtitle: 'Rows and columns of data', Page: TablePage },
+    { slug: 'text-rotate', name: 'Text Rotate', category: 'Data display', icon: Type, subtitle: 'Words that rotate in place', Page: TextRotatePage },
+    { slug: 'aura', name: 'Aura', category: 'Data display', icon: Sparkles, subtitle: 'An animated glowing border around an element', Page: AuraPage },
+    { slug: 'timeline', name: 'Timeline', category: 'Data display', icon: Milestone, subtitle: 'A list of events in order, joined by a line', Page: TimelinePage },
 ]

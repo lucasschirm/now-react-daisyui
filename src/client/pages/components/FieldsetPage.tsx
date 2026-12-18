@@ -27,8 +27,7 @@ function FieldsetCard({ disabled = false, initialTitle }: { disabled?: boolean; 
 export default function FieldsetPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Fieldset</h1>
+            <DemoSection title="About the Fieldset">
                 <p className="text-base-content/70">
                     A fieldset groups related form controls under a legend. The fieldset adds spacing between its children, and
                     the legend and labels are styled by daisyUI classes. The input in each card is controlled by React state.
@@ -41,7 +40,7 @@ export default function FieldsetPage(): JSX.Element {
                 >
                     daisyUI Fieldset documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Card" description="A fieldset with a border, a background and a legend.">
                 <FieldsetCard initialTitle="Quarterly report" />

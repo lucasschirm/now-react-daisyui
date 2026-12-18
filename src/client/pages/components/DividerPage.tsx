@@ -17,8 +17,7 @@ const colors = {
 export default function DividerPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Divider</h1>
+            <DemoSection title="About the Divider">
                 <p className="text-base-content/70">
                     A horizontal or vertical rule that separates content. It can carry a label in the middle, or at its start or end.
                     Everything here is CSS, with no JavaScript.
@@ -31,7 +30,7 @@ export default function DividerPage(): JSX.Element {
                 >
                     daisyUI Divider documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Horizontal" description="A plain rule, then a rule with a label in the middle.">
                 <div className="flex flex-col">

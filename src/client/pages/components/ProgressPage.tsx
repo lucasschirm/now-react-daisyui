@@ -23,8 +23,7 @@ export default function ProgressPage(): JSX.Element {
 
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Progress</h1>
+            <DemoSection title="About the Progress">
                 <p className="text-base-content/70">
                     A bar that shows how far a task has got. The value is a plain attribute, so the page needs JavaScript only
                     to move the bar from the slider.
@@ -37,7 +36,7 @@ export default function ProgressPage(): JSX.Element {
                 >
                     daisyUI Progress documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Interactive" description="Move the slider. The bar follows it.">
                 <div className="flex flex-col gap-4">

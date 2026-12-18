@@ -63,8 +63,7 @@ const sizeClasses = {
 export default function RangePage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Range</h1>
+            <DemoSection title="About the Range">
                 <p className="text-base-content/70">
                     A range slider picks a number between a minimum and a maximum. Each slider here is controlled by React
                     state, and its value is shown beside it.
@@ -77,7 +76,7 @@ export default function RangePage(): JSX.Element {
                 >
                     daisyUI Range documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Default" description="A plain range from 0 to 100.">
                 <RangeDemo className="range" label="Volume" initial={40} />

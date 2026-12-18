@@ -24,8 +24,7 @@ function DocumentIcon(): JSX.Element {
 export default function BreadcrumbsPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <header className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Breadcrumbs</h1>
+            <DemoSection title="About the Breadcrumbs">
                 <p className="text-base-content/70">
                     Breadcrumbs show where the current page sits in a hierarchy. daisyUI styles a plain list, so the
                     component is CSS only.
@@ -33,7 +32,7 @@ export default function BreadcrumbsPage(): JSX.Element {
                 <a className="link link-primary w-fit" href={DOCS_URL} target="_blank" rel="noopener noreferrer">
                     daisyUI breadcrumbs documentation
                 </a>
-            </header>
+            </DemoSection>
 
             <DemoSection title="Basic" description="A list of links. The last item is the current page.">
                 <div className="breadcrumbs">

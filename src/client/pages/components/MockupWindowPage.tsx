@@ -5,8 +5,7 @@ import DemoSection from '../../components/DemoSection'
 export default function MockupWindowPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Mockup Window</h1>
+            <DemoSection title="About the Mockup Window">
                 <p className="text-base-content/70">
                     A desktop window frame with a row of dots above the content. Use it for an app or a dialog that is not in a
                     browser.
@@ -19,7 +18,7 @@ export default function MockupWindowPage(): JSX.Element {
                 >
                     daisyUI Mockup Window documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Default" description="A window frame with a centered button.">
                 <div className="mockup-window border-base-300 bg-base-200 border">

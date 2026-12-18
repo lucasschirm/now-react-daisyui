@@ -59,8 +59,7 @@ function TimelineList({
 export default function TimelinePage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Timeline</h1>
+            <DemoSection title="About the Timeline">
                 <p className="text-base-content/70">
                     A list of events in order, joined by a line. Use it for history, progress or a log of steps.
                 </p>
@@ -72,7 +71,7 @@ export default function TimelinePage(): JSX.Element {
                 >
                     daisyUI docs for Timeline
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Vertical" description="The default: dates on the left, events on the right.">
                 <TimelineList

@@ -22,8 +22,7 @@ const colorValues = [
 export default function StatPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Stat</h1>
+            <DemoSection title="About the Stat">
                 <p className="text-base-content/70">
                     A number with a title and a description, such as a total or a rate. Several stats sit together in a
                     stats group, in a row or in a column.
@@ -36,7 +35,7 @@ export default function StatPage(): JSX.Element {
                 >
                     daisyUI docs for Stat
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Horizontal" description="The default stats group lays the stats out in a row.">
                 <div className="stats shadow">

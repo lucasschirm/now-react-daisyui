@@ -8,8 +8,7 @@ export default function CollapsePage(): JSX.Element {
 
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Collapse</h1>
+            <DemoSection title="About the Collapse">
                 <p className="text-base-content/70">
                     A panel that shows or hides its content when the title is clicked. Collapse is CSS. The toggle
                     example keeps its open state in React so the page can show it. For several items where only one
@@ -23,7 +22,7 @@ export default function CollapsePage(): JSX.Element {
                 >
                     daisyUI collapse documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection
                 title="Toggle with React state"

@@ -13,8 +13,7 @@ const sizes = [
 export default function KbdPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Kbd</h1>
+            <DemoSection title="About the Kbd">
                 <p className="text-base-content/70">
                     A keyboard key, shown as a small raised box. Use it to show shortcuts in text or next to a control.
                 </p>
@@ -26,7 +25,7 @@ export default function KbdPage(): JSX.Element {
                 >
                     daisyUI docs for Kbd
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Default" description="A single key.">
                 <div className="flex flex-wrap items-center gap-2">

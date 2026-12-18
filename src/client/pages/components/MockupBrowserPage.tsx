@@ -6,8 +6,7 @@ import DemoSection from '../../components/DemoSection'
 export default function MockupBrowserPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Mockup Browser</h1>
+            <DemoSection title="About the Mockup Browser">
                 <p className="text-base-content/70">
                     A browser window frame with a toolbar and an address bar. The frame is pure CSS: put any content inside it.
                 </p>
@@ -19,7 +18,7 @@ export default function MockupBrowserPage(): JSX.Element {
                 >
                     daisyUI Mockup Browser documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Default" description="A browser frame with a card inside.">
                 <div className="mockup-browser border-base-300 border">

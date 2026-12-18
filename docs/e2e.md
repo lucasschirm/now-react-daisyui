@@ -30,7 +30,7 @@ e2e/
   themePreference.ts          the `test` every spec imports: mocks the user's theme preference per test (see below)
   renderCounter.ts            counts component renders by display name, through a minimal React DevTools hook
   global-setup.ts             instance only: logs in and saves e2e/.auth/state.json
-  shell.spec.ts               rail (1440px), tablet overlay (900px), phone menu (390px), theme controls, routing
+  shell.spec.ts               rail (1440px), tablet overlay (900px), phone menu (390px), theme controls, routing, page header
   pages.spec.ts               every component page at 1280px and 375px (one test per slug and width)
   dashboard.spec.ts           the Dashboard sample page: filters, sorting, selection and both drawers
   typeahead.spec.ts           the Typeahead page: debounce, loading, abort, onPopoverOpened, pagination (db_image stubbed)
@@ -89,7 +89,7 @@ keeps the old props object); a subtree React did not clone is skipped, as React 
 
 Deploy first (`pnpm run deploy`). If the CSS changed, open `https://<instance>/cache.do` as an admin before the run, or the
 instance serves the previous stylesheet and the theme tests fail (see `docs/tailwind-daisyui-integration.md`, "ServiceNow
-page runtime quirks", (d)). Expected result: `265 passed`, `1 skipped` (the dev-only theme fallback test).
+page runtime quirks", (d)). Expected result: `269 passed`, `1 skipped` (the dev-only theme fallback test).
 
 The shell tests open each page through `gotoShell` (in `e2e/shell.spec.ts`). It waits until the rail nav is `position: absolute`, which only the shell's CSS gives it, so the test does not interact before the stylesheet applies. On the instance the `/uxta/` CSS can land after the first React render.
 

@@ -57,8 +57,7 @@ function ColorFilterDemo(): JSX.Element {
 export default function FilterPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Filter</h1>
+            <DemoSection title="About the Filter">
                 <p className="text-base-content/70">
                     A filter is a set of buttons where one is chosen at a time. The reset button, shown as a cross, clears the
                     choice. Each filter here is controlled by React state, and the selected value is shown below it.
@@ -71,7 +70,7 @@ export default function FilterPage(): JSX.Element {
                 >
                     daisyUI Filter documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Default" description="Pick a category. Press the cross to clear the selection.">
                 <FilterDemo name="filter-category" options={categories} />

@@ -5,8 +5,7 @@ import DemoSection from '../../components/DemoSection'
 export default function FooterPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Footer</h1>
+            <DemoSection title="About the Footer">
                 <p className="text-base-content/70">
                     A site footer with column groups of links. It lays out in columns on wide screens and stacks on narrow ones.
                     Footer is pure CSS, with no JavaScript.
@@ -19,7 +18,7 @@ export default function FooterPage(): JSX.Element {
                 >
                     daisyUI Footer documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Columns" description="Link groups laid out in columns (footer-horizontal, the default on wide screens).">
                 <footer className="footer rounded-box bg-neutral p-6 text-neutral-content">

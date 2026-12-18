@@ -62,8 +62,7 @@ function SizedTable({ className }: { className: string }): JSX.Element {
 export default function TablePage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Table</h1>
+            <DemoSection title="About the Table">
                 <p className="text-base-content/70">
                     Rows and columns of data. Add zebra stripes for long tables, and pin the header or the first column so
                     they stay in view while the rest scrolls.
@@ -76,7 +75,7 @@ export default function TablePage(): JSX.Element {
                 >
                     daisyUI docs for Table
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Default">
                 <div className="overflow-x-auto">

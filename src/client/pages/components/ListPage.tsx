@@ -27,8 +27,7 @@ function PlayIcon(): JSX.Element {
 export default function ListPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">List</h1>
+            <DemoSection title="About the List">
                 <p className="text-base-content/70">
                     A vertical list of rows, such as songs, files or people. Each row can hold a leading number, an image,
                     a text block and actions.
@@ -41,7 +40,7 @@ export default function ListPage(): JSX.Element {
                 >
                     daisyUI docs for List
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Basic list" description="A number, a cover, and a text column that grows to fill the row.">
                 <ul className="list rounded-box bg-base-100 shadow-md">

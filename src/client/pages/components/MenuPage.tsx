@@ -16,8 +16,7 @@ const SIZE_CLASS = {
 export default function MenuPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <header className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Menu</h1>
+            <DemoSection title="About the Menu">
                 <p className="text-base-content/70">
                     A menu is a vertical or horizontal list of links and buttons. daisyUI styles it with classes only, so
                     the component is CSS only.
@@ -25,7 +24,7 @@ export default function MenuPage(): JSX.Element {
                 <a className="link link-primary w-fit" href={DOCS_URL} target="_blank" rel="noopener noreferrer">
                     daisyUI menu documentation
                 </a>
-            </header>
+            </DemoSection>
 
             <DemoSection title="Vertical" description="The default menu stacks its items.">
                 <ul className="menu w-56 rounded-box bg-base-200">

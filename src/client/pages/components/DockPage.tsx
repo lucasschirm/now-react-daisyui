@@ -72,8 +72,7 @@ function DockDemo({ className }: { className: string }): JSX.Element {
 export default function DockPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <header className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Dock</h1>
+            <DemoSection title="About the Dock">
                 <p className="text-base-content/70">
                     A dock is a bar of icon buttons. daisyUI fixes it to the bottom of the viewport. Here it is placed
                     inside a demo box with the absolute utility, so it stays in the box. Clicking an item moves the
@@ -82,7 +81,7 @@ export default function DockPage(): JSX.Element {
                 <a className="link link-primary w-fit" href={DOCS_URL} target="_blank" rel="noopener noreferrer">
                     daisyUI dock documentation
                 </a>
-            </header>
+            </DemoSection>
 
             <DemoSection title="Basic" description="Click an item to make it the active one.">
                 <DockDemo className={SIZE_CLASS.sm} />

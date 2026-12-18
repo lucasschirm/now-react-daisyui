@@ -11,8 +11,7 @@ export default function ThemeControllerPage(): JSX.Element {
 
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Theme Controller</h1>
+            <DemoSection title="About the Theme Controller">
                 <p className="text-base-content/70">
                     An input (checkbox, radio or toggle) whose checked state selects a theme. Picking a theme here changes the
                     theme of the whole showcase, the same as the Theme menu in the sidebar, and the choice is saved for the next visit.
@@ -25,7 +24,7 @@ export default function ThemeControllerPage(): JSX.Element {
                 >
                     daisyUI Theme Controller documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Light and dark toggle" description="A toggle with value dark. Checked means dark, unchecked means light.">
                 <label className="flex items-center gap-3">

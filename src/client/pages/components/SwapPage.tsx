@@ -55,8 +55,7 @@ function CloseIcon(): JSX.Element {
 export default function SwapPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Swap</h1>
+            <DemoSection title="About the Swap">
                 <p className="text-base-content/70">
                     Two elements that toggle: an on state and an off state. Each click flips the checkbox, and the CSS swaps the
                     visible content. The toggle needs React state only to show the current state as text.
@@ -69,7 +68,7 @@ export default function SwapPage(): JSX.Element {
                 >
                     daisyUI Swap documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Rotate" description="swap-rotate turns the icon as it swaps.">
                 <SwapDemo

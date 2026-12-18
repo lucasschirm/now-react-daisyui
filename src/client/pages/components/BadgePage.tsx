@@ -38,8 +38,7 @@ function badgeClass(color: string, style: string, size: string): string {
 export default function BadgePage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Badge</h1>
+            <DemoSection title="About the Badge">
                 <p className="text-base-content/70">
                     A small label for a status, count or category. Badges are pure CSS: no JavaScript is needed.
                 </p>
@@ -51,7 +50,7 @@ export default function BadgePage(): JSX.Element {
                 >
                     daisyUI badge documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Colors" description="Each color is a daisyUI color token, so it follows the theme.">
                 <div className="flex flex-wrap gap-2">

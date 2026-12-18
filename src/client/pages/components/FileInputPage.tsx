@@ -44,8 +44,7 @@ const sizeClasses = {
 export default function FileInputPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">File input</h1>
+            <DemoSection title="About the File input">
                 <p className="text-base-content/70">
                     A file input lets the user choose one or more files from their device. The browser holds the files, so the
                     page keeps the selected file names in React state and shows them below each input.
@@ -58,7 +57,7 @@ export default function FileInputPage(): JSX.Element {
                 >
                     daisyUI File input documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Default" description="A plain file input. Choose a file to see its name.">
                 <FileInputDemo className="file-input" label="Document" />

@@ -34,8 +34,7 @@ function ClickDropdown({ className, end = false }: { className: string; end?: bo
 export default function DropdownPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Dropdown</h1>
+            <DemoSection title="About the Dropdown">
                 <p className="text-base-content/70">
                     A menu that opens from a trigger. Click to open it. Click outside or press Escape to close it. The placement
                     classes move the menu, and the hover variant opens it on mouse hover.
@@ -48,7 +47,7 @@ export default function DropdownPage(): JSX.Element {
                 >
                     daisyUI Dropdown documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection
                 title="Click to open"

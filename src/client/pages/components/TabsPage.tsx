@@ -70,8 +70,7 @@ function TabsDemo({
 export default function TabsPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-6">
-            <header className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Tabs</h1>
+            <DemoSection title="About the Tabs">
                 <p className="text-base-content/70">
                     Tabs switch between panels of content. The active tab is marked with tab-active. The component
                     uses React state to change the active tab, so it needs JavaScript.
@@ -79,7 +78,7 @@ export default function TabsPage(): JSX.Element {
                 <a className="link link-primary w-fit" href={DOCS_URL} target="_blank" rel="noopener noreferrer">
                     daisyUI tabs documentation
                 </a>
-            </header>
+            </DemoSection>
 
             <DemoSection title="Basic" description="Click a tab to move the active marker and the panel.">
                 <TabsDemo className={VARIANT_CLASS.box} />

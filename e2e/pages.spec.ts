@@ -18,6 +18,9 @@ for (const width of [1280, 375]) {
                 const heading = page.locator('main h1').first()
                 await expect(heading).toBeVisible()
                 expect(await heading.textContent()).not.toBe(HOME_TITLE)
+                // The header title is the only <h1>, and the page's intro is its first card, "About the <name>".
+                await expect(page.locator('main h1')).toHaveCount(1)
+                await expect(page.locator('main h2').first()).toHaveText(/^About the /)
 
                 // Every page links to its daisyUI documentation.
                 await expect(page.locator('main a[href^="https://daisyui.com/components/"]').first()).toBeAttached()

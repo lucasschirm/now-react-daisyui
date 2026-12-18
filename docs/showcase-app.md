@@ -18,7 +18,8 @@ The page card is the only scroll container, so the page does not scroll sideways
   same value. A router library would add weight for one parameter.
 - **Polaris compatibility.** Inside an iframe (`window.self !== window.top`), when `window.CustomEvent.fireTop` exists, `App`
   calls `fireTop('magellanNavigator.permalink.set', { relativePath: PAGE_PATH + location.search, title })` so the parent
-  frame's URL matches. It runs in the same effect that sets `document.title`, so the title is the current page's title.
+  frame's URL matches. It runs in the same effect that sets `document.title`, so the title is the current page's header
+  title, including a page's `usePageHeader` override (see "Page header" in [showcase-shell.md](showcase-shell.md)).
   The router's setter only changes the URL; it does not notify Polaris. The type is declared in `src/client/types/polaris.d.ts`.
 - **Theme persistence as a ServiceNow user preference.** The choice is the user preference `x_2350307_twdaisy.theme`,
   so it follows the user to any browser. The server renders it into `<html data-theme>` with Jelly, so the first paint
@@ -44,10 +45,10 @@ The page card is the only scroll container, so the page does not scroll sideways
 | `src/client/hooks/useRouteParam.ts` | `useRouteParam(name)`: a `useSyncExternalStore` over `location.search`. The setter writes with `pushState` and dispatches `showcase:routechange`. `null` deletes the key. Exports `PAGE_PATH`. |
 | `src/client/components/RouteLink.tsx` | `<a href="?component=<slug>">` (`href="?"` for home). A plain left-click calls the setter, then `onNavigate` if given. Modifier and middle clicks use the browser. Other anchor attributes pass through. |
 | `src/client/components/ThemeProvider.tsx` | `ThemeProvider` / `useTheme()`: owns `data-theme` on `<html>`, starts from the server-rendered theme, and saves changes as the user preference (`themePreference.ts`). |
-| `src/client/registry.ts` | `categories`, `components`, and the `Category` / `ComponentEntry` types. Each entry has a Lucide `icon`. |
-| `src/client/components/DemoSection.tsx` | A titled daisyUI card that wraps one example. |
-| `src/client/pages/HomePage.tsx` | The home page: an intro, a link to the integration doc, and one card group per non-empty category, each card with its icon. |
-| `src/client/App.tsx` | Holds the rail's expanded state (from `showcase-sidebar-expanded`) and renders `Shell` with `Sidebar` and `MobileMenu`. The theme controls are rendered inside both. Sets `document.title` and notifies Polaris. |
+| `src/client/registry.ts` | `categories`, `components`, and the `Category` / `ComponentEntry` types. Each entry has a Lucide `icon` and a short `subtitle` for the header strip. |
+| `src/client/components/DemoSection.tsx` | A titled daisyUI card that wraps one example. Its title is an `<h2>`; the optional `actions` node sits at the right end of the title row. Each page's first card is its intro, `About the <name>`. |
+| `src/client/pages/HomePage.tsx` | The home page: an `About this showcase` card (intro and a link to the integration doc), and one card group per non-empty category, each card with its icon. Exports `SITE_TITLE` and `HOME_HEADER` (Home's header). |
+| `src/client/App.tsx` | Holds the rail's expanded state (from `showcase-sidebar-expanded`) and renders `Shell` with `Sidebar` and `MobileMenu`. The theme controls are rendered inside both. Resolves the page header (registry defaults plus the page's override), passes it to `Shell`, sets `document.title` from it and notifies Polaris. |
 | `src/client/components/shell/` | `Shell.tsx` (layout and page fade), `Sidebar.tsx` (the rail), `MobileMenu.tsx` (phone menu), `ThemeControls.tsx` (the light/dark switch and theme menu), `railItem.ts` (row classes), `storage.ts`. See [showcase-shell.md](showcase-shell.md). |
 | `src/client/main.tsx` | Renders `<ThemeProvider><App /></ThemeProvider>`. |
 | `scripts/check-css.mjs` | `REQUIRED_CLASSES` includes the shell's classes (`.tooltip-right`, `.tooltip-bottom`, `.bg-es-surface`, `.bg-es-divider`, `.border-es-divider`). |
@@ -60,16 +61,19 @@ browser's own open-in-new-tab.
 
 ### Flow: registry to sidebar, home, and router
 
-1. `components` (the registry) holds `{ slug, name, category, icon, Page }`. `icon` is a `LucideIcon` (a type from `lucide-react`, used with a named import).
-2. `App` finds the entry whose `slug` matches `?component=`. If there is none, it renders `HomePage`.
+1. `components` (the registry) holds `{ slug, name, category, icon, subtitle, Page }`. `icon` is a `LucideIcon` (a type from `lucide-react`, used with a named import).
+2. `App` finds the entry whose `slug` matches `?component=`. If there is none, it renders `HomePage`. The entry's `icon`,
+   `name` and `subtitle` are the header strip's defaults.
 3. The rail (`Sidebar.tsx`) loops over `PAGE_GROUPS`, the categories that have entries. Each one gets a group row, then one `RouteLink`
    per entry in it, with the icon drawn at stroke 2 when active. The phone menu (`MobileMenu.tsx`) loops over the same groups.
 4. `HomePage` loops over the same `categories`, skips empty ones, and renders a `card` per entry, with the entry's icon (20px, stroke 1.5) before the name.
 
 ### Adding a component page (Tasks 5-12)
 
-1. Create `src/client/pages/components/<Name>Page.tsx` with a default export component.
-2. Add one entry to the category's file in `src/client/categories/` (for example `actions.ts`): `{ slug: '<slug>', name: '<Name>', category: '<Category>', icon: <LucideIcon>, Page: <Name>Page }`. `src/client/registry.ts` combines the category files into `components`, so it does not need to change.
+1. Create `src/client/pages/components/<Name>Page.tsx` with a default export component. Do not add an `<h1>`: the header
+   strip shows the title. Start the page with `<DemoSection title="About the <Name>">`, holding a description and a link to
+   the daisyUI docs page.
+2. Add one entry to the category's file in `src/client/categories/` (for example `actions.ts`): `{ slug: '<slug>', name: '<Name>', category: '<Category>', icon: <LucideIcon>, subtitle: '<short phrase>', Page: <Name>Page }`. The subtitle is shown under the title in the header strip. `src/client/registry.ts` combines the category files into `components`, so it does not need to change.
    - `icon` is required. Import it by name from `lucide-react` (pinned at 1.78.0) at the top of the category file, for example `import { MousePointerClick } from 'lucide-react'`. Pick an icon that hints at the component, and check it exists first with `ls node_modules/lucide-react/dist/esm/icons/ | grep <kebab-name>`. Use a different icon from the other pages where you can.
    Add the page's daisyUI classes to that task's line in `REQUIRED_CLASSES` (`scripts/check-css.mjs`).
 3. Run `pnpm build && pnpm check:css`. The sidebar, home card, and route are added automatically.
@@ -272,6 +276,10 @@ Slug `dashboard`. It is the React version of an approved design, with 14 sample 
 Data and the pure rules (filter, sort, score cards, `nextSort`, `stateCounts`) live in `incidents.ts` and have no React, so
 they are easy to reason about. The page never mutates its input arrays.
 
+Its intro is the `About the Dashboard` card, with the `Help for this page` button in the card's title row (`DemoSection`'s
+`actions`). It calls `usePageHeader` so the header's subtitle shows how many incidents the filters leave
+(`Incidents assigned to your groups: <shown> of 14 shown`). The override is gone on the next page.
+
 Its daisyUI classes are listed in `scripts/check-css.mjs` (the `// Dashboard sample page` line). The page links to the daisyUI
 component docs it uses (`DAISYUI_COMPONENTS` in `DashboardPage.tsx`).
 
@@ -287,7 +295,7 @@ component docs it uses (`DAISYUI_COMPONENTS` in `DashboardPage.tsx`).
 
 - `pnpm typecheck` and `pnpm test`: exit 0.
 - `pnpm build && pnpm check:css`: exits 0 and prints `check:css passed`.
-- `pnpm e2e e2e/dashboard.spec.ts`: `11 passed`. As a regression check, removing the Escape handler in `DetailDrawer.tsx`
+- `pnpm e2e e2e/dashboard.spec.ts`: `13 passed`. As a regression check, removing the Escape handler in `DetailDrawer.tsx`
   makes the record drawer test fail (the test was run that way and then reverted).
 
 ## README screenshots

@@ -23,8 +23,7 @@ const COLORS = [
 export default function TooltipPage(): JSX.Element {
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold">Tooltip</h1>
+            <DemoSection title="About the Tooltip">
                 <p className="text-base-content/70">
                     A short hint that appears when the user hovers over an element or focuses it with the keyboard. It is pure
                     CSS, so the page needs no JavaScript. Tab to a button to see the focus case.
@@ -37,7 +36,7 @@ export default function TooltipPage(): JSX.Element {
                 >
                     daisyUI Tooltip documentation
                 </a>
-            </div>
+            </DemoSection>
 
             <DemoSection title="Positions" description="Hover or Tab to each button.">
                 <div className="flex flex-wrap items-center justify-center gap-6 py-12">
