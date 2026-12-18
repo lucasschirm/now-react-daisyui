@@ -22,6 +22,9 @@ const LONG_NAMES = [
     'a long image name with many words wider than the dropdown.png',
 ]
 
+// The preselected demo's image. Only a search for exactly this name answers it, so the counts above stay as they are.
+const PRESELECTED_NAME = '10on.png'
+
 type TableRequest = { search: string; offset: number; limit: number }
 
 // The stubbed db_image endpoint. requests lists every request the page sent; release() answers the ones waiting, or
@@ -48,7 +51,9 @@ async function stubImageTable(page: Page): Promise<ImageTable> {
         for (const { request, route } of waiting.splice(0)) {
             const matches = request.search.toLowerCase().includes('long')
                 ? LONG_NAMES
-                : IMAGE_NAMES.filter((name) => name.includes(request.search.toLowerCase()))
+                : request.search === PRESELECTED_NAME
+                  ? [PRESELECTED_NAME]
+                  : IMAGE_NAMES.filter((name) => name.includes(request.search.toLowerCase()))
             const result = matches
                 .slice(request.offset, request.offset + request.limit)
                 .map((name) => ({ sys_id: `id-${name}`, name }))
@@ -85,7 +90,10 @@ test.beforeEach(async ({ page }) => {
     await page.clock.pauseAt(T0 + 10_000)
 })
 
-function section(page: Page, id: 'lazy-search' | 'paged-search' | 'empty-search' | 'slow-search'): Locator {
+function section(
+    page: Page,
+    id: 'lazy-search' | 'paged-search' | 'empty-search' | 'slow-search' | 'preselected-value'
+): Locator {
     return page.locator(`#${id}`)
 }
 
@@ -469,4 +477,22 @@ test('typing in the slow demo restarts the 5 seconds', async ({ page }) => {
     await expect.poll(() => images.requests).toEqual([{ search: 'logo', offset: 0, limit: 20 }])
     await images.release()
     await expect(options(slow)).toHaveCount(10)
+})
+
+test('the preselected demo starts with its image name and requests nothing', async ({ page }) => {
+    const preselected = section(page, 'preselected-value')
+    await expect(input(preselected)).toHaveValue(PRESELECTED_NAME)
+    expect(await log(preselected)).toEqual([])
+    expect(images.requests).toEqual([])
+})
+
+test('opening the preselected demo searches for its text and checks that image', async ({ page }) => {
+    const preselected = section(page, 'preselected-value')
+    await input(preselected).focus()
+    await expect.poll(() => log(preselected)).toEqual([`open "${PRESELECTED_NAME}"`])
+    await expect.poll(() => images.requests).toEqual([{ search: PRESELECTED_NAME, offset: 0, limit: 20 }])
+    await images.release()
+    await expect(options(preselected)).toHaveText([PRESELECTED_NAME])
+    await expect(options(preselected).first()).toHaveAttribute('aria-selected', 'true')
+    await expect(options(preselected).first().locator('svg')).toHaveCount(1)
 })

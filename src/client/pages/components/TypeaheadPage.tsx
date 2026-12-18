@@ -14,7 +14,8 @@ function isAbort(error: unknown): boolean {
 
 // One lazy Typeahead and the consumer code around it: it keeps the items, reads db_image when the Typeahead asks, and
 // logs each call so the page (and the e2e suite) shows what the component requested. delayMs waits before each first-page
-// request, like a slow server, and empty answers with no rows instead of reading db_image.
+// request, like a slow server, empty answers with no rows instead of reading db_image, and initialText is the text the
+// field starts with.
 function LazyImageDemo({
     sectionId,
     label,
@@ -22,6 +23,7 @@ function LazyImageDemo({
     paged = false,
     delayMs = 0,
     empty = false,
+    initialText = '',
 }: {
     sectionId: string
     label: string
@@ -29,8 +31,9 @@ function LazyImageDemo({
     paged?: boolean
     delayMs?: number
     empty?: boolean
+    initialText?: string
 }): JSX.Element {
-    const [text, setText] = useState('')
+    const [text, setText] = useState(initialText)
     const [items, setItems] = useState<DbImage[]>([])
     const [page, setPage] = useState(1)
     const [totalPages, setTotalPages] = useState(1)
@@ -165,6 +168,13 @@ export default function TypeaheadPage(): JSX.Element {
                 description="Each search waits 5 seconds before it reads db_image, so Searching… stays on screen. A keystroke or closing the list cancels the wait."
             >
                 <LazyImageDemo sectionId="slow-search" label="Image (slow source)" delayMs={5000} />
+            </DemoSection>
+
+            <DemoSection
+                title="Preselected value"
+                description="The field starts with 10on.png, an out-of-box image. Nothing is requested until the list opens; opening searches for that text, and the matching image shows the check mark."
+            >
+                <LazyImageDemo sectionId="preselected-value" label="Image (preselected)" initialText="10on.png" />
             </DemoSection>
         </div>
     )

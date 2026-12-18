@@ -55,7 +55,7 @@ virtual list also conflicts with `aria-activedescendant`, which needs the active
 | `components/typeahead/useDebouncedCallback.ts` | The debounce, with cancel and unmount cleanup |
 | `components/typeahead/useRequestState.ts` | The pending request, inferred `loading`/`loadingMore`, the `AbortController` |
 | `components/typeahead/useScrollEnd.ts` | The `IntersectionObserver` on the last row |
-| `pages/components/TypeaheadPage.tsx` | The showcase page: four lazy demos, each with a request log |
+| `pages/components/TypeaheadPage.tsx` | The showcase page: five lazy demos, each with a request log |
 | `pages/components/typeahead/imageTable.ts` | The search demos' data source: `db_image` through the Table API |
 | `pages/components/typeahead/wait.ts` | An abortable delay, for the empty and slow demos |
 
@@ -133,7 +133,7 @@ hyphen fits. `min-w-0` is not needed for this, and the row's gap comes from dais
 
 ### The demos
 
-The page has four demos, each a lazy Typeahead with its own request log (`open "…"`, `search "…"`, `page N "…"`):
+The page has five demos, each a lazy Typeahead with its own request log (`open "…"`, `search "…"`, `page N "…"`):
 
 | Demo | Section id | Source | Shows |
 |---|---|---|---|
@@ -141,10 +141,15 @@ The page has four demos, each a lazy Typeahead with its own request log (`open "
 | Paged search | `paged-search` | `db_image`, pages of 20 | `debounceMs={250}` and `onScrollEnd` |
 | Empty search state | `empty-search` | no rows, answered after 300 ms; no request | "No matches" for every open and search |
 | Loading state | `slow-search` | waits 5 s, then `db_image` | "Searching…" for at least 5 s; a keystroke or closing the list aborts the wait |
+| Preselected value | `preselected-value` | `db_image`, page 1 only | a field that starts filled: `10on.png` (an out-of-box image), searched on open and shown with the check mark |
 
 The slow demo waits first and reads `db_image` after, so a cancelled wait sends no request at all. Both delays use
 `wait(ms, signal)`, which rejects with an `AbortError` on abort, as `fetch` does, so the demo's existing abort handling
 covers it.
+
+The preselected demo only starts its text state at `10on.png`; `value` is the field's text, so that is all a preselected
+value takes. Nothing calls back when the page renders: the first request is `onPopoverOpened` with `search: "10on.png"`
+when the list opens, and the row whose label equals the text gets the check mark.
 
 ### The db_image source
 
@@ -169,6 +174,7 @@ debounce (500 ms and 250 ms), the loading and "No matches" states, aborts, the `
 page, and reopening after a failure), `onPopoverOpened`, cancel
 on close, appending pages (same DOM nodes, same scroll position, exactly 20 row renders), the last page, a sentinel that stays
 visible, no wrap while pages remain, a new search starting at page 1, and long names (no sideways overflow at 1280px and
-375px, the check mark keeping its 16px, a two-line active row fully in view), the empty demo (No matches, no request)
-and the slow demo (Searching until 5 s have passed, and a keystroke restarting the wait). `e2e/dashboard.spec.ts` checks that moving the
+375px, the check mark keeping its 16px, a two-line active row fully in view), the empty demo (No matches, no request),
+the slow demo (Searching until 5 s have passed, and a keystroke restarting the wait), and the preselected demo (its text
+before any request, and opening it searching for that text and checking the image). `e2e/dashboard.spec.ts` checks that moving the
 active option renders one row, then two.
