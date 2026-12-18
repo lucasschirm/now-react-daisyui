@@ -35,6 +35,26 @@ No instance login is needed. The port is `5173` by default and can be changed wi
 variable, which both the dev server and `pnpm playground:preview` read. The port is strict: if it is taken, Vite fails
 instead of picking another one. Git worktrees that run several playgrounds at once each need their own port.
 
+## 3. Use
+
+Start the playground and open it in a browser:
+
+```sh
+pnpm playground        # http://localhost:5173/, with hot reload
+```
+
+- **Navigation.** The sidebar lists every component by category. Opening a component shows all of its variations. A
+  variation in the sidebar shows that variation alone, and "Show all" returns to the component.
+- **URLs.** Query strings only: `?component=<slug>` and `?component=<slug>&variation=<slug>`, for example
+  `?component=button&variation=sizes`. The home page is `/`. An unknown component or variation shows a "Not found" page
+  (it does not fall back to the home page), so a stale link is visible.
+- **Theme.** The select in the navbar offers System (no `data-theme`, so the browser's preference decides, as on the
+  instance), Light, Dark, Sand and Sand dark. The choice is stored in this browser's `localStorage` under
+  `playground-theme`. Nothing is sent anywhere and there is no REST call. Storage can be unavailable (private windows,
+  blocked site data); the theme then applies for the page view only.
+- **Built copy.** `pnpm playground:build` writes `playground/dist/`, and `pnpm playground:preview` serves it. Both use
+  `PLAYGROUND_PORT`. CI runs the built copy.
+
 ## 5. How it is built
 
 **Folder layout.**
@@ -43,11 +63,18 @@ instead of picking another one. Git worktrees that run several playgrounds at on
 playground/
   index.html            no doctype (quirks mode, like a ServiceNow UI page); <div id="root">; loads ./main.tsx
   main.tsx              imports ./generated/tailwind.css and renders <App />
-  App.tsx               the shell (stub for now; Task 2 replaces it)
+  App.tsx               the shell: navbar, theme select, sidebar drawer, and the view for the URL
+  routing.ts            query-string router (?component=, &variation=) and navigate()
+  theme.ts              the four themes, the System choice and the playground-theme storage key
+  registry.ts           the types, and the component list combined from categories/ in showcase order
+  categories/*.ts       one file per showcase category, listing its components
+  components/<slug>.tsx one file per component: its summary, docs link and variations (each with a Render)
+  shell/                Sidebar, HomeView, ComponentView, VariationFrame, ThemeSelect, PlaygroundLink, NotFound
+  e2e/                  the Playwright specs (their config is playwright.playground.config.ts, at the repo root)
+  styles/playground.css the Tailwind entry: imports src/client/styles/app.css, adds @source for playground/
   vite.config.mjs       the Vite config (see below)
   tsconfig.json         extends the root tsconfig; includes playground/ only
   env.d.ts              declares *.css modules
-  styles/playground.css the Tailwind entry: imports src/client/styles/app.css, adds @source for playground/
   generated/            Tailwind output (gitignored)
   dist/                 pnpm playground:build output (gitignored)
 ```
@@ -95,3 +122,21 @@ pnpm build && sha256sum src/client/generated/tailwind.css  # same hash before an
 PLAYGROUND_PORT=5199 pnpm playground        # then: curl -s http://localhost:5199/ returns the HTML
 # Ctrl+C stops it; afterwards pgrep -f '[t]ailwindcss.*playground' prints nothing
 ```
+
+## 6. Checks
+
+**Browser suite.** `pnpm e2e:playground` runs `playground/e2e/` with Playwright (its own config,
+`playwright.playground.config.ts`). It needs no instance and no credentials. Locally it starts `pnpm playground`; with
+`CI` set it starts `pnpm playground:preview` instead, so CI tests the built copy. `PLAYGROUND_PORT` sets the port (default
+`5173`). The server is not reused: a port that is already taken fails the run. Set `E2E_CHROMIUM_PATH` to use an installed
+Chromium, or run `pnpm exec playwright install chromium`.
+
+- `shell.spec.ts`: the home page lists every component; the page is in quirks mode (`document.compatMode`); the hover
+  rewrite (`:where(*):hover`) is in the loaded CSS; a utility used only in `playground/shell/` is generated; unknown
+  component and variation slugs show "Not found"; the theme select sets `data-theme`, keeps it across a reload and
+  removes it for System; System follows a dark OS; a sidebar link changes the URL without a reload; the shell logs no
+  errors.
+- `variations.spec.ts`: for every file in `playground/components/`, the component page shows at least one variation with
+  content, and each variation's own URL shows exactly one frame with that id, with no errors.
+
+**Type check.** `pnpm typecheck` also checks `playground/` and `playground/e2e/`.
