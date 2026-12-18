@@ -17,17 +17,19 @@
        With no saved theme, Jelly renders data-theme="null" (removed by themePreference.ts), so "no theme" is written as
        "none of the four themes" rather than :not([data-theme]).
        The colours are each theme's page surface (--es-surface in app.css); keep them in step when a surface changes.
+       The base .app-loader rule is Sand, the default theme, so it covers both data-theme="sand" and no theme; the no-theme
+       rule under prefers-color-scheme: dark is Sand dark.
        app-loader-expire hides the overlay after 12 s without any script, so a page whose JavaScript never runs (a failed
        chunk) is not covered for ever. The script's own limit is 10 s (pageReveal.ts). -->
   <style>
-    .app-loader { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; background: #eeeeee; color: #3d3d3d; opacity: 1; transition: opacity 250ms ease-out; animation: app-loader-expire 1ms linear 12s forwards; }
+    .app-loader { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; background: #edece9; color: #0e4e69; opacity: 1; transition: opacity 250ms ease-out; animation: app-loader-expire 1ms linear 12s forwards; }
     .app-loader--done { opacity: 0; pointer-events: none; }
     .app-loader-spinner { width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; opacity: 0; animation: app-loader-appear 1ms linear 150ms forwards, app-loader-spin 700ms linear infinite; }
+    html[data-theme="light"] .app-loader { background: #eeeeee; color: #3d3d3d; }
     html[data-theme="dark"] .app-loader { background: #1d232a; color: #d0d4da; }
-    html[data-theme="sand"] .app-loader { background: #edece9; color: #0e4e69; }
     html[data-theme="sand-dark"] .app-loader { background: #0d0d0c; color: #e3e2df; }
     @media (prefers-color-scheme: dark) {
-      html:not([data-theme="light"], [data-theme="dark"], [data-theme="sand"], [data-theme="sand-dark"]) .app-loader { background: #1d232a; color: #d0d4da; }
+      html:not([data-theme="light"], [data-theme="dark"], [data-theme="sand"], [data-theme="sand-dark"]) .app-loader { background: #0d0d0c; color: #e3e2df; }
     }
     @media (prefers-reduced-motion: reduce) {
       .app-loader { transition: none; }

@@ -23,7 +23,8 @@ The page card is the only scroll container, so the page does not scroll sideways
 - **Theme persistence as a ServiceNow user preference.** The choice is the user preference `x_2350307_twdaisy.theme`,
   so it follows the user to any browser. The server renders it into `<html data-theme>` with Jelly, so the first paint
   already has it. A scripted REST API saves it. See `page-loading.md`.
-  With no saved theme, `data-theme` is removed, so daisyUI's defaults apply (light, or dark when the browser prefers dark).
+  With no saved theme, `data-theme` is removed, so daisyUI's defaults apply (sand, or sand-dark when the browser prefers
+  dark; see `docs/sand-theme.md`, "Default theme").
   A saved value that is not in `themes` is rendered as no theme, so the page falls back to the defaults. The REST API
   rejects unknown themes.
   The themes are `light`, `dark`, `sand` and `sand-dark`. Sand is ServiceNow's Next Experience palette; see `sand-theme.md`.

@@ -43,7 +43,7 @@ export default function ThemeControllerPage(): JSX.Element {
 
             <DemoSection
                 title="Checkbox"
-                description="A checkbox with value sand. Checked picks Sand, unchecked returns to light. Sand is ServiceNow's Next Experience (Lux) theme, mapped to daisyUI: its colours and corner radii come from the instance's Sand UX theme, so these pages look at home on Next Experience."
+                description="A checkbox with value sand. Checked picks Sand, unchecked picks Light. Like the theme menu, it shows the saved choice: with no saved theme the page already shows Sand, the default, and the checkbox starts unchecked. Sand uses the colours of ServiceNow's Lux (AIUX) Employee Slate experience, so these pages look at home on the new experience."
             >
                 <label className="flex items-center gap-3">
                     <input

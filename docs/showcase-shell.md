@@ -43,8 +43,9 @@ Two values have no daisyUI variable, so they are CSS variables that the shell re
 | --es-item-content | `--color-secondary-content` | `--color-secondary-content` | | text and icon on the pill |
 
 The item tokens are a separate pair. In `sand` and `sand-dark` the pill is daisyUI's `secondary`, which is the neutral grey
-Employee Slate uses. In `light`, `dark` and the no-theme case daisyUI's `secondary` is a saturated colour, so the pill is
-`color-mix(in oklab, var(--color-base-content) 10%, transparent)` with the content colour as text. Shell rows use the tokens
+Employee Slate uses. In `light` and `dark` daisyUI's `secondary` is a saturated colour, so the pill is
+`color-mix(in oklab, var(--color-base-content) 10%, transparent)` with the content colour as text. The no-theme case is
+the default, Sand, so it has Sand's pill (Sand dark's in a dark browser). Shell rows use the tokens
 (`bg-es-item`, `hover:bg-es-item`, `text-es-item-content`), never `bg-secondary`.
 
 They are set per theme in a `@layer base` block in `src/client/styles/app.css`, under `[data-theme="sand"]` and
@@ -209,9 +210,9 @@ page links (`railItem.ts`), so they line up with the items above.
 - **Prefers dark.** With no stored theme the switch shows `prefers-color-scheme`. `usePrefersDark` follows its `change`
   event. The first flip stores the opposite of the effective theme. `isDarkTheme` and `toggleScheme` in `themes.ts` hold
   this rule.
-- **Surface and divider.** `light` and `dark`, and the no-theme case, get the shell's `--es-surface` and `--es-divider`
-  from their own tokens in `app.css` (see [sand-theme.md](sand-theme.md)). Without them the shell would be transparent
-  on those themes.
+- **Surface and divider.** `light` and `dark` get the shell's `--es-surface` and `--es-divider` from their own tokens in
+  `app.css` (see [sand-theme.md](sand-theme.md)). Without them the shell would be transparent on those themes. The
+  no-theme case is the default, Sand, so it shares the `sand` tokens (and `sand-dark`'s when the browser prefers dark).
 
 ## Build and runtime notes
 
@@ -245,8 +246,9 @@ pnpm e2e e2e/shell.spec.ts
   the viewport, and the box scrolls. Tab order is toggle, Home, then the first Actions items. The scrollbar takes no width.
 - **tablet:** the expanded rail stays over the content (the card stays at x = 60), with z-index 9999. A pick collapses it.
 - **theme controls:** the menu offers all four themes and a pick applies, stores and survives a reload. Escape and an
-  outside click close it, returning focus on Escape. The switch flips within each family, follows `prefers-color-scheme`
-  with no stored theme, and gives `light`, `dark` and no-theme a surface and a divider.
+  outside click close it, returning focus on Escape. The switch flips within each family and follows
+  `prefers-color-scheme` with no stored theme (flipping to `sand` or `sand-dark`). `light` and `dark` get a surface and
+  a divider, and with no stored theme the page is Sand, or Sand dark in a dark browser.
 - **phone width:** the rail is hidden. The menu's panel is 312px. It lists Home and every page. The theme controls sit below
   the list, and the switch and the menu work from there. A pick, an overlay click
   and Escape close it. A resize with the rail expanded hides the rail, and the menu closes when the width grows past 768px.
