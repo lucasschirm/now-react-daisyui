@@ -69,8 +69,10 @@ export function setQueryParams(changes: ParamChanges): void {
     window.dispatchEvent(new Event(ROUTE_CHANGE_EVENT))
 }
 
-// Moves to a route in a new history entry. A variation that is not given is removed from the URL.
+// Moves to a route in a new history entry, at the top of the page. A variation that is not given is removed from the URL.
+// Back and forward do not come through here, so the browser restores their scroll position.
 export function navigate(route: Route): void {
     window.history.pushState({}, '', `${window.location.pathname}${routeHref(route)}`)
     window.dispatchEvent(new Event(ROUTE_CHANGE_EVENT))
+    window.scrollTo(0, 0)
 }

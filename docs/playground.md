@@ -114,6 +114,8 @@ commit. Section 6 says what the check reports when the two differ.
    `playground/` is the showcase path under `src/client/`, so the relative imports (`../../../components/…`) resolve to the
    playground's own copies without an edit.
 2. Copy any shared helper it imports that is not there yet to the same path under `playground/components/`.
+   A page that uses `RouteLink` also needs `hooks/useRouteParam.ts`, which is outside the folders the unregistered-copy check
+   lists. No template uses it today.
 3. Add a `mirrors.json` entry for every copied file.
 4. Add an entry to `playground/templates.ts`: `slug`, `name`, `icon`, `subtitle` and `Page`, as in `sample-pages.ts`.
 
@@ -242,7 +244,8 @@ Chromium, or run `pnpm exec playwright install chromium`.
 - `typeahead.spec.ts`: the lazy Typeahead lists the matches that `mock-api.mjs` returns for a search (status 200), and a
   pick sets the field and closes the list; scrolling the paged list to its end loads a second page.
 - `templates.spec.ts`: the home page and the sidebar list every template; each one opens from the sidebar with no errors and
-  does not overflow a phone; an unknown template, or a template together with a component, shows "Not found"; on the
+  does not overflow a phone; it opens at the top from a scrolled home page; an unknown template, or a template together with a component, shows "Not found" and marks
+  no sidebar link as current; on the
   Dashboard a filter updates the table and the header's subtitle, and both side panels open above the shell and close
   with Escape. The Dashboard's behaviour in depth is tested by `e2e/dashboard.spec.ts`.
 - `variations.spec.ts`: for every file in `playground/components/`, the component page shows at least one variation with
@@ -260,7 +263,8 @@ Vite's SSR loader and compares the two. It runs in about 0.5 seconds. It catches
   so a section renamed or removed in the showcase cannot leave a stale copy behind);
 - a different name or category for a component (**name or category mismatch**);
 - a sample page in `sample-pages.ts` with no entry in `playground/templates.ts`, a template with no sample page, or a
-  different name or subtitle. The icon is not compared.
+  different name, subtitle or order. The icon and the `Page` are not compared;
+- a file under `src/client/pages/samples/` with no `mirrors.json` entry (**uncopied sample file**).
 
 **Mirrored-file check.** The same run (`pnpm check:playground`, and so `pnpm test`) compares each verbatim helper copy
 with its showcase source, byte for byte, and lists the files that are copies without an entry. It reads
@@ -275,7 +279,7 @@ with its showcase source, byte for byte, and lists the files that are copies wit
 
 The unit tests of these comparisons (`compareMirrors` and `unregisteredCopies` in `scripts/playground-inventory.mjs`) are in
 `scripts/test-check-playground.mjs`. A passing run prints the number of mirrored files, for example
-`check-playground passed (69 components, 224 variations, 1 templates, 22 mirrored files)`.
+`check-playground passed (69 components, 293 variations, 22 mirrored files, templates: 1)`.
 
 A variation the showcase does not have on purpose (an edge case added for the playground) is marked in its registry
 entry with `extra: true`. Nothing else may differ. The check exits 1 and prints one line per problem; the fix is always
@@ -366,6 +370,7 @@ component and what to change. The fix is always in `playground/`:
 | `"…" differs from its source "…": copy the source over the copy verbatim` | a verbatim helper copy no longer matches its showcase source | copy the source file over the copy (`cp <source> <copy>`), in the same commit as the source change |
 | `mirror source "…" is missing (…moved or deleted…)` | a `mirrors.json` entry names a source that is gone | the showcase file moved or was deleted: point the entry's `source` at the new path, or remove the entry and the copy |
 | `mirror copy "…" is missing: copy "…" over it verbatim, …` | a `mirrors.json` entry names a copy that is not on disk | restore the copy from its source, or remove the entry |
+| `"…" is part of a sample page but has no copy …` | a file was added to a showcase sample page | copy it to the same path under `playground/` and add its `mirrors.json` entry |
 | `"…" is in a folder of verbatim copies but has no entry in playground/mirrors.json` | a helper copy or a file under `playground/pages/` is not registered | copy its showcase source over it verbatim and add a `{ "copy", "source" }` entry |
 
 The mirrored-file messages name a copy and a source, not a component. Their fix is the copy of the showcase file (or the

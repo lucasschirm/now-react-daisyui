@@ -124,10 +124,11 @@ test.describe('shell', () => {
         await page.goto('/')
         const menu = page.locator(MENU_TOGGLE)
         const drawer = page.locator('input.drawer-toggle')
+        // goto() can resolve before React's first render, and a Tab pressed then focuses nothing.
+        await expect(menu).toBeVisible()
         // The drawer's checkbox is hidden from the tab order, so the first Tab lands on the Menu button.
         await page.keyboard.press('Tab')
         await expect(menu).toBeFocused()
-        await expect(menu).toBeVisible()
         await expect(menu).toHaveAttribute('aria-expanded', 'false')
         await page.keyboard.press('Enter')
         await expect(drawer).toBeChecked()

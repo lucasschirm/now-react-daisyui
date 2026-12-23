@@ -36,7 +36,8 @@ export function compareInventories(showcase, playground) {
     return problems
 }
 
-// The showcase's sample pages against the playground's templates. Both sides are lists of { slug, name, subtitle }.
+// The showcase's sample pages against the playground's templates. Both sides are lists of { slug, name, subtitle? }, in
+// display order.
 export function compareTemplates(samplePages, templates) {
     const problems = []
     const templateBySlug = new Map(templates.map((template) => [template.slug, template]))
@@ -59,6 +60,15 @@ export function compareTemplates(samplePages, templates) {
         if (!sampleSlugs.has(template.slug)) {
             problems.push(`template "${template.slug}": in playground/templates.ts but has no sample page in the showcase`)
         }
+    }
+
+    if (templateBySlug.size !== templates.length) {
+        problems.push('playground/templates.ts lists the same slug more than once')
+    }
+
+    const slugs = (entries) => entries.map((entry) => entry.slug).join(', ')
+    if (problems.length === 0 && slugs(samplePages) !== slugs(templates)) {
+        problems.push(`templates are in the order ${slugs(templates)} but the sample pages are in the order ${slugs(samplePages)}`)
     }
 
     return problems
@@ -108,6 +118,14 @@ export function compareMirrors(entries) {
         }
     }
     return problems
+}
+
+// sampleFiles: the repo-relative paths of every file under src/client/pages/samples/. Each needs a copy in the playground.
+export function uncopiedSampleFiles(sampleFiles, entries) {
+    const copied = new Set(entries.map((entry) => entry.source))
+    return sampleFiles
+        .filter((file) => !copied.has(file))
+        .map((file) => `"${file}" is part of a sample page but has no copy in playground/mirrors.json: copy it verbatim and add the entry`)
 }
 
 // filesOnDisk: the repo-relative paths of every file that must be a copy: playground/components/*/**, the capitalised files at

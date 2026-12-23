@@ -23,9 +23,22 @@ for (const { slug, name } of templates) {
         await expect(page).toHaveURL(new RegExp(`/\\?template=${slug}$`))
         await expect(link).toHaveAttribute('aria-current', 'page')
         await expect(page.locator(`[data-playground-template="${slug}"] h1`)).toHaveText(name)
+        // The page itself renders below the header strip.
+        await expect(page.locator(`[data-playground-template="${slug}"] > header + *`)).toBeVisible()
         await expect(page).toHaveTitle(`${name} · daisyUI playground`)
         await expect(page.locator('[data-playground-variation]')).toHaveCount(0)
         expect(errors).toEqual([])
+    })
+
+    test(`${slug} opens at the top from a scrolled home page`, async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.goto('/')
+        const link = page.locator(`main a[href="?template=${slug}"]`)
+        await link.scrollIntoViewIfNeeded()
+        expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+        await link.click()
+        await expect(page.locator(`[data-playground-template="${slug}"] h1`)).toBeInViewport()
+        expect(await page.evaluate(() => window.scrollY)).toBe(0)
     })
 
     test(`${slug} does not overflow a phone`, async ({ page }) => {
@@ -41,9 +54,10 @@ for (const { slug, name } of templates) {
 }
 
 for (const query of ['?template=nope', '?component=button&template=dashboard']) {
-    test(`${query} shows not found`, async ({ page }) => {
+    test(`${query} shows not found, with no current link`, async ({ page }) => {
         await page.goto(`/${query}`)
         await expect(page.locator('[data-playground-not-found]')).toBeVisible()
+        await expect(page.locator(`${NAV} [aria-current]`)).toHaveCount(0)
     })
 }
 

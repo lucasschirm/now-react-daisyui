@@ -4,7 +4,7 @@
  * It is plain Node with no test framework. It exits non-zero on the first failing case.
  */
 import assert from 'node:assert/strict'
-import { compareInventories, compareMirrors, compareTemplates, unregisteredCopies } from './playground-inventory.mjs'
+import { compareInventories, compareMirrors, compareTemplates, uncopiedSampleFiles, unregisteredCopies } from './playground-inventory.mjs'
 
 const button = {
     slug: 'button',
@@ -95,6 +95,26 @@ check('a template name or subtitle mismatch is reported', () => {
     assert.equal(problems.length, 2)
     assert.match(problems[0], /name is "Board"/)
     assert.match(problems[1], /subtitle is "Old"/)
+})
+
+check('a repeated template is reported', () => {
+    const problems = compareTemplates([dashboard], [dashboard, dashboard])
+    assert.equal(problems.length, 1)
+    assert.match(problems[0], /more than once/)
+})
+
+check('templates in another order are reported', () => {
+    const other = { slug: 'other', name: 'Other' }
+    const problems = compareTemplates([dashboard, other], [other, dashboard])
+    assert.equal(problems.length, 1)
+    assert.match(problems[0], /order other, dashboard/)
+})
+
+check('a sample page file with no copy is reported, and a copied one is not', () => {
+    const copied = 'src/client/pages/samples/dashboard/badges.ts'
+    const problems = uncopiedSampleFiles([copied, 'src/client/pages/samples/dashboard/new.ts'], [{ copy: 'x', source: copied }])
+    assert.equal(problems.length, 1)
+    assert.match(problems[0], /new\.ts/)
 })
 
 const copyPath = 'playground/components/typeahead/match.ts'

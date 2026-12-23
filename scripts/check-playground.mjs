@@ -16,11 +16,12 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { createServer } from 'vite'
-import { compareInventories, compareMirrors, compareTemplates, unregisteredCopies } from './playground-inventory.mjs'
+import { compareInventories, compareMirrors, compareTemplates, uncopiedSampleFiles, unregisteredCopies } from './playground-inventory.mjs'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const showcaseCategoriesDir = path.join(rootDir, 'src', 'client', 'categories')
 const showcasePagesDir = path.join(rootDir, 'src', 'client', 'pages', 'components')
+const samplePagesDir = path.join(rootDir, 'src', 'client', 'pages', 'samples')
 const playgroundDir = path.join(rootDir, 'playground')
 
 // Lines that start with // are commented out (the template line in each category file), so they are not entries.
@@ -80,17 +81,23 @@ function readShowcaseInventory() {
         .flatMap((file) => showcaseEntries(file, readFileSync(path.join(showcaseCategoriesDir, file), 'utf8')))
 }
 
-// The slug, name and subtitle of each sample page. As in showcaseEntries, an entry the regex cannot read is an error.
+// The slug, name and subtitle (optional) of each sample page. As in showcaseEntries, an entry the regex cannot read is
+// an error.
 function readSamplePages() {
     const code = codeLines(readFileSync(path.join(showcaseCategoriesDir, 'sample-pages.ts'), 'utf8'))
-    const entries = [...code.matchAll(/slug: '([^']+)',\s*name: '([^']+)',[^}]*?subtitle: '([^']+)'/g)]
-    const entryCount = code.split("slug: '").length - 1
-    if (entries.length !== entryCount) {
+    const entries = [...code.matchAll(/slug: '([^']+)',\s*name: '([^']+)',([^}]*)/g)].map(([, slug, name, rest]) => ({
+        slug,
+        name,
+        hasSubtitle: /\bsubtitle:/.test(rest),
+        subtitle: rest.match(/\bsubtitle: '([^']+)'/)?.[1],
+    }))
+    const entryCount = code.match(/\bslug:/g)?.length ?? 0
+    if (entries.length !== entryCount || entries.some((entry) => entry.hasSubtitle && entry.subtitle === undefined)) {
         throw new Error(
-            `sample-pages.ts: parsed ${entries.length} of ${entryCount} entries; keep each entry as { slug, name, category, icon, subtitle, Page }`,
+            `sample-pages.ts: parsed ${entries.length} of ${entryCount} entries; keep each entry as { slug, name, category, icon, subtitle, Page }, with single-quoted strings`,
         )
     }
-    return entries.map(([, slug, name, subtitle]) => ({ slug, name, subtitle }))
+    return entries.map(({ slug, name, subtitle }) => ({ slug, name, subtitle }))
 }
 
 // Loads the registry and the templates through Vite's SSR loader. No watcher and no HMR, so the process exits once the server is closed.
@@ -167,6 +174,7 @@ async function main() {
         ...compareInventories(showcase, playground.components),
         ...compareTemplates(samplePages, playground.templates),
         ...compareMirrors(mirrors),
+        ...uncopiedSampleFiles(helperFiles(samplePagesDir), mirrors),
         ...unregisteredCopies(readHelperFiles(), mirrors),
     ]
 
@@ -180,7 +188,7 @@ async function main() {
 
     const variationCount = showcase.reduce((total, component) => total + component.variations.length, 0)
     console.log(
-        `check-playground passed (${showcase.length} components, ${variationCount} variations, ${samplePages.length} templates, ${mirrors.length} mirrored files)`,
+        `check-playground passed (${showcase.length} components, ${variationCount} variations, ${mirrors.length} mirrored files, templates: ${samplePages.length})`,
     )
 }
 
