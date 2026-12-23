@@ -206,7 +206,8 @@ stays free for the next search.
   The field is wider (`sm:w-96`) so two badges and `+N` fit.
 - **Focus stays where the user put it.** Removing a badge from the keyboard moves focus to the remove button at the same
   place, or to the last one, and to the input when no badge is left. That does not open the list. A mouse removal opens
-  nothing and leaves the focus where it is. Clearing keeps the list open and focuses the input. Escape on the clear button closes the list
+  nothing and leaves the focus where it is, unless the focused
+  button goes away with it. Clearing keeps the list open and focuses the input. Escape on the clear button closes the list
   and focuses the input without reopening it. A mouse press anywhere in the field except its buttons focuses the input and
   opens the list.
 - **A pick puts focus in the input.** A mouse pick can deselect the last item while the clear button has focus. The button

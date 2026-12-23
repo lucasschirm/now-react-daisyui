@@ -778,7 +778,10 @@ test('a click below the expanded field is not lost, and opening the list collaps
         const save = document.createElement('button')
         save.textContent = 'Save below'
         save.addEventListener('click', () => (save.textContent = 'Saved below'))
-        element.after(save)
+        // The demo ends the page. Without room below, the page scrolls as the field shrinks and hides the shift.
+        const spacer = document.createElement('div')
+        spacer.style.height = '900px'
+        element.after(save, spacer)
     })
     await scope.getByRole('button', { name: '+2, show all selected' }).click()
     await expect(removeButtons(scope)).toHaveCount(4)
