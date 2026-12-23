@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent, MouseEvent } from 'react'
 import { ChevronDown, Search, X } from 'lucide-react'
 import { matchItems } from './match'
-import TypeaheadBadges from './TypeaheadBadges'
+import TypeaheadBadges, { MAX_BADGES } from './TypeaheadBadges'
 import TypeaheadOption from './TypeaheadOption'
 import type { TypeaheadProps } from './types'
 import { useDebouncedCallback } from './useDebouncedCallback'
@@ -39,7 +39,8 @@ export default function Typeahead<T>(props: TypeaheadProps<T>): JSX.Element {
     // Set around a focus() that must not open the popover (after a removal, or Escape on the clear button).
     const quietFocusRef = useRef(false)
     const [activeIndex, setActiveIndex] = useState(-1)
-    // Multiple mode, list closed: every badge shows, not only the first two.
+    // Multiple mode, list closed: every badge shows, not only the first two. Losing focus does not collapse them: the field
+    // would shrink between a press and its release, and the click on a control below it would miss.
     const [expanded, setExpanded] = useState(false)
     // The text the user typed, kept apart from value (the field's text). After a pick, or a value the page set, the two
     // differ and the list browses with no filter, instead of narrowing to the selected label.
@@ -87,7 +88,6 @@ export default function Typeahead<T>(props: TypeaheadProps<T>): JSX.Element {
     function closePopover() {
         openRef.current = false
         setOpen(false)
-        setExpanded(false)
         setActiveIndex(-1)
         debounce.cancel()
         if (lazy) requests.cancel()
@@ -230,6 +230,7 @@ export default function Typeahead<T>(props: TypeaheadProps<T>): JSX.Element {
     const countText = selected.length > 0 ? `${selected.length} selected` : ''
     const resultsText = loading ? 'Searching' : shown.length > 0 ? `${shown.length} results` : 'No matches'
     const badgesShown = multiple && !open && selected.length > 0
+    const badgesExpanded = badgesShown && expanded && selected.length > MAX_BADGES
     const dropdownClass = DROPDOWN_CLASS[multiple ? 'multiple' : 'single'][open ? 'open' : 'closed']
 
     return (
@@ -240,7 +241,7 @@ export default function Typeahead<T>(props: TypeaheadProps<T>): JSX.Element {
             <div className={dropdownClass} onBlur={onDropdownBlur}>
                 <div
                     // h-auto lets the field grow with the expanded badges; min-h-10 is the input's own height.
-                    className={badgesShown && expanded ? 'input h-auto min-h-10 w-full py-2' : 'input w-full'}
+                    className={badgesExpanded ? 'input h-auto min-h-10 w-full py-2' : 'input w-full'}
                     onMouseDown={multiple ? onFieldMouseDown : undefined}>
                     {!badgesShown && <Search size={16} aria-hidden="true" className="opacity-60" />}
                     {multiple && open && selected.length > 0 && (
@@ -264,7 +265,7 @@ export default function Typeahead<T>(props: TypeaheadProps<T>): JSX.Element {
                             getLabel={getLabel}
                             onRemove={toggleItem}
                             onEmptied={focusInputQuietly}
-                            expanded={expanded}
+                            expanded={badgesExpanded}
                             onExpandedChange={setExpanded}
                         />
                     )}

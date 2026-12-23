@@ -3,12 +3,11 @@ import type { JSX, KeyboardEvent } from 'react'
 import { X } from 'lucide-react'
 
 // The badges of a closed multiple-mode field. More picks show as a +N button, which expands the field to every badge.
-const MAX_BADGES = 2
+export const MAX_BADGES = 2
 
-// Owns the focus when the focused remove button removes its badge: the remove button at the same position takes focus, or
-// the last one when the removed badge was last. With no badge left, onEmptied moves focus to the input. A mouse removal
-// leaves the focus where it is, unless the pressed button had it. Expanding focuses the first badge it reveals, also after
-// a press: focus inside the field is what lets Escape, or leaving the field, collapse it again.
+// Owns the focus when a removal unmounts the focused button (the remove button itself, or +N and Show less once two badges
+// are left): the remove button at the same position takes focus, or the last one. With no badge left, onEmptied moves focus
+// to the input. Any other removal leaves the focus where it is. Expanding focuses the first badge it reveals.
 export default function TypeaheadBadges<T>({
     selected,
     getKey,
@@ -64,6 +63,8 @@ export default function TypeaheadBadges<T>({
     }
 
     function onKeyDown(event: KeyboardEvent<HTMLSpanElement>) {
+        // Holding Enter on +N would go on to press the remove button that takes the focus.
+        if (event.key === 'Enter' && event.repeat) event.preventDefault()
         if (event.key !== 'Escape' || !expanded) return
         event.preventDefault()
         event.stopPropagation()
@@ -98,7 +99,9 @@ export default function TypeaheadBadges<T>({
                 const label = getLabel(item)
                 return (
                     // shrink undoes daisyUI's flex-shrink: 0 on .badge, so long names truncate instead of pushing under the chevron.
-                    <span key={getKey(item)} className="badge badge-soft min-w-0 max-w-34 shrink gap-1 pr-1">
+                    <span key={getKey(item)} className={
+                            expanded ? 'badge badge-soft min-w-0 max-w-full shrink gap-1 pr-1' : 'badge badge-soft min-w-0 max-w-34 shrink gap-1 pr-1'
+                        }>
                         <span className="truncate">{label}</span>
                         <button
                             type="button"
@@ -107,7 +110,9 @@ export default function TypeaheadBadges<T>({
                             className="btn btn-ghost btn-circle size-4 min-h-0 p-0"
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={(event) => {
-                                if (event.currentTarget === document.activeElement) removalRef.current = { index, key: getKey(item) }
+                                const focused = document.activeElement
+                                const onToggle = containerRef.current?.contains(focused) && !focused?.matches('[data-remove]')
+                                if (event.currentTarget === focused || onToggle) removalRef.current = { index, key: getKey(item) }
                                 onRemove(item)
                             }}>
                             <X size={12} aria-hidden="true" />

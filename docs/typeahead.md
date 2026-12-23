@@ -221,9 +221,11 @@ stays free for the next search.
 
 - **`+N` shows every pick.** Only two badges fit on the closed line, so `+N` is a button that expands the field: all the badges
   wrap onto more lines, each with its remove button, and the list stays closed. The field grows only on request, and past about
-  five lines (`max-h-40`) the badges scroll. Focus moves to the first badge revealed. "Show less" and Escape collapse the field
-  and focus `+N`. Leaving the field or opening the list collapses it too. A press between the badges does nothing, so a missed
-  remove button does not open the list.
+  five lines (`max-h-40`) the badges scroll. Expanded badges are as wide as the field allows, so long names can be told apart.
+  Focus moves to the first badge revealed, and a held Enter is ignored, so it does not go on to remove picks. "Show less" and
+  Escape collapse the field and focus `+N`; opening the list, or being down to two picks, collapses it too. Leaving the field
+  does not: it would shrink between the mouse press and its release, and a click on a button below it would miss. A press
+  between the badges does nothing, so a missed remove button does not open the list.
 
 **Rejected options.**
 

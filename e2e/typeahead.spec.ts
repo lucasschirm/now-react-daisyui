@@ -771,21 +771,56 @@ for (const way of ['Show less', 'Escape'] as const) {
     })
 }
 
-test('leaving the expanded field collapses it, and opening the list does too', async ({ page }) => {
+// Regression: collapsing on blur moved the page between the press and the release, so the click below the field was lost.
+test('a click below the expanded field is not lost, and opening the list collapses the field', async ({ page }) => {
     const scope = await closedWithPicks(page, 4)
-    const more = scope.getByRole('button', { name: '+2, show all selected' })
-    await more.click()
+    await scope.evaluate((element) => {
+        const save = document.createElement('button')
+        save.textContent = 'Save below'
+        save.addEventListener('click', () => (save.textContent = 'Saved below'))
+        element.after(save)
+    })
+    await scope.getByRole('button', { name: '+2, show all selected' }).click()
     await expect(removeButtons(scope)).toHaveCount(4)
-    await page.locator('main h1').click()
-    await expect(removeButtons(scope)).toHaveCount(2)
+    await page.getByRole('button', { name: 'Save below' }).click()
+    await expect(page.getByRole('button', { name: 'Saved below' })).toBeVisible()
+    await expect(removeButtons(scope)).toHaveCount(4)
 
-    await more.click()
-    await expect(removeButtons(scope)).toHaveCount(4)
     await scope.getByRole('button', { name: 'Show images' }).click()
     await expect(panel(scope)).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(removeButtons(scope)).toHaveCount(2)
 })
+
+test('holding Enter on +N expands the field and removes nothing', async ({ page }) => {
+    const scope = await closedWithPicks(page, 5)
+    await scope.getByRole('button', { name: '+3, show all selected' }).focus()
+    await page.keyboard.down('Enter')
+    await expect(removeButtons(scope).nth(2)).toBeFocused()
+    await page.keyboard.down('Enter')
+    await page.keyboard.down('Enter')
+    await page.keyboard.up('Enter')
+    await expect(removeButtons(scope)).toHaveCount(5)
+})
+
+for (const expandedField of [false, true]) {
+    test(`a mouse removal down to two picks keeps the focus in the field @ ${expandedField ? 'Show less' : '+N'} focused`, async ({ page }) => {
+        const scope = await closedWithPicks(page, 3)
+        const closedHeight = (await box(field(scope))).height
+        const more = scope.getByRole('button', { name: '+1, show all selected' })
+        if (expandedField) {
+            await more.click()
+            await scope.getByRole('button', { name: 'Show less' }).focus()
+        } else {
+            await more.focus()
+        }
+        await removeButtons(scope).first().click()
+        await expect(removeButtons(scope)).toHaveCount(2)
+        await expect(removeButtons(scope).first()).toBeFocused()
+        await expect(scope.getByRole('button', { name: 'Show less' })).toHaveCount(0)
+        expect((await box(field(scope))).height).toBe(closedHeight)
+    })
+}
 
 test('at 375px many expanded picks scroll inside the field without sideways overflow', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 900 })
