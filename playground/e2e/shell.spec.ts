@@ -5,8 +5,9 @@ import { collectErrors } from '../../e2e/helpers'
 
 // The playground shell: query-string routing, the theme select, the sidebar and the not-found page. See docs/playground.md.
 
+// Component files are named by slug. A capitalised file there (DemoSection.tsx) is a helper copy.
 const COMPONENT_SLUGS = readdirSync(path.resolve(__dirname, '..', 'components'))
-    .filter((name) => name.endsWith('.tsx'))
+    .filter((name) => /^[a-z0-9-]+\.tsx$/.test(name))
     .map((name) => name.slice(0, -'.tsx'.length))
     .sort()
 

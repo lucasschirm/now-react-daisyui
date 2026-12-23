@@ -5,8 +5,9 @@ import { collectErrors } from '../../e2e/helpers'
 
 // Every component file in playground/components/ renders each of its variations as an addressable fixture.
 
+// Component files are named by slug. A capitalised file there (DemoSection.tsx) is a helper copy.
 const COMPONENT_SLUGS = readdirSync(path.resolve(__dirname, '..', 'components'))
-    .filter((name) => name.endsWith('.tsx'))
+    .filter((name) => /^[a-z0-9-]+\.tsx$/.test(name))
     .map((name) => name.slice(0, -'.tsx'.length))
     .sort()
 

@@ -7,6 +7,7 @@ import { navigate, routeHref } from '../routing'
 type PlaygroundLinkProps = {
     component: string | null
     variation?: string | null
+    template?: string | null
     className?: string
     children: ReactNode
     onNavigate?: () => void
@@ -15,17 +16,18 @@ type PlaygroundLinkProps = {
 export default function PlaygroundLink({
     component,
     variation,
+    template,
     className,
     children,
     onNavigate,
     ...rest
 }: PlaygroundLinkProps): JSX.Element {
-    const href = routeHref({ component, variation })
+    const href = routeHref({ component, variation, template })
 
     function onClick(event: MouseEvent<HTMLAnchorElement>) {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         event.preventDefault()
-        navigate({ component, variation })
+        navigate({ component, variation, template })
         onNavigate?.()
     }
 

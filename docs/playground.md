@@ -21,6 +21,9 @@ variations with **no ServiceNow instance and no credentials**. It is for two thi
   independent fixtures for e2e.
 - *SDK Rollup build plus a static server.* Closest to production but no hot reload, slow, and the SDK dev server still
   needs credentials.
+- *Importing the sample pages from `src/client/` for the Templates section.* It would break the rule that the playground
+  imports only the CSS entry. Verbatim copies plus the mirrored-file check give the same result.
+- *A template as a component with variations.* Its page would sit inside a demo frame and not look like a real screen.
 
 ## 2. Setup
 
@@ -45,11 +48,15 @@ pnpm playground        # http://localhost:5173/, with hot reload
 
 - **Navigation.** The sidebar lists every component by category. Opening a component shows all of its variations. A
   variation in the sidebar shows that variation alone, and "Show all" returns to the component.
+- **Templates.** The last group in the sidebar and on the home page lists whole pages built from several components: the
+  showcase's Sample Pages (today the Dashboard). A template opens as one live page under a header with its icon, title and
+  subtitle, on the showcase shell's page surface. It has no variations, and its data is sample data.
 - **Phone.** Below the `lg` breakpoint the sidebar is a drawer, opened with the Menu button (a real button, so Tab and
   Enter reach it). Opening the drawer moves focus to the first sidebar link, Escape closes it and returns focus to the
   Menu button, and picking a link closes it.
 - **URLs.** Query strings only: `?component=<slug>` and `?component=<slug>&variation=<slug>`, for example
-  `?component=button&variation=sizes`. The home page is `/`. An unknown component or variation shows a "Not found" page
+  `?component=button&variation=sizes`. A template is `?template=<slug>`, for example `?template=dashboard`. The home page is
+  `/`. An unknown component, variation or template, or a URL with both a component and a template, shows a "Not found" page
   (it does not fall back to the home page), so a stale link is visible.
 - **Theme.** The select in the navbar offers System (no `data-theme`, so the default applies: Sand, or Sand dark when the
   browser prefers dark, as on the instance), Light, Dark, Sand and Sand dark. The choice is stored in this browser's `localStorage` under
@@ -87,7 +94,7 @@ missing from the CSS (see Troubleshooting).
 
 **Imports.** Nothing in `playground/` imports from `src/client/`, except the CSS entry, which is imported by
 `playground/styles/playground.css`. The playground has its own copies of `ThemeProvider`, `RouteLink` and `DemoSection`
-(`theme.tsx`, `shell/DemoLink.tsx`, `shell/VariationFrame.tsx`). The copy of `RouteLink` is `DemoLink`, and the
+(`theme.tsx`, `shell/DemoLink.tsx`, `shell/VariationFrame.tsx`; the templates use the verbatim `components/DemoSection.tsx`). The copy of `RouteLink` is `DemoLink`, and the
 component files use it for every link in a demo. It sets only `component` and keeps the other query parameters, so a
 link in `?component=link&variation=default` stays on that variation. `shell/PlaygroundLink.tsx` is the shell's own link
 (the sidebar, the home page, the not-found page and the "Show all" link), and it builds the whole query from the route.
@@ -99,6 +106,20 @@ source; it is never edited to suit the playground. The `playground/components/<s
 component files (the e2e suite and the registry read only the top level of `playground/components/`), so a helper
 copy is never mistaken for a component. When the showcase source changes, copy it over the playground copy in the same
 commit. Section 6 says what the check reports when the two differ.
+
+**Templates.** A template is the playground's copy of a showcase sample page. To add one after adding the sample page
+(`docs/showcase-app.md`, "Adding a sample page"):
+
+1. Copy `src/client/pages/samples/<page>/` to `playground/pages/samples/<page>/`, verbatim. The playground path under
+   `playground/` is the showcase path under `src/client/`, so the relative imports (`../../../components/…`) resolve to the
+   playground's own copies without an edit.
+2. Copy any shared helper it imports that is not there yet to the same path under `playground/components/`.
+3. Add a `mirrors.json` entry for every copied file.
+4. Add an entry to `playground/templates.ts`: `slug`, `name`, `icon`, `subtitle` and `Page`, as in `sample-pages.ts`.
+
+`shell/TemplateView.tsx` shows the page. It uses the copied `components/shell/pageHeader.tsx`, so a page that calls
+`usePageHeader` changes the header while it runs, as the Dashboard's filtered count does. A capitalised file at the top of
+`playground/components/` (`DemoSection.tsx`) is a helper copy; component files are named by slug, in lower case.
 
 **The rule.** `.claude/rules/playground.md` loads when a showcase page, category file, shared component (`DemoSection` and
 the rest of `src/client/components/`) or the styles change, and when a file under `playground/` is read. It says to change the playground in the same commit as the showcase, and
@@ -121,16 +142,19 @@ playground/
   index.html            no doctype (quirks mode, like a ServiceNow UI page); <div id="root">; loads ./main.tsx
   main.tsx              imports ./generated/tailwind.css and renders <App />
   App.tsx               the shell: navbar, theme select, sidebar drawer, and the view for the URL
-  routing.ts            query-string router (?component=, &variation=) and navigate()
+  routing.ts            query-string router (?component=, &variation=, ?template=) and navigate()
   theme.tsx             the four themes, the System choice and the playground-theme storage key
   registry.ts           the types, and the component list combined from categories/ in showcase order
+  templates.ts          the Templates list: one entry per showcase sample page
   categories/*.ts       one file per showcase category, listing its components
   components/<slug>.tsx one file per component: its summary, docs link and variations (each with a Render)
-  components/typeahead/ verbatim copies of the Typeahead's component and page helpers (see section 4); the only helper folder
-                        here, so the e2e suite's top-level .tsx scan still sees one file per component
-  mirrors.json          the verbatim copies in components/<folder>/ and their showcase sources (see section 4)
+  components/typeahead/ verbatim copies of the Typeahead's component and page helpers (see section 4)
+  components/shell/     verbatim copy of pageHeader.tsx, for the templates
+  components/DemoSection.tsx  verbatim copy, for the templates (capitalised, so not a component file)
+  pages/samples/<page>/ verbatim copies of the showcase's sample pages, shown as templates
+  mirrors.json          the verbatim copies in components/ and pages/ and their showcase sources (see section 4)
   mock-api.mjs          the local handlers for the instance APIs the copied demos call (see "Instance APIs" below)
-  shell/                Sidebar, HomeView, ComponentView, VariationFrame, ThemeSelect, PlaygroundLink, DemoLink, NotFound
+  shell/                Sidebar, HomeView, ComponentView, TemplateView, VariationFrame, ThemeSelect, PlaygroundLink, DemoLink, NotFound
   e2e/                  the Playwright specs (their config is playwright.playground.config.ts, at the repo root)
   styles/playground.css the Tailwind entry: imports src/client/styles/app.css, adds @source for playground/
   vite.config.mjs       the Vite config (see below)
@@ -217,11 +241,15 @@ Chromium, or run `pnpm exec playwright install chromium`.
   and the page still shows exactly one variation frame.
 - `typeahead.spec.ts`: the lazy Typeahead lists the matches that `mock-api.mjs` returns for a search (status 200), and a
   pick sets the field and closes the list; scrolling the paged list to its end loads a second page.
+- `templates.spec.ts`: the home page and the sidebar list every template; each one opens from the sidebar with no errors and
+  does not overflow a phone; an unknown template, or a template together with a component, shows "Not found"; on the
+  Dashboard a filter updates the table and the header's subtitle, and both side panels open above the shell and close
+  with Escape. The Dashboard's behaviour in depth is tested by `e2e/dashboard.spec.ts`.
 - `variations.spec.ts`: for every file in `playground/components/`, the component page shows at least one variation with
   content, and each variation's own URL shows exactly one frame with that id, with no errors.
 
 **Sync check.** `pnpm check:playground` compares the playground with the showcase, from source text only (no browser and
-no instance). It reads each `src/client/categories/*.ts` file (except `sample-pages.ts`), takes the slug, name and
+no instance). It reads each `src/client/categories/*.ts` file (`sample-pages.ts` is compared with the templates), takes the slug, name and
 category of each entry and the `<DemoSection title="...">` titles of its page, then loads `playground/registry.ts` with
 Vite's SSR loader and compares the two. It runs in about 0.5 seconds. It catches:
 
@@ -230,21 +258,24 @@ Vite's SSR loader and compares the two. It runs in about 0.5 seconds. It catches
 - a showcase section with no playground variation of the same name (**missing variation**);
 - a playground variation that is not a showcase section and is not marked `extra: true` (**unmarked stale variation**,
   so a section renamed or removed in the showcase cannot leave a stale copy behind);
-- a different name or category for a component (**name or category mismatch**).
+- a different name or category for a component (**name or category mismatch**);
+- a sample page in `sample-pages.ts` with no entry in `playground/templates.ts`, a template with no sample page, or a
+  different name or subtitle. The icon is not compared.
 
 **Mirrored-file check.** The same run (`pnpm check:playground`, and so `pnpm test`) compares each verbatim helper copy
 with its showcase source, byte for byte, and lists the files that are copies without an entry. It reads
-`playground/mirrors.json` and lists `playground/components/*/**` recursively. It catches:
+`playground/mirrors.json` and lists `playground/components/*/**`, the capitalised files at the top of
+`playground/components/`, and `playground/pages/**`. It catches:
 
 - a copy whose text differs from its source (**differs**), so an edit to a shared showcase helper, such as the Typeahead,
   cannot leave the playground copy behind. The message names both paths;
 - a source that does not exist (**source missing**): it was moved or deleted, so `mirrors.json` and the copy must be updated;
 - a copy that does not exist (**copy missing**);
-- a file under `playground/components/<folder>/` that no `mirrors.json` entry names as its copy (**unregistered copy**).
+- a file in one of those places that no `mirrors.json` entry names as its copy (**unregistered copy**).
 
 The unit tests of these comparisons (`compareMirrors` and `unregisteredCopies` in `scripts/playground-inventory.mjs`) are in
 `scripts/test-check-playground.mjs`. A passing run prints the number of mirrored files, for example
-`check-playground passed (69 components, 224 variations, 9 mirrored files)`.
+`check-playground passed (69 components, 224 variations, 1 templates, 22 mirrored files)`.
 
 A variation the showcase does not have on purpose (an edge case added for the playground) is marked in its registry
 entry with `extra: true`. Nothing else may differ. The check exits 1 and prints one line per problem; the fix is always
@@ -268,6 +299,7 @@ headings and links:
 |---|---|---|
 | `data-playground-variation="<component>/<variation>"` | `VariationFrame`, on the frame's `section` | one variation's frame |
 | `data-playground-variation-content` | `VariationFrame`, on the wrapper around the variation's children | the content, which has a child element |
+| `data-playground-template="<slug>"` | `TemplateView`, on its root | one template's page |
 | `data-playground-not-found` | `NotFound` | the not-found message |
 | `data-playground-component-heading` | `ComponentView`, on the component's `h1` | the component name |
 | `data-playground-menu-toggle` | `App`, on the navbar's Menu button | opens the phone drawer |
@@ -330,10 +362,11 @@ component and what to change. The fix is always in `playground/`:
 | `category is "…" in the playground but "…" in the showcase` | the component is in another category file | move the entry to the showcase's category file |
 | `showcase section "…" has no playground variation` | a `DemoSection` has no variation | add the variation, in page order, with the section title as `name` |
 | `variation "…" is not a showcase section and is not marked extra: true (…)` | a variation name no longer matches a section | rename it to the section title, remove it, or mark it `extra: true` if it is an edge case added for the playground |
+| `template "…": …` | `playground/templates.ts` and the showcase's `sample-pages.ts` differ | add, remove or correct the entry in `templates.ts` (section 4, "Templates") |
 | `"…" differs from its source "…": copy the source over the copy verbatim` | a verbatim helper copy no longer matches its showcase source | copy the source file over the copy (`cp <source> <copy>`), in the same commit as the source change |
 | `mirror source "…" is missing (…moved or deleted…)` | a `mirrors.json` entry names a source that is gone | the showcase file moved or was deleted: point the entry's `source` at the new path, or remove the entry and the copy |
 | `mirror copy "…" is missing: copy "…" over it verbatim, …` | a `mirrors.json` entry names a copy that is not on disk | restore the copy from its source, or remove the entry |
-| `"…" is under playground/components/ but has no entry in playground/mirrors.json` | a helper file in a folder under `playground/components/` is not registered | copy its showcase source over it verbatim and add a `{ "copy", "source" }` entry |
+| `"…" is in a folder of verbatim copies but has no entry in playground/mirrors.json` | a helper copy or a file under `playground/pages/` is not registered | copy its showcase source over it verbatim and add a `{ "copy", "source" }` entry |
 
 The mirrored-file messages name a copy and a source, not a component. Their fix is the copy of the showcase file (or the
 entry in `playground/mirrors.json`), never the check.

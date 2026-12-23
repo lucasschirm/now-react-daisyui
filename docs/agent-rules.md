@@ -18,7 +18,7 @@
 | `html-a11y.md` | `src/client/**/*.{tsx,html}`, `playground/**/*.{ts,tsx,html}` | Semantic elements, names and labels, keyboard and focus, state and contrast |
 | `react-tsx.md` | `src/client/**/*.{ts,tsx}`, `playground/**/*.{ts,tsx}` | Rules of React, effects, components and types, project conventions, the Vercel skill |
 | `servicenow-runtime.md` | `src/client/**/*` | Prototype.js limits, page and CSS quirks in quirks mode, query-string routing |
-| `playground.md` | `src/client/pages/components/**`, `src/client/categories/**`, `src/client/components/**`, `src/client/styles/**`, `playground/**` | Keeping the playground in step with the showcase, and the checks to run after a change |
+| `playground.md` | `src/client/pages/components/**`, `src/client/pages/samples/**`, `src/client/categories/**`, `src/client/components/**`, `src/client/styles/**`, `playground/**` | Keeping the playground in step with the showcase, and the checks to run after a change |
 | `styling.md` | `src/client/**/*.{ts,tsx,html,css}`, `playground/**/*.{ts,tsx,html}` | Order of preference for classes, the never-list, themes, the daisyUI skill |
 
 ## Precedence

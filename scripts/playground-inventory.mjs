@@ -36,6 +36,34 @@ export function compareInventories(showcase, playground) {
     return problems
 }
 
+// The showcase's sample pages against the playground's templates. Both sides are lists of { slug, name, subtitle }.
+export function compareTemplates(samplePages, templates) {
+    const problems = []
+    const templateBySlug = new Map(templates.map((template) => [template.slug, template]))
+    const sampleSlugs = new Set(samplePages.map((page) => page.slug))
+
+    for (const page of samplePages) {
+        const template = templateBySlug.get(page.slug)
+        if (!template) {
+            problems.push(`template "${page.slug}": a sample page in the showcase ("${page.name}") but missing from playground/templates.ts`)
+            continue
+        }
+        for (const field of ['name', 'subtitle']) {
+            if (template[field] !== page[field]) {
+                problems.push(`template "${page.slug}": ${field} is "${template[field]}" in the playground but "${page[field]}" in the showcase`)
+            }
+        }
+    }
+
+    for (const template of templates) {
+        if (!sampleSlugs.has(template.slug)) {
+            problems.push(`template "${template.slug}": in playground/templates.ts but has no sample page in the showcase`)
+        }
+    }
+
+    return problems
+}
+
 function compareVariations(page, copy) {
     const problems = []
     const showcaseNames = new Set(page.variations.map((variation) => variation.name))
@@ -82,7 +110,8 @@ export function compareMirrors(entries) {
     return problems
 }
 
-// filesOnDisk: the repo-relative paths of every file under a subfolder of playground/components/ (playground/components/*/**).
+// filesOnDisk: the repo-relative paths of every file that must be a copy: playground/components/*/**, the capitalised files at
+// the top of playground/components/, and playground/pages/**.
 // entries: the mirrors.json entries. A file that no entry names as its copy is a helper copy nobody keeps in sync.
 export function unregisteredCopies(filesOnDisk, entries) {
     const registered = new Set(entries.map((entry) => entry.copy))
@@ -90,6 +119,6 @@ export function unregisteredCopies(filesOnDisk, entries) {
         .filter((file) => !registered.has(file))
         .map(
             (file) =>
-                `"${file}" is under playground/components/ but has no entry in playground/mirrors.json: copy its showcase source over it verbatim and add the entry`,
+                `"${file}" is in a folder of verbatim copies but has no entry in playground/mirrors.json: copy its showcase source over it verbatim and add the entry`,
         )
 }

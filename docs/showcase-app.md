@@ -290,6 +290,8 @@ component docs it uses (`DAISYUI_COMPONENTS` in `DashboardPage.tsx`).
 2. Add one entry to `src/client/categories/sample-pages.ts`, with a Lucide icon no other page uses.
 3. Add the page's daisyUI classes to a `// <Name> sample page` line in `REQUIRED_CLASSES` (`scripts/check-css.mjs`).
 4. Add `e2e/<page>.spec.ts` for its behaviour, with roles and labels, and run `pnpm e2e`. `pages.spec.ts` picks up the slug.
+5. Add the page to the playground's Templates section (`docs/playground.md`, section 4, "Templates"). `pnpm check:playground`
+   fails until it is there.
 
 ### Verify
 

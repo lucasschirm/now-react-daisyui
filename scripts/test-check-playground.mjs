@@ -1,10 +1,10 @@
 /**
- * Unit tests for compareInventories in scripts/playground-inventory.mjs. Run it with `pnpm test`.
+ * Unit tests for the comparisons in scripts/playground-inventory.mjs. Run it with `pnpm test`.
  *
  * It is plain Node with no test framework. It exits non-zero on the first failing case.
  */
 import assert from 'node:assert/strict'
-import { compareInventories, compareMirrors, unregisteredCopies } from './playground-inventory.mjs'
+import { compareInventories, compareMirrors, compareTemplates, unregisteredCopies } from './playground-inventory.mjs'
 
 const button = {
     slug: 'button',
@@ -70,6 +70,31 @@ check('a name or category mismatch is reported', () => {
     const moved = compareInventories([button], [{ ...button, category: 'Layout' }])
     assert.equal(moved.length, 1)
     assert.match(moved[0], /category is "Layout"/)
+})
+
+const dashboard = { slug: 'dashboard', name: 'Dashboard', subtitle: 'Incidents' }
+
+check('templates in sync give no problems', () => {
+    assert.deepEqual(compareTemplates([dashboard], [{ ...dashboard }]), [])
+})
+
+check('a sample page missing from the templates is reported once, by slug', () => {
+    const problems = compareTemplates([dashboard], [])
+    assert.equal(problems.length, 1)
+    assert.match(problems[0], /"dashboard".*missing/)
+})
+
+check('a template with no sample page is reported, by slug', () => {
+    const problems = compareTemplates([], [dashboard])
+    assert.equal(problems.length, 1)
+    assert.match(problems[0], /"dashboard".*no sample page/)
+})
+
+check('a template name or subtitle mismatch is reported', () => {
+    const problems = compareTemplates([dashboard], [{ ...dashboard, name: 'Board', subtitle: 'Old' }])
+    assert.equal(problems.length, 2)
+    assert.match(problems[0], /name is "Board"/)
+    assert.match(problems[1], /subtitle is "Old"/)
 })
 
 const copyPath = 'playground/components/typeahead/match.ts'

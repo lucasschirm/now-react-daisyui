@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * check-playground - fails when the playground's components and variations drift from the showcase.
+ * check-playground - fails when the playground's components, variations or templates drift from the showcase.
  *
  * The showcase side is read as text: each src/client/categories/*.ts file (except sample-pages.ts) gives the slug, name
  * and category of every entry, and the page each entry imports gives its <DemoSection title="..."> titles in order.
- * The playground side is the registry itself, loaded with Vite's SSR loader, so the check sees the same objects the
+ * sample-pages.ts gives the slug, name and subtitle of every sample page, which the playground lists as its templates.
+ * The playground side is the registry and the template list themselves, loaded with Vite's SSR loader, so the check sees the same objects the
  * browser would. The comparison is in playground-inventory.mjs.
  *
  * It exits non-zero and lists every problem. Fix the playground, never the check. Run it with
@@ -15,7 +16,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { createServer } from 'vite'
-import { compareInventories, compareMirrors, unregisteredCopies } from './playground-inventory.mjs'
+import { compareInventories, compareMirrors, compareTemplates, unregisteredCopies } from './playground-inventory.mjs'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const showcaseCategoriesDir = path.join(rootDir, 'src', 'client', 'categories')
@@ -79,7 +80,20 @@ function readShowcaseInventory() {
         .flatMap((file) => showcaseEntries(file, readFileSync(path.join(showcaseCategoriesDir, file), 'utf8')))
 }
 
-// Loads the registry through Vite's SSR loader. No watcher and no HMR, so the process exits once the server is closed.
+// The slug, name and subtitle of each sample page. As in showcaseEntries, an entry the regex cannot read is an error.
+function readSamplePages() {
+    const code = codeLines(readFileSync(path.join(showcaseCategoriesDir, 'sample-pages.ts'), 'utf8'))
+    const entries = [...code.matchAll(/slug: '([^']+)',\s*name: '([^']+)',[^}]*?subtitle: '([^']+)'/g)]
+    const entryCount = code.split("slug: '").length - 1
+    if (entries.length !== entryCount) {
+        throw new Error(
+            `sample-pages.ts: parsed ${entries.length} of ${entryCount} entries; keep each entry as { slug, name, category, icon, subtitle, Page }`,
+        )
+    }
+    return entries.map(([, slug, name, subtitle]) => ({ slug, name, subtitle }))
+}
+
+// Loads the registry and the templates through Vite's SSR loader. No watcher and no HMR, so the process exits once the server is closed.
 async function readPlaygroundInventory() {
     const server = await createServer({
         configFile: false,
@@ -91,7 +105,8 @@ async function readPlaygroundInventory() {
     })
     try {
         const { components } = await server.ssrLoadModule('/registry.ts')
-        return components.map((component) => ({
+        const { templates } = await server.ssrLoadModule('/templates.ts')
+        const inventory = components.map((component) => ({
             slug: component.slug,
             name: component.name,
             category: component.category,
@@ -100,6 +115,7 @@ async function readPlaygroundInventory() {
                 extra: variation.extra === true,
             })),
         }))
+        return { components: inventory, templates: templates.map(({ slug, name, subtitle }) => ({ slug, name, subtitle })) }
     } finally {
         await server.close()
     }
@@ -123,7 +139,7 @@ function readText(repoPath) {
     return existsSync(file) && statSync(file).isFile() ? readFileSync(file, 'utf8') : null
 }
 
-// Every file under a subfolder of playground/components/ (playground/components/*/**), as repo-relative paths.
+// Every file under a folder, as repo-relative paths.
 function helperFiles(dir) {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const full = path.join(dir, entry.name)
@@ -132,19 +148,24 @@ function helperFiles(dir) {
     })
 }
 
+// Every playground file that must be a verbatim copy. At the top of components/, a file named by slug (button.tsx) is a
+// component and a capitalised one (DemoSection.tsx) is a copy.
 function readHelperFiles() {
-    const componentsDir = path.join(playgroundDir, 'components')
-    return readdirSync(componentsDir, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .flatMap((entry) => helperFiles(path.join(componentsDir, entry.name)))
+    const componentFile = /^playground\/components\/[a-z0-9-]+\.tsx$/
+    return [
+        ...helperFiles(path.join(playgroundDir, 'components')).filter((file) => !componentFile.test(file)),
+        ...helperFiles(path.join(playgroundDir, 'pages')),
+    ]
 }
 
 async function main() {
     const showcase = readShowcaseInventory()
+    const samplePages = readSamplePages()
     const playground = await readPlaygroundInventory()
     const mirrors = readMirrors()
     const problems = [
-        ...compareInventories(showcase, playground),
+        ...compareInventories(showcase, playground.components),
+        ...compareTemplates(samplePages, playground.templates),
         ...compareMirrors(mirrors),
         ...unregisteredCopies(readHelperFiles(), mirrors),
     ]
@@ -159,7 +180,7 @@ async function main() {
 
     const variationCount = showcase.reduce((total, component) => total + component.variations.length, 0)
     console.log(
-        `check-playground passed (${showcase.length} components, ${variationCount} variations, ${mirrors.length} mirrored files)`,
+        `check-playground passed (${showcase.length} components, ${variationCount} variations, ${samplePages.length} templates, ${mirrors.length} mirrored files)`,
     )
 }
 
