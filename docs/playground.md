@@ -216,7 +216,8 @@ Chromium, or run `pnpm exec playwright install chromium`.
 - `demo-links.spec.ts`: a link inside a variation keeps `variation` in the URL (for `link/default` and `menu/vertical`),
   and the page still shows exactly one variation frame.
 - `typeahead.spec.ts`: the lazy Typeahead lists the matches that `mock-api.mjs` returns for a search (status 200), and a
-  pick sets the field and closes the list; scrolling the paged list to its end loads a second page.
+  pick sets the field and closes the list; scrolling the paged list to its end loads a second page;
+  in the multiple selection variation, picks keep the list open, show as badges once closed, and a badge removes its pick.
 - `variations.spec.ts`: for every file in `playground/components/`, the component page shows at least one variation with
   content, and each variation's own URL shows exactly one frame with that id, with no errors.
 

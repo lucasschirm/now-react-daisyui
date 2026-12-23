@@ -29,7 +29,7 @@ export type TypeaheadLazy = {
     pagination?: TypeaheadPagination
 }
 
-export type TypeaheadProps<T> = {
+type TypeaheadBaseProps<T> = {
     // The visible <label>.
     label: string
     // The listbox's accessible name, e.g. 'Matching people'.
@@ -38,14 +38,29 @@ export type TypeaheadProps<T> = {
     toggleLabel: string
     placeholder?: string
     // The input text (controlled). Store the text from onValueChange unchanged: a value that differs from what the user
-    // typed reads as set by the page, so reopening and the next page then use an empty search.
+    // typed reads as set by the page, so reopening and the next page then use an empty search. In multiple mode this is
+    // only the search text; the selection is `selected`.
     value: string
     onValueChange: (text: string) => void
     items: readonly T[]
     getKey: (item: T) => string
     getLabel: (item: T) => string
-    // Called after onValueChange(getLabel(item)) when an option is picked.
-    onSelect?: (item: T) => void
     // Set = lazy mode.
     lazy?: TypeaheadLazy
 }
+
+type TypeaheadSingleProps<T> = {
+    multiple?: false
+    // Called after onValueChange(getLabel(item)) when an option is picked.
+    onSelect?: (item: T) => void
+}
+
+type TypeaheadMultipleProps<T> = {
+    multiple: true
+    // The picked items, matched by getKey (never by label: db_image names repeat).
+    selected: readonly T[]
+    // Receives a new array; a new pick goes last.
+    onSelectedChange: (selected: readonly T[]) => void
+}
+
+export type TypeaheadProps<T> = TypeaheadBaseProps<T> & (TypeaheadSingleProps<T> | TypeaheadMultipleProps<T>)

@@ -52,3 +52,28 @@ test('scrolling the paged list to the end loads the next page from the mock', as
     expect(Number(await response.headerValue('x-total-count'))).toBeGreaterThan(40)
     await expect(options).toHaveCount(40)
 })
+
+test('multiple selection: picks stay in the list, close to badges, and a badge removes with the mouse', async ({ page }) => {
+    await page.goto('/?component=typeahead&variation=multiple-selection')
+    const input = page.getByRole('combobox', { name: 'Images (multiple)' })
+    const options = page.getByRole('listbox').getByRole('option')
+    await input.click()
+    await expect(options.first()).toBeVisible()
+
+    const first = (await options.nth(0).getAttribute('aria-label')) ?? ''
+    const second = (await options.nth(1).getAttribute('aria-label')) ?? ''
+    await options.nth(0).click()
+    await options.nth(1).click()
+    await expect(page.getByRole('listbox')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+
+    const removeFirst = page.getByRole('button', { name: `Remove ${first}`, exact: true })
+    await expect(removeFirst).toBeVisible()
+    await expect(page.getByRole('button', { name: `Remove ${second}`, exact: true })).toBeVisible()
+    await removeFirst.click()
+    await expect(removeFirst).toHaveCount(0)
+    await expect(page.getByRole('button', { name: `Remove ${second}`, exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Remove /, exact: false })).toHaveCount(1)
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+})
