@@ -1,13 +1,13 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { JSX } from 'react'
 import { X } from 'lucide-react'
 
 // The first badges of a closed multiple-mode field. More picks show as a +N count.
 const MAX_BADGES = 2
 
-// Owns the focus when a badge is removed from the keyboard: the remove button at the same position takes focus, or the
-// last one when the removed badge was last. With no badge left, onEmptied moves focus to the input. A mouse removal never
-// moves focus, because the focus was not on a badge.
+// Owns the focus when the focused remove button removes its badge: the remove button at the same position takes focus, or
+// the last one when the removed badge was last. With no badge left, onEmptied moves focus to the input. A mouse removal
+// leaves the focus where it is, unless the pressed button had it.
 export default function TypeaheadBadges<T>({
     selected,
     getKey,
@@ -22,20 +22,22 @@ export default function TypeaheadBadges<T>({
     onEmptied: () => void
 }): JSX.Element {
     const containerRef = useRef<HTMLSpanElement>(null)
-    // The removal waiting for the consumer's new selection. Renders before it arrives keep the same array and are skipped.
-    const removalRef = useRef<{ index: number; from: readonly T[] } | null>(null)
+    // The removal waiting for the consumer to drop the item from selected, which it may do later or never.
+    const removalRef = useRef<{ index: number; key: string } | null>(null)
 
-    useLayoutEffect(() => {
+    useEffect(() => {
         const removal = removalRef.current
-        if (removal === null || removal.from === selected) return
+        if (removal === null || selected.some((item) => getKey(item) === removal.key)) return
         removalRef.current = null
+        // The unmounted button leaves the focus on the body. Anywhere else, the user has moved on.
+        if (document.activeElement !== document.body) return
         if (selected.length === 0) {
             onEmptied()
             return
         }
         const buttons = containerRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? []
         buttons[Math.min(removal.index, buttons.length - 1)]?.focus()
-    }, [selected, onEmptied])
+    }, [selected, getKey, onEmptied])
 
     const shown = selected.slice(0, MAX_BADGES)
     const overflow = selected.length - shown.length
@@ -53,8 +55,8 @@ export default function TypeaheadBadges<T>({
                             aria-label={`Remove ${label}`}
                             className="btn btn-ghost btn-circle size-4 min-h-0 p-0"
                             onMouseDown={(event) => event.preventDefault()}
-                            onClick={() => {
-                                if (containerRef.current?.contains(document.activeElement)) removalRef.current = { index, from: selected }
+                            onClick={(event) => {
+                                if (event.currentTarget === document.activeElement) removalRef.current = { index, key: getKey(item) }
                                 onRemove(item)
                             }}>
                             <X size={12} aria-hidden="true" />

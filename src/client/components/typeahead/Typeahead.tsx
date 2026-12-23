@@ -101,12 +101,12 @@ export default function Typeahead<T>(props: TypeaheadProps<T>): JSX.Element {
         quietFocusRef.current = false
     }
 
-    // A press on the field outside its buttons and the input focuses the input and opens the list. Focus that is already
-    // there opens it directly, because focusing it again fires no focus event.
+    // A press on the field outside its buttons focuses the input and opens the list. Focus that is already there opens it
+    // directly, because focusing it again fires no focus event. A press on the input keeps its default, which sets the caret.
     function onFieldMouseDown(event: MouseEvent<HTMLDivElement>) {
         const target = event.target
-        if (target === inputRef.current || (target instanceof Element && target.closest('button'))) return
-        event.preventDefault()
+        if (target instanceof Element && target.closest('button')) return
+        if (target !== inputRef.current) event.preventDefault()
         if (document.activeElement === inputRef.current) openPopover('toggle')
         else inputRef.current?.focus()
     }
@@ -135,6 +135,9 @@ export default function Typeahead<T>(props: TypeaheadProps<T>): JSX.Element {
     function pick(item: T) {
         if (props.multiple) {
             toggleItem(item)
+            // A mouse pick can deselect the last item while the clear button has focus. The button unmounts, and without
+            // this no blur or Escape would close the list.
+            inputRef.current?.focus()
             return
         }
         setFilter('')
@@ -301,6 +304,10 @@ export default function Typeahead<T>(props: TypeaheadProps<T>): JSX.Element {
                 {open && (
                     <div
                         ref={panelRef}
+                        // Chromium makes a scroll container a tab stop. -1 lets Tab leave the field, which closes the list.
+                        tabIndex={-1}
+                        // tabIndex makes the panel focusable by a press (its padding or scrollbar), so focus is kept in the field.
+                        onMouseDown={(event) => event.preventDefault()}
                         className="dropdown-content menu left-0 top-full z-10 mt-1.5 w-full max-h-64 flex-nowrap overflow-y-auto rounded-box bg-base-100 p-2 shadow">
                         {loading ? (
                             <div className="flex items-center gap-2 px-3 py-2 text-base-content/70">

@@ -206,14 +206,18 @@ stays free for the next search.
   The field is wider (`sm:w-96`) so two badges and `+N` fit.
 - **Focus stays where the user put it.** Removing a badge from the keyboard moves focus to the remove button at the same
   place, or to the last one, and to the input when no badge is left. That does not open the list. A mouse removal opens
-  nothing and takes no focus. Clearing keeps the list open and focuses the input. Escape on the clear button closes the list
+  nothing and leaves the focus where it is. Clearing keeps the list open and focuses the input. Escape on the clear button closes the list
   and focuses the input without reopening it. A mouse press anywhere in the field except its buttons focuses the input and
   opens the list.
-- **The popover closes only when focus leaves the whole control.** Shift+Tab from the input reaches the clear button with the
+- **A pick puts focus in the input.** A mouse pick can deselect the last item while the clear button has focus. The button
+  goes away with its focus, and then neither Escape nor a click outside would close the list.
+- **The popover closes only when focus leaves the whole control (both modes).** The panel has `tabIndex={-1}`, because
+  Chromium makes a scroll container a tab stop, and Tab would otherwise stop on the panel with the list open. Shift+Tab from the input reaches the clear button with the
   list still open.
 - **Screen readers hear the picks.** The listbox is multi-selectable, the input is described by the names of all the picks,
   and the live region says `3 selected, 20 results` when open and `3 selected` when closed.
-- **Local mode.** Text that is exactly one label still filters the list, so a full name narrows it to that item.
+- **Local mode.** Text that is exactly one label still filters the list, so a full name narrows it to that item. No page uses local
+  multiple mode yet; `scripts/test-typeahead-match.mjs` (part of `pnpm test`) covers the rule.
 
 **Known limit.** Only two badges fit on the closed line. A pick behind `+N` is removed by finding it in the list (where it
 shows checked) or by clearing everything.
@@ -253,4 +257,4 @@ active option renders one row, then two.
 
 The multiple selection tests cover toggling with the list open, the picks kept across a search, a new page and a close, rows with
 the same name, the badges and `+N` on one line, focus after a removal, the clear button, Escape, one row rendered per toggle, long
-names at 375px, and a press on `+N`. `playground/e2e/typeahead.spec.ts` picks and removes images against the playground's mock.
+names at 375px, a press on the field, and Tab leaving a list that scrolls (in both modes). `playground/e2e/typeahead.spec.ts` picks and removes images against the playground's mock.

@@ -743,3 +743,49 @@ test('a press on a badge label opens the list, and removing with the mouse does 
     await field(scope).getByText('banner_1.png', { exact: true }).click()
     await expect(panel(scope)).toBeVisible()
 })
+
+// Regression: Chromium makes a scroll container a tab stop, so Tab landed on the panel and the list stayed open.
+for (const id of ['lazy-search', 'multiple-selection'] as const) {
+    test(`Tab closes a list that scrolls @ ${id}`, async ({ page }) => {
+        const scope = section(page, id)
+        await input(scope).focus()
+        await expect.poll(() => images.requests.length).toBe(1)
+        await images.release()
+        await expect(options(scope)).toHaveCount(20)
+        await page.keyboard.press('Tab')
+        await expect(panel(scope)).toHaveCount(0)
+        await expect(input(scope)).not.toBeFocused()
+    })
+}
+
+// Regression: the clear button unmounted with the focus on it, and nothing could close the list.
+test('deselecting the last pick while the clear button has focus moves focus to the input', async ({ page }) => {
+    const scope = await searchMultiple(page, 'banner')
+    await option(scope, 'banner_1.png').click()
+    await page.keyboard.press('Shift+Tab')
+    await expect(scope.getByRole('button', { name: 'Clear selection', exact: true })).toBeFocused()
+    await option(scope, 'banner_1.png').click()
+    await expect(input(scope)).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(panel(scope)).toHaveCount(0)
+})
+
+test('a press on the focused input of a closed field opens the list', async ({ page }) => {
+    const scope = await searchMultiple(page, 'banner')
+    await option(scope, 'banner_1.png').click()
+    await page.keyboard.press('Escape')
+    await expect(panel(scope)).toHaveCount(0)
+    await input(scope).click()
+    await expect(panel(scope)).toBeVisible()
+})
+
+test('removing another badge with the mouse leaves the focus on its remove button', async ({ page }) => {
+    const scope = await searchMultiple(page, 'banner')
+    for (const name of ['banner_1.png', 'banner_2.png', 'banner_3.png']) await option(scope, name).click()
+    await page.keyboard.press('Escape')
+    const first = scope.getByRole('button', { name: 'Remove banner_1.png', exact: true })
+    await first.focus()
+    await scope.getByRole('button', { name: 'Remove banner_2.png', exact: true }).click()
+    await expect(scope.getByRole('button', { name: 'Remove banner_3.png', exact: true })).toBeVisible()
+    await expect(first).toBeFocused()
+})
