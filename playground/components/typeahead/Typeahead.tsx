@@ -39,6 +39,8 @@ export default function Typeahead<T>(props: TypeaheadProps<T>): JSX.Element {
     // Set around a focus() that must not open the popover (after a removal, or Escape on the clear button).
     const quietFocusRef = useRef(false)
     const [activeIndex, setActiveIndex] = useState(-1)
+    // Multiple mode, list closed: every badge shows, not only the first two.
+    const [expanded, setExpanded] = useState(false)
     // The text the user typed, kept apart from value (the field's text). After a pick, or a value the page set, the two
     // differ and the list browses with no filter, instead of narrowing to the selected label.
     const [filter, setFilter] = useState('')
@@ -73,6 +75,7 @@ export default function Typeahead<T>(props: TypeaheadProps<T>): JSX.Element {
         if (openRef.current) return
         openRef.current = true
         setOpen(true)
+        setExpanded(false)
         if (lazy && reason !== 'typing') {
             requests.start('search')
             lazy.onPopoverOpened({ search, signal: requests.signal() })
@@ -84,6 +87,7 @@ export default function Typeahead<T>(props: TypeaheadProps<T>): JSX.Element {
     function closePopover() {
         openRef.current = false
         setOpen(false)
+        setExpanded(false)
         setActiveIndex(-1)
         debounce.cancel()
         if (lazy) requests.cancel()
@@ -234,7 +238,10 @@ export default function Typeahead<T>(props: TypeaheadProps<T>): JSX.Element {
                 {label}
             </label>
             <div className={dropdownClass} onBlur={onDropdownBlur}>
-                <div className="input w-full" onMouseDown={multiple ? onFieldMouseDown : undefined}>
+                <div
+                    // h-auto lets the field grow with the expanded badges; min-h-10 is the input's own height.
+                    className={badgesShown && expanded ? 'input h-auto min-h-10 w-full py-2' : 'input w-full'}
+                    onMouseDown={multiple ? onFieldMouseDown : undefined}>
                     {!badgesShown && <Search size={16} aria-hidden="true" className="opacity-60" />}
                     {multiple && open && selected.length > 0 && (
                         <span className="badge badge-soft shrink-0 gap-1 pr-1">
@@ -257,6 +264,8 @@ export default function Typeahead<T>(props: TypeaheadProps<T>): JSX.Element {
                             getLabel={getLabel}
                             onRemove={toggleItem}
                             onEmptied={focusInputQuietly}
+                            expanded={expanded}
+                            onExpandedChange={setExpanded}
                         />
                     )}
                     <input

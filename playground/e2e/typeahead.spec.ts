@@ -77,3 +77,22 @@ test('multiple selection: picks stay in the list, close to badges, and a badge r
     await expect(page.getByRole('button', { name: /^Remove /, exact: false })).toHaveCount(1)
     await expect(page.getByRole('listbox')).toHaveCount(0)
 })
+
+test('multiple selection: +N shows every pick so one behind it can be removed', async ({ page }) => {
+    await page.goto('/?component=typeahead&variation=multiple-selection')
+    const options = page.getByRole('listbox').getByRole('option')
+    const removeButtons = page.getByRole('button', { name: /^Remove / })
+    await page.getByRole('combobox', { name: 'Images (multiple)' }).click()
+    for (const index of [0, 1, 2, 3]) await options.nth(index).click()
+    await page.keyboard.press('Escape')
+    await expect(removeButtons).toHaveCount(2)
+
+    await page.getByRole('button', { name: '+2, show all selected' }).click()
+    await expect(removeButtons).toHaveCount(4)
+    await removeButtons.nth(3).click()
+    await expect(removeButtons).toHaveCount(3)
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Show less' }).click()
+    await expect(page.getByRole('button', { name: '+1, show all selected' })).toBeVisible()
+})

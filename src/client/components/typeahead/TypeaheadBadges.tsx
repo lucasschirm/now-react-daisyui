@@ -1,29 +1,42 @@
 import { useEffect, useRef } from 'react'
-import type { JSX } from 'react'
+import type { JSX, KeyboardEvent } from 'react'
 import { X } from 'lucide-react'
 
-// The first badges of a closed multiple-mode field. More picks show as a +N count.
+// The badges of a closed multiple-mode field. More picks show as a +N button, which expands the field to every badge.
 const MAX_BADGES = 2
 
 // Owns the focus when the focused remove button removes its badge: the remove button at the same position takes focus, or
 // the last one when the removed badge was last. With no badge left, onEmptied moves focus to the input. A mouse removal
-// leaves the focus where it is, unless the pressed button had it.
+// leaves the focus where it is, unless the pressed button had it. Expanding focuses the first badge it reveals, also after
+// a press: focus inside the field is what lets Escape, or leaving the field, collapse it again.
 export default function TypeaheadBadges<T>({
     selected,
     getKey,
     getLabel,
     onRemove,
     onEmptied,
+    expanded,
+    onExpandedChange,
 }: {
     selected: readonly T[]
     getKey: (item: T) => string
     getLabel: (item: T) => string
     onRemove: (item: T) => void
     onEmptied: () => void
+    expanded: boolean
+    onExpandedChange: (expanded: boolean) => void
 }): JSX.Element {
     const containerRef = useRef<HTMLSpanElement>(null)
     // The removal waiting for the consumer to drop the item from selected, which it may do later or never.
     const removalRef = useRef<{ index: number; key: string } | null>(null)
+    const moreRef = useRef<HTMLButtonElement>(null)
+    // Set when a control here changes expanded: that control unmounts, so the focus has to move.
+    const toggledRef = useRef(false)
+
+    function focusRemoveButton(index: number) {
+        const buttons = containerRef.current?.querySelectorAll<HTMLButtonElement>('[data-remove]') ?? []
+        buttons[Math.min(index, buttons.length - 1)]?.focus()
+    }
 
     useEffect(() => {
         const removal = removalRef.current
@@ -35,15 +48,52 @@ export default function TypeaheadBadges<T>({
             onEmptied()
             return
         }
-        const buttons = containerRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? []
-        buttons[Math.min(removal.index, buttons.length - 1)]?.focus()
+        focusRemoveButton(removal.index)
     }, [selected, getKey, onEmptied])
 
-    const shown = selected.slice(0, MAX_BADGES)
-    const overflow = selected.length - shown.length
+    useEffect(() => {
+        if (!toggledRef.current) return
+        toggledRef.current = false
+        if (expanded) focusRemoveButton(MAX_BADGES)
+        else moreRef.current?.focus()
+    }, [expanded])
+
+    function toggleExpanded(next: boolean) {
+        toggledRef.current = true
+        onExpandedChange(next)
+    }
+
+    function onKeyDown(event: KeyboardEvent<HTMLSpanElement>) {
+        if (event.key !== 'Escape' || !expanded) return
+        event.preventDefault()
+        event.stopPropagation()
+        toggleExpanded(false)
+    }
+
+    const hasMore = selected.length > MAX_BADGES
+    const shown = expanded ? selected : selected.slice(0, MAX_BADGES)
 
     return (
-        <span ref={containerRef} className={selected.length > 0 ? 'flex min-w-0 items-center gap-2' : 'hidden'}>
+        <span
+            ref={containerRef}
+            className={
+                selected.length === 0
+                    ? 'hidden'
+                    : expanded
+                      ? // -m-1 p-1 keeps the focus outlines inside the scroll box.
+                        '-m-1 flex max-h-40 min-w-0 flex-wrap items-center gap-2 overflow-y-auto p-1'
+                      : 'flex min-w-0 items-center gap-2'
+            }
+            onKeyDown={onKeyDown}
+            // A press that misses a remove button must not open the list, which would collapse the badges.
+            onMouseDown={
+                expanded
+                    ? (event) => {
+                          event.preventDefault()
+                          event.stopPropagation()
+                      }
+                    : undefined
+            }>
             {shown.map((item, index) => {
                 const label = getLabel(item)
                 return (
@@ -52,6 +102,7 @@ export default function TypeaheadBadges<T>({
                         <span className="truncate">{label}</span>
                         <button
                             type="button"
+                            data-remove
                             aria-label={`Remove ${label}`}
                             className="btn btn-ghost btn-circle size-4 min-h-0 p-0"
                             onMouseDown={(event) => event.preventDefault()}
@@ -64,7 +115,27 @@ export default function TypeaheadBadges<T>({
                     </span>
                 )
             })}
-            {overflow > 0 && <span className="badge badge-ghost shrink-0">+{overflow}</span>}
+            {hasMore && !expanded && (
+                <button
+                    ref={moreRef}
+                    type="button"
+                    aria-label={`+${selected.length - MAX_BADGES}, show all selected`}
+                    aria-expanded={false}
+                    className="badge badge-ghost shrink-0 cursor-pointer"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => toggleExpanded(true)}>
+                    +{selected.length - MAX_BADGES}
+                </button>
+            )}
+            {hasMore && expanded && (
+                <button
+                    type="button"
+                    aria-expanded={true}
+                    className="badge badge-ghost shrink-0 cursor-pointer"
+                    onClick={() => toggleExpanded(false)}>
+                    Show less
+                </button>
+            )}
         </span>
     )
 }

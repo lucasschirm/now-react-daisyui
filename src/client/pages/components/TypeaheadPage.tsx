@@ -188,7 +188,7 @@ export default function TypeaheadPage(): JSX.Element {
 
             <DemoSection
                 title="Multiple selection"
-                description="Each pick adds an image and the list stays open; picking it again removes it. Selected rows are tinted and checked in place. Closed, the field shows the first two images and a count of the rest."
+                description="Each pick adds an image and the list stays open; picking it again removes it. Selected rows are tinted and checked in place. Closed, the field shows the first two images and a count of the rest; pressing the count shows them all, so any of them can be removed."
             >
                 <LazyImageDemo sectionId="multiple-selection" label="Images (multiple)" debounceMs={250} paged multiple />
             </DemoSection>

@@ -89,7 +89,7 @@ keeps the old props object); a subtree React did not clone is skipped, as React 
 
 Deploy first (`pnpm run deploy`). If the CSS changed, open `https://<instance>/cache.do` as an admin before the run, or the
 instance serves the previous stylesheet and the theme tests fail (see `docs/tailwind-daisyui-integration.md`, "ServiceNow
-page runtime quirks", (d)). Expected result: `287 passed`, `1 skipped` (the dev-only theme fallback test).
+page runtime quirks", (d)). Expected result: `291 passed`, `1 skipped` (the dev-only theme fallback test).
 
 The shell tests open each page through `gotoShell` (in `e2e/shell.spec.ts`). It waits until the rail nav is `position: absolute`, which only the shell's CSS gives it, so the test does not interact before the stylesheet applies. On the instance the `/uxta/` CSS can land after the first React render.
 

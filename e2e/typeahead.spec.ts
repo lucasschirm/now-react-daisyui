@@ -716,18 +716,86 @@ test('at 375px the closed field with long names stays one line and does not over
     expect(Math.abs(removeTops[0] - removeTops[1])).toBeLessThanOrEqual(1)
 })
 
-test('a press on +N opens the list', async ({ page }) => {
+// Picks the first count banner images and closes the list.
+async function closedWithPicks(page: Page, count: number): Promise<Locator> {
     const scope = await searchMultiple(page, 'banner')
-    await option(scope, 'banner_1.png').click()
-    await option(scope, 'banner_2.png').click()
-    await option(scope, 'banner_3.png').click()
+    for (const index of [...Array(count).keys()]) await options(scope).nth(index).click()
     await page.keyboard.press('Escape')
-    await expect(scope.getByText('+1', { exact: true })).toBeVisible()
-    await scope.getByText('+1', { exact: true }).click()
-    await expect.poll(() => images.requests.at(-1)).toEqual({ search: '', offset: 0, limit: 20 })
-    await images.release()
-    await expect(scope.getByRole('listbox')).toBeVisible()
-    await expect(input(scope)).toBeFocused()
+    await expect(panel(scope)).toHaveCount(0)
+    return scope
+}
+
+function removeButtons(scope: Locator): Locator {
+    return scope.getByRole('button', { name: /^Remove / })
+}
+
+test('+N shows every pick with a remove button, and the list stays closed', async ({ page }) => {
+    const scope = await closedWithPicks(page, 5)
+    const requestCount = images.requests.length
+    const closedHeight = (await box(field(scope))).height
+    await scope.getByRole('button', { name: '+3, show all selected' }).click()
+    await expect(removeButtons(scope)).toHaveCount(5)
+    await expect(removeButtons(scope).nth(2)).toBeFocused()
+    expect((await box(field(scope))).height).toBeGreaterThan(closedHeight)
+
+    // Each removal, by mouse or keyboard, keeps the field expanded.
+    const third = await removeButtons(scope).nth(2).getAttribute('aria-label')
+    const fifth = await removeButtons(scope).nth(4).getAttribute('aria-label')
+    await scope.getByRole('button', { name: fifth ?? '', exact: true }).click()
+    await expect(removeButtons(scope)).toHaveCount(4)
+    await page.keyboard.press('Enter')
+    await expect(scope.getByRole('button', { name: third ?? '', exact: true })).toHaveCount(0)
+    await expect(removeButtons(scope)).toHaveCount(3)
+    await expect(removeButtons(scope).nth(2)).toBeFocused()
+
+    // A press beside the remove buttons does not open the list.
+    await field(scope).locator('.badge .truncate').first().click()
+    await expect(removeButtons(scope)).toHaveCount(3)
+    await expect(panel(scope)).toHaveCount(0)
+    expect(images.requests).toHaveLength(requestCount)
+})
+
+for (const way of ['Show less', 'Escape'] as const) {
+    test(`${way} collapses the expanded field and focuses +N`, async ({ page }) => {
+        const scope = await closedWithPicks(page, 4)
+        const closedHeight = (await box(field(scope))).height
+        const more = scope.getByRole('button', { name: '+2, show all selected' })
+        await more.focus()
+        await page.keyboard.press('Enter')
+        await expect(removeButtons(scope)).toHaveCount(4)
+        if (way === 'Escape') await page.keyboard.press('Escape')
+        else await scope.getByRole('button', { name: 'Show less' }).click()
+        await expect(removeButtons(scope)).toHaveCount(2)
+        await expect(more).toBeFocused()
+        expect((await box(field(scope))).height).toBe(closedHeight)
+    })
+}
+
+test('leaving the expanded field collapses it, and opening the list does too', async ({ page }) => {
+    const scope = await closedWithPicks(page, 4)
+    const more = scope.getByRole('button', { name: '+2, show all selected' })
+    await more.click()
+    await expect(removeButtons(scope)).toHaveCount(4)
+    await page.locator('main h1').click()
+    await expect(removeButtons(scope)).toHaveCount(2)
+
+    await more.click()
+    await expect(removeButtons(scope)).toHaveCount(4)
+    await scope.getByRole('button', { name: 'Show images' }).click()
+    await expect(panel(scope)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(removeButtons(scope)).toHaveCount(2)
+})
+
+test('at 375px many expanded picks scroll inside the field without sideways overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 900 })
+    const scope = await closedWithPicks(page, 10)
+    await scope.getByRole('button', { name: '+8, show all selected' }).click()
+    await expect(removeButtons(scope)).toHaveCount(10)
+    expect((await box(field(scope))).height).toBeLessThanOrEqual(180)
+    expect(await field(scope).evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
+    await removeButtons(scope).last().click()
+    await expect(removeButtons(scope)).toHaveCount(9)
 })
 
 test('a press on a badge label opens the list, and removing with the mouse does not', async ({ page }) => {

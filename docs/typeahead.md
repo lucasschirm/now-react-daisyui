@@ -51,7 +51,7 @@ virtual list also conflicts with `aria-activedescendant`, which needs the active
 | `components/typeahead/types.ts` | The public props: `TypeaheadProps<T>` (single or multiple mode), `TypeaheadLazy`, `TypeaheadPagination`, `TypeaheadRequest` |
 | `components/typeahead/Typeahead.tsx` | The combobox: open state, the active option, the keyboard, the panel states, wiring to the hooks |
 | `components/typeahead/TypeaheadOption.tsx` | One memoized `<li role="option">` with the match highlight |
-| `components/typeahead/TypeaheadBadges.tsx` | The closed field's picks in multiple mode: the removable badges, `+N`, and the focus after a removal |
+| `components/typeahead/TypeaheadBadges.tsx` | The closed field's picks in multiple mode: the removable badges, the `+N` button that shows them all, and the focus after a removal |
 | `components/typeahead/match.ts` | The local filter rule and the highlight split |
 | `components/typeahead/useDebouncedCallback.ts` | The debounce, with cancel and unmount cleanup |
 | `components/typeahead/useRequestState.ts` | The pending request, inferred `loading`/`loadingMore`, the `AbortController` |
@@ -219,8 +219,11 @@ stays free for the next search.
 - **Local mode.** Text that is exactly one label still filters the list, so a full name narrows it to that item. No page uses local
   multiple mode yet; `scripts/test-typeahead-match.mjs` (part of `pnpm test`) covers the rule.
 
-**Known limit.** Only two badges fit on the closed line. A pick behind `+N` is removed by finding it in the list (where it
-shows checked) or by clearing everything.
+- **`+N` shows every pick.** Only two badges fit on the closed line, so `+N` is a button that expands the field: all the badges
+  wrap onto more lines, each with its remove button, and the list stays closed. The field grows only on request, and past about
+  five lines (`max-h-40`) the badges scroll. Focus moves to the first badge revealed. "Show less" and Escape collapse the field
+  and focus `+N`. Leaving the field or opening the list collapses it too. A press between the badges does nothing, so a missed
+  remove button does not open the list.
 
 **Rejected options.**
 
@@ -228,7 +231,9 @@ shows checked) or by clearing everything.
 |---|---|
 | Selected items grouped at the top of the list (List A) | The list's order would change on each open, and the group takes the first rows, which pushes the results down. In place, a row is always where its name sorts |
 | Filled dark rows for the picks, the same as the active row | Heavy with many picks, and a pick then looks like the row the keyboard is on |
-| All badges wrapping onto more lines | The field's height changes with every pick, so the form below it jumps |
+| All badges always wrapping onto more lines | The field's height changes with every pick, so the form below it jumps. With `+N` it changes only when the user asks |
+| `+N` as plain text, with the hidden picks removed from the list | The user has to search for each pick again to remove it |
+| `+N` opening a second popover | Two popups on one field, in the same place as the list |
 | A count in the field with the badges below it | The badges take most of the space, and the picks push the content under them down |
 | Measuring each badge to fit as many as possible | Needs a `ResizeObserver` to know the widths. Shrinking the badges (a truncated label, a maximum width, and `shrink`, because daisyUI's `.badge` sets `flex-shrink: 0`) is enough, so nothing is measured |
 
@@ -257,4 +262,4 @@ active option renders one row, then two.
 
 The multiple selection tests cover toggling with the list open, the picks kept across a search, a new page and a close, rows with
 the same name, the badges and `+N` on one line, focus after a removal, the clear button, Escape, one row rendered per toggle, long
-names at 375px, a press on the field, and Tab leaving a list that scrolls (in both modes). `playground/e2e/typeahead.spec.ts` picks and removes images against the playground's mock.
+names at 375px, a press on the field, `+N` (expand, remove, collapse), and Tab leaving a list that scrolls (in both modes). `playground/e2e/typeahead.spec.ts` picks and removes images against the playground's mock.
