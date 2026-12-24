@@ -245,7 +245,8 @@ The rail, the phone menu and the home page pick the group up from `categories/sa
   Its other files hold the pieces it composes, the page's data and pure rules, and nothing else.
 - `src/client/categories/sample-pages.ts`: `samplePages`, one `ComponentEntry` per sample page (`slug`, `name`, `category: 'Sample Pages'`, `icon`, `Page`).
   `registry.ts` appends it to `components`.
-- `e2e/dashboard.spec.ts`: the browser tests for the Dashboard. `pages.spec.ts` checks the page at both widths as it checks every slug.
+- `e2e/dashboard.spec.ts` and `e2e/data-table-view.spec.ts`: the browser tests for the two pages. `pages.spec.ts` checks each page at
+  both widths as it checks every slug, with one exception for the full-screen page (see "Data Table View").
 
 ### Dashboard
 
@@ -265,13 +266,16 @@ Slug `dashboard`. It is the React version of an approved design, with 14 sample 
   the menu's own padding. The keyboard-active option gets daisyUI's `menu-focus`, which paints the same `base-content`/10 colour as
   the mouse hover while focus stays in the input. A hand-picked `bg-base-200` on the `<li>` was tried first: it differed from the
   hover colour, looked pressed in on the dark themes (darker than the `base-100` panel), and stacked with the hover on the same row.
-- **Table** (`IncidentTable.tsx`): `table table-zebra` in an `overflow-x-auto` box, with `hover:bg-base-content/10` rows (unselected) so the hover shows on the lifted dark cards. A row click selects
+- **Table** (`IncidentTable.tsx`): renders through `DataTable` (`components/data-table/`, see `docs/data-table.md`) with `table-zebra`, and
+  `hover:bg-base-content/10` rows (unselected) so the hover shows on the lifted dark cards. It takes `summary` and `actions`; the Dashboard
+  passes its column menu as `actions` and uses none of the optional `pagination`, `fixedHeader` or `fullHeight` props. A row click selects
   the incident (`bg-primary/15`, `data-selected="true"`) and opens its record. Each sortable header holds a button and an `aria-sort`;
-  a click cycles ascending, descending and off. "Sortable columns" (a `dropdown` with a `toggle` per column) turns a column's sorting
-  off. A column that cannot sort has no button and no `aria-sort`. An empty result shows "No incidents match these filters".
+  a click cycles ascending, descending and off. "Sortable columns" (`SortableColumnsMenu.tsx`, a `dropdown` with a `toggle` per column)
+  turns a column's sorting off. A column that cannot sort has no button and no `aria-sort`. An empty result shows "No incidents match these filters".
 - **Drawer** (`DetailDrawer.tsx`): a daisyUI `drawer drawer-end` wrapping the whole page. `drawer-side` holds the panel and a
   `drawer-overlay` label ("Close panel") that closes it. Focus moves to the panel's close button (`data-drawer-close`) on open and goes
-  back to the opener on close. Escape closes it. The panel holds one of two bodies:
+  back to the opener on close. Escape closes it. The checkbox id comes from `useId()`, so two drawer hosts on one page do not clash.
+  `fill` makes the drawer take the height its parent leaves (`docs/showcase-shell.md`, "Fill pages"). The panel holds one of two bodies:
   - `HelpContent.tsx`: the topic's title, intro and sections (`HELP` in `incidents.ts`), and "Other topics" buttons (`btn btn-sm btn-outline`)
     that switch the topic inside the drawer.
   - `RecordContent.tsx`: the incident's SLA bar (`progress` success under 50%, warning to 80%, error from 80% or on a missed SLA),
@@ -287,13 +291,53 @@ Its intro is the `About the Dashboard` card, with the `Help for this page` butto
 Its daisyUI classes are listed in `scripts/check-css.mjs` (the `// Dashboard sample page` line). The page links to the daisyUI
 component docs it uses (`DAISYUI_COMPONENTS` in `DashboardPage.tsx`).
 
+### Data Table View
+
+Slug `data-table-view`, `fill: true`. Every incident in one full-height card. Its parts:
+
+- **Heading row**: the `Incidents` heading, the summary `N of 14 incidents`, and the **Filter** button (`btn btn-outline btn-sm`, with
+  `aria-expanded`). With filters applied the button shows a `badge-primary` count and a visually hidden " active", so its name is
+  "Filter 2 active" for two filters.
+- **Table**: `IncidentTable` with `fixedHeader` and `fullHeight`, paged 10 rows at a time by `usePagination`, with the pagination row
+  under it. The rows scroll inside the card; the header row and the pagination row stay in place.
+- **Record**: a row click opens `RecordContent` in the same `DetailDrawer` host as the Dashboard.
+
+The **filter drawer** (`FilterDrawer.tsx`) has four filters: State, Priority, Opened on or after (a date input) and Assigned to (the
+shared `Typeahead` in local mode, filling the panel). Each applied filter adds one to the badge.
+
+- The drawer edits a **draft** copy of the applied filters. Choosing a value changes nothing in the table.
+- **Apply filters** copies the draft to the page, returns to page 1, closes the drawer and returns focus to the Filter button.
+- **Clear all** empties the draft only; the table changes on Apply.
+- Close, Escape and a click on the overlay discard the draft. `FilterDrawer` is mounted only while the drawer is open, so reopening
+  starts from the applied filters.
+- Apply is used instead of live filtering because the open drawer covers the right part of the table: a live list would change rows
+  the user cannot see while choosing.
+- A new filter or a new sort starts at page 1. Filters that match nothing show "No incidents match these filters", the Clear filters
+  button, and no pagination row.
+
+**Known bug, not fixed here.** With motion allowed, focus does not move to "Close filters" when the drawer opens. `DetailDrawer` calls
+`focus()` in the same commit that opens the drawer, but daisyUI keeps `drawer-side` hidden for a 0.1s transition delay on opening, so the
+call is ignored and focus stays on the Filter button. With reduced motion there is no delay and focus lands on the close button. The
+playground spec has the reduced-motion case passing and the motion case as `test.fixme`.
+
+Files: `src/client/pages/samples/data-table-view/` (`DataTableViewPage.tsx` owns the applied filters, sort, paging and drawer state;
+`FilterDrawer.tsx` owns the draft). It shares `dashboard/incidents.ts` (the data and `filterIncidents`/`sortIncidents`),
+`IncidentTable.tsx`, `DetailDrawer.tsx` and `RecordContent.tsx` with the Dashboard. The playground copy is in
+`playground/pages/samples/data-table-view/`, listed in `mirrors.json`.
+
+**No About card.** The page is one full-height table card, so it has no `About the …` card and no daisyUI docs link. `e2e/pages.spec.ts`
+has a named exception for it (`FULL_SCREEN_PAGES`): its first `h2` must be `Incidents`, and only the About and docs-link assertions are
+skipped. The single `h1`, the overflow and the console-error checks still run for it.
+
 ### Adding a sample page
 
 1. Create `src/client/pages/samples/<page>/` with a `<Name>Page.tsx` default export. Keep state in that page component, and put
    data and pure logic in their own files.
-2. Add one entry to `src/client/categories/sample-pages.ts`, with a Lucide icon no other page uses.
+2. Add one entry to `src/client/categories/sample-pages.ts`, with a Lucide icon no other page uses. Add `fill: true` when the page is one
+   full-height card whose table scrolls inside it (`docs/showcase-shell.md`, "Fill pages").
 3. Add the page's daisyUI classes to a `// <Name> sample page` line in `REQUIRED_CLASSES` (`scripts/check-css.mjs`).
-4. Add `e2e/<page>.spec.ts` for its behaviour, with roles and labels, and run `pnpm e2e`. `pages.spec.ts` picks up the slug.
+4. Add `e2e/<page>.spec.ts` for its behaviour, with roles and labels, and run `pnpm e2e`. `pages.spec.ts` picks up the slug. A page
+   with no About card needs an entry in its `FULL_SCREEN_PAGES` map.
 5. Add the page to the playground's Templates section (`docs/playground.md`, section 4, "Templates"). `pnpm check:playground`
    fails until it is there.
 
@@ -303,6 +347,9 @@ component docs it uses (`DAISYUI_COMPONENTS` in `DashboardPage.tsx`).
 - `pnpm build && pnpm check:css`: exits 0 and prints `check:css passed`.
 - `pnpm e2e e2e/dashboard.spec.ts`: `13 passed`. As a regression check, removing the Escape handler in `DetailDrawer.tsx`
   makes the record drawer test fail (the test was run that way and then reverted).
+- `pnpm e2e e2e/data-table-view.spec.ts`: the filter flow, paging and the record drawer on an instance. It needs an instance, so it
+  only type-checks here (`pnpm typecheck`). The same flow runs in the playground without one: `pnpm e2e:playground`
+  (`playground/e2e/data-table-view.spec.ts`, 18 passed and 1 skipped; the skipped test is the known focus bug above).
 
 ## README screenshots
 

@@ -14,16 +14,28 @@ function reducedMotion(): boolean {
 
 // When pageKey changes, the old content fades out over 150ms, then the new content renders with no enter animation.
 // With reduced motion the swap is immediate.
-function PageFade({ pageKey, children }: { pageKey: string; children: ReactNode }): JSX.Element {
+// The page card is a flex column with a definite height, so a fill page's flex-1 gives it the rest of the screen. min-h keeps
+// a short screen usable: the card scrolls instead of squeezing the page.
+const PAGE_WRAPPER_CLASS = 'mx-auto w-full max-w-[80rem]'
+const FILL_WRAPPER_CLASS = 'mx-auto flex min-h-[32rem] w-full max-w-[80rem] flex-1 flex-col pb-4'
+const FADE_OUT_CLASS = 'opacity-0 transition-opacity duration-150 ease-linear motion-reduce:transition-none'
+const FADE_IN_CLASS = 'opacity-100 transition-opacity duration-150 ease-linear motion-reduce:transition-none'
+const FILL_FADE_OUT_CLASS = 'flex min-h-0 flex-1 flex-col opacity-0 transition-opacity duration-150 ease-linear motion-reduce:transition-none'
+const FILL_FADE_IN_CLASS = 'flex min-h-0 flex-1 flex-col opacity-100 transition-opacity duration-150 ease-linear motion-reduce:transition-none'
+
+// The page's content with its fill decision. The decision travels with the content, so the outgoing page keeps its own layout.
+type PageLayout = { node: ReactNode; fill: boolean }
+
+function PageFade({ pageKey, fill, children }: { pageKey: string; fill: boolean; children: ReactNode }): JSX.Element {
     const [shownKey, setShownKey] = useState(pageKey)
-    const [outgoing, setOutgoing] = useState<{ node: ReactNode } | null>(null)
+    const [outgoing, setOutgoing] = useState<PageLayout | null>(null)
     const [fading, setFading] = useState(false)
     // The content of the page on screen. Captured before a change, so the outgoing copy is the old page.
-    const latest = useRef<ReactNode>(children)
+    const latest = useRef<PageLayout>({ node: children, fill })
 
     useLayoutEffect(() => {
         if (pageKey === shownKey) {
-            latest.current = children
+            latest.current = { node: children, fill }
             setOutgoing(null)
         }
     })
@@ -35,7 +47,7 @@ function PageFade({ pageKey, children }: { pageKey: string; children: ReactNode 
             setShownKey(pageKey)
             return
         }
-        setOutgoing({ node: latest.current })
+        setOutgoing(latest.current)
         setFading(false)
         // Start the fade on the next frame, so the browser sees the opacity-100 state first and the transition runs.
         const frame = requestAnimationFrame(() => setFading(true))
@@ -49,20 +61,17 @@ function PageFade({ pageKey, children }: { pageKey: string; children: ReactNode 
         }
     }, [pageKey, shownKey])
 
-    if (outgoing !== null) {
-        return (
-            <div
-                className={
-                    fading
-                        ? 'opacity-0 transition-opacity duration-150 ease-linear motion-reduce:transition-none'
-                        : 'opacity-100 transition-opacity duration-150 ease-linear motion-reduce:transition-none'
-                }
-            >
-                {outgoing.node}
-            </div>
-        )
+    const shown = outgoing ?? { node: children, fill }
+    const wrapperClass = shown.fill ? FILL_WRAPPER_CLASS : PAGE_WRAPPER_CLASS
+    if (outgoing === null) {
+        return <div className={wrapperClass}>{children}</div>
     }
-    return <>{children}</>
+    const fadeClass = shown.fill ? (fading ? FILL_FADE_OUT_CLASS : FILL_FADE_IN_CLASS) : fading ? FADE_OUT_CLASS : FADE_IN_CLASS
+    return (
+        <div className={wrapperClass}>
+            <div className={fadeClass}>{outgoing.node}</div>
+        </div>
+    )
 }
 
 // The header strip. The title is the page's <h1>. On a phone the strip shares the row of the menu button (pl-14 clears it), and
@@ -99,11 +108,13 @@ type ShellProps = {
     header: PageHeader
     // The right end of the header strip, for the app (notifications, a profile menu). Pages do not write into it.
     headerEnd?: ReactNode
+    // The page asks for the full height of the card; its layout moves with the page through the fade.
+    fill?: boolean
     children: ReactNode
 }
 
 export default function Shell(props: ShellProps): JSX.Element {
-    const { sidebar, mobileMenu, pageKey, header, headerEnd, children } = props
+    const { sidebar, mobileMenu, pageKey, header, headerEnd, fill = false, children } = props
     const cardRef = useRef<HTMLDivElement>(null)
 
     // A page change starts at the top of the card.
@@ -123,9 +134,9 @@ export default function Shell(props: ShellProps): JSX.Element {
                         className="relative flex flex-1 flex-col overflow-auto px-4 rounded-t-[27.2px] bg-es-surface"
                     >
                         <HeaderStrip header={header} headerEnd={headerEnd} />
-                        <div className="mx-auto w-full max-w-[80rem]">
-                            <PageFade pageKey={pageKey}>{children}</PageFade>
-                        </div>
+                        <PageFade pageKey={pageKey} fill={fill}>
+                            {children}
+                        </PageFade>
                     </div>
                 </main>
             </div>

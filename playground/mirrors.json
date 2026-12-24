@@ -102,5 +102,17 @@
     {
         "copy": "playground/components/data-table/usePagination.ts",
         "source": "src/client/components/data-table/usePagination.ts"
+    },
+    {
+        "copy": "playground/pages/samples/dashboard/SortableColumnsMenu.tsx",
+        "source": "src/client/pages/samples/dashboard/SortableColumnsMenu.tsx"
+    },
+    {
+        "copy": "playground/pages/samples/data-table-view/DataTableViewPage.tsx",
+        "source": "src/client/pages/samples/data-table-view/DataTableViewPage.tsx"
+    },
+    {
+        "copy": "playground/pages/samples/data-table-view/FilterDrawer.tsx",
+        "source": "src/client/pages/samples/data-table-view/FilterDrawer.tsx"
     }
 ]

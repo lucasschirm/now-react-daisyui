@@ -118,6 +118,13 @@ The box is the scrolling element (`data-table-box`). Its parent must have a defi
 The `min-h-0` matters: a flex child has `min-height: auto` by default and would grow to fit its rows instead of
 scrolling.
 
+The Data Table View sample page gets its height from the shell's `fill` flag instead of an `h-96` parent: the card takes the height
+the screen leaves, and the chain of `min-h-0` wrappers reaches the box (`docs/showcase-shell.md`, "Fill pages").
+
+**Pinned columns and several header cells.** With `table-pin-cols`, daisyUI makes every `th` sticky on both edges. A header row
+with several `th` then has its cells cover one another when the table scrolls. Put `[&_thead_th:not(:first-child)]:static` on the
+table so only the first column stays pinned, as the showcase demo does (`DataTablePage.tsx`).
+
 ### Pinned background
 
 `fixedHeader` adds `table-pin-rows` and the classes `[&_thead_tr]:bg-es-card` and `[&_tfoot_tr]:bg-es-card`. Pinned

@@ -49,8 +49,8 @@ pnpm playground        # http://localhost:5173/, with hot reload
 - **Navigation.** The sidebar lists every component by category. Opening a component shows all of its variations. A
   variation in the sidebar shows that variation alone, and "Show all" returns to the component.
 - **Templates.** The last group in the sidebar and on the home page lists whole pages built from several components: the
-  showcase's Sample Pages (today the Dashboard). A template opens as one live page under a header with its icon, title and
-  subtitle, on the showcase shell's page surface. It has no variations, and its data is sample data.
+  showcase's Sample Pages (the Dashboard and the Data Table View). A template opens as one live page under a header with its icon,
+  title and subtitle, on the showcase shell's page surface. It has no variations, and its data is sample data.
 - **Phone.** Below the `lg` breakpoint the sidebar is a drawer, opened with the Menu button (a real button, so Tab and
   Enter reach it). Opening the drawer moves focus to the first sidebar link, Escape closes it and returns focus to the
   Menu button, and picking a link closes it.
@@ -117,7 +117,12 @@ commit. Section 6 says what the check reports when the two differ.
    A page that uses `RouteLink` also needs `hooks/useRouteParam.ts`, which is outside the folders the unregistered-copy check
    lists. No template uses it today.
 3. Add a `mirrors.json` entry for every copied file.
-4. Add an entry to `playground/templates.ts`: `slug`, `name`, `icon`, `subtitle` and `Page`, as in `sample-pages.ts`.
+4. Add an entry to `playground/templates.ts`: `slug`, `name`, `icon`, `subtitle`, `fill` and `Page`, as in `sample-pages.ts`.
+   `fill: true` is set only for a full-height page, as in the showcase. A page without it can omit the key.
+
+The `fill` flag makes the template fill the window instead of letting the window scroll. `shell/TemplateView.tsx` gives its root
+`flex min-h-0 flex-1 flex-col`, and `App.tsx` gives the content `h-dvh min-h-[40rem]` with `main` as a flex column. The 40rem minimum
+means a short window scrolls the page rather than squeezing it. The reason is in `docs/showcase-shell.md`, "Fill pages".
 
 `shell/TemplateView.tsx` shows the page. It uses the copied `components/shell/pageHeader.tsx`, so a page that calls
 `usePageHeader` changes the header while it runs, as the Dashboard's filtered count does. A capitalised file at the top of
@@ -151,7 +156,7 @@ playground/
   categories/*.ts       one file per showcase category, listing its components
   components/<slug>.tsx one file per component: its summary, docs link and variations (each with a Render)
   components/typeahead/ verbatim copies of the Typeahead's component and page helpers (see section 4)
-  components/data-table/ verbatim copies of the DataTable's component and page helpers (see section 4 and docs/data-table.md)
+  components/data-table/ verbatim copies of the DataTable component's four files only: DataTable.tsx, TablePagination.tsx, pageItems.ts and usePagination.ts (see section 4 and docs/data-table.md)
   components/shell/     verbatim copy of pageHeader.tsx, for the templates
   components/DemoSection.tsx  verbatim copy, for the templates (capitalised, so not a component file)
   pages/samples/<page>/ verbatim copies of the showcase's sample pages, shown as templates
@@ -247,6 +252,11 @@ Chromium, or run `pnpm exec playwright install chromium`.
   a new page starting at the top, and the full-height layout at 1280px and 390px. See `docs/data-table.md`.
 - `typeahead.spec.ts`: the lazy Typeahead lists the matches that `mock-api.mjs` returns for a search (status 200), and a
   pick sets the field and closes the list; scrolling the paged list to its end loads a second page.
+- `data-table-view.spec.ts`: the Data Table View template: 10 of 14 incidents at first; the filter drawer edits a draft and changes the
+  table only on "Apply filters" (the Filter button then shows its count); the four filters work, Clear all empties the draft; Close,
+  Escape and the overlay discard it; with "Assigned to" open, Escape closes only the list; a filter or sort returns to page 1; the
+  empty state; a row opens the record; at 1280x800 and 390x844 the card fills the window; at 1280x700 the header and pagination rows
+  stay put while the rows scroll. One test is `test.fixme` for the focus-on-open bug described in `docs/showcase-app.md`.
 - `templates.spec.ts`: the home page and the sidebar list every template; each one opens from the sidebar with no errors and
   does not overflow a phone; it opens at the top from a scrolled home page; an unknown template, or a template together with a component, shows "Not found" and marks
   no sidebar link as current; on the
@@ -267,7 +277,7 @@ Vite's SSR loader and compares the two. It runs in about 0.5 seconds. It catches
   so a section renamed or removed in the showcase cannot leave a stale copy behind);
 - a different name or category for a component (**name or category mismatch**);
 - a sample page in `sample-pages.ts` with no entry in `playground/templates.ts`, a template with no sample page, or a
-  different name, subtitle or order. The icon and the `Page` are not compared;
+  different name, subtitle, `fill` flag or order. The icon and the `Page` are not compared;
 - a file under `src/client/pages/samples/` with no `mirrors.json` entry (**uncopied sample file**).
 
 **Mirrored-file check.** The same run (`pnpm check:playground`, and so `pnpm test`) compares each verbatim helper copy
@@ -283,7 +293,7 @@ with its showcase source, byte for byte, and lists the files that are copies wit
 
 The unit tests of these comparisons (`compareMirrors` and `unregisteredCopies` in `scripts/playground-inventory.mjs`) are in
 `scripts/test-check-playground.mjs`. A passing run prints the number of mirrored files, for example
-`check-playground passed (69 components, 293 variations, 22 mirrored files, templates: 1)`.
+`check-playground passed (69 components, 293 variations, 22 mirrored files, templates: 2)`.
 
 A variation the showcase does not have on purpose (an edge case added for the playground) is marked in its registry
 entry with `extra: true`. Nothing else may differ. The check exits 1 and prints one line per problem; the fix is always

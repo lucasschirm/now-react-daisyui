@@ -1,13 +1,20 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import type { ReactNode, JSX } from 'react'
 
 // The drawer host: a daisyUI drawer that wraps the whole page, with the details panel on the right.
 // Focus moves to the panel's close button (marked data-drawer-close) on open, and back to the opener on close.
-type DetailDrawerProps = { open: boolean; onClose: () => void; labelledBy?: string; children: ReactNode; panel: ReactNode }
+// `fill` makes the drawer take the height left by its parent (a flex column), so the page can fill the screen.
+type DetailDrawerProps = {
+    open: boolean
+    onClose: () => void
+    labelledBy?: string
+    children: ReactNode
+    panel: ReactNode
+    fill?: boolean
+}
 
-const DRAWER_ID = 'dashboard-drawer'
-
-export default function DetailDrawer({ open, onClose, labelledBy, children, panel }: DetailDrawerProps): JSX.Element {
+export default function DetailDrawer({ open, onClose, labelledBy, children, panel, fill = false }: DetailDrawerProps): JSX.Element {
+    const checkboxId = useId()
     const panelRef = useRef<HTMLElement>(null)
 
     useEffect(() => {
@@ -29,9 +36,9 @@ export default function DetailDrawer({ open, onClose, labelledBy, children, pane
     }, [open, onClose])
 
     return (
-        <div className="drawer drawer-end">
+        <div className={fill ? 'drawer drawer-end min-h-0 flex-1 grid-rows-[minmax(0,1fr)]' : 'drawer drawer-end'}>
             <input
-                id={DRAWER_ID}
+                id={checkboxId}
                 type="checkbox"
                 className="drawer-toggle"
                 checked={open}
@@ -39,9 +46,9 @@ export default function DetailDrawer({ open, onClose, labelledBy, children, pane
                     if (!event.target.checked) onClose()
                 }}
             />
-            <div className="drawer-content min-w-0">{children}</div>
+            <div className={fill ? 'drawer-content flex min-h-0 min-w-0 flex-col' : 'drawer-content min-w-0'}>{children}</div>
             <div className="drawer-side z-[9998]">
-                <label htmlFor={DRAWER_ID} aria-label="Close panel" className="drawer-overlay"></label>
+                <label htmlFor={checkboxId} aria-label="Close panel" className="drawer-overlay"></label>
                 {open && (
                     <aside
                         ref={panelRef}

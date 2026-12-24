@@ -117,6 +117,23 @@ check('a sample page file with no copy is reported, and a copied one is not', ()
     assert.match(problems[0], /new\.ts/)
 })
 
+check('a template fill flag that is true only in the showcase is reported', () => {
+    const problems = compareTemplates([{ ...dashboard, fill: true }], [dashboard])
+    assert.equal(problems.length, 1)
+    assert.match(problems[0], /fill is false in the playground but true in the showcase/)
+})
+
+check('a template fill flag that is true only in the playground is reported', () => {
+    const problems = compareTemplates([dashboard], [{ ...dashboard, fill: true }])
+    assert.equal(problems.length, 1)
+    assert.match(problems[0], /fill is true in the playground but false in the showcase/)
+})
+
+check('fill false on one side and absent on the other gives no problem', () => {
+    assert.deepEqual(compareTemplates([{ ...dashboard, fill: false }], [dashboard]), [])
+    assert.deepEqual(compareTemplates([dashboard], [{ ...dashboard, fill: false }]), [])
+})
+
 const copyPath = 'playground/components/typeahead/match.ts'
 const sourcePath = 'src/client/components/typeahead/match.ts'
 

@@ -9,6 +9,7 @@ import HelpContent from './HelpContent'
 import IncidentTable from './IncidentTable'
 import RecordContent from './RecordContent'
 import ScoreCards from './ScoreCards'
+import SortableColumnsMenu from './SortableColumnsMenu'
 import StateBadges from './StateBadges'
 import {
     DEFAULT_SORT,
@@ -122,14 +123,14 @@ export default function DashboardPage(): JSX.Element {
 
                 <IncidentTable
                     rows={rows}
-                    total={INCIDENTS.length}
+                    summary={`Showing ${rows.length} of ${INCIDENTS.length}`}
                     sort={sort}
                     sortable={sortable}
                     selected={selected}
                     onSort={(key) => setSort(nextSort(sort, key))}
-                    onToggleSortable={toggleSortable}
                     onSelect={openRecord}
                     onClearFilters={clearFilters}
+                    actions={<SortableColumnsMenu sortable={sortable} onToggle={toggleSortable} />}
                 />
             </div>
         </DetailDrawer>

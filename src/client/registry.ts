@@ -33,6 +33,8 @@ export type ComponentEntry = {
     icon: LucideIcon
     // A short phrase shown under the title in the shell's header strip. The page can replace it with usePageHeader.
     subtitle?: string
+    // The page fills the height of the card, and its table or content scrolls inside it, instead of the card scrolling.
+    fill?: boolean
     Page: ComponentType
 }
 
