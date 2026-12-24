@@ -128,8 +128,10 @@ Pages: Accordion, Avatar, Badge, Card, Carousel, Chat bubble, Collapse, Countdow
 
 ### Data display (part 2)
 
-Ten pages: Aura, Hover 3D, Hover Gallery, Kbd, List, Stat, Status, Table, Text Rotate and Timeline. All nine are
-pure CSS: they render markup and daisyUI classes, and need no JavaScript beyond React rendering.
+Eleven pages: Aura, Data Table, Hover 3D, Hover Gallery, Kbd, List, Stat, Status, Table, Text Rotate and Timeline. Ten
+of them are pure CSS: they render markup and daisyUI classes, and need no JavaScript beyond React rendering. Data Table is
+the exception: it is the React component in `components/data-table/` and keeps its page in React state (see
+`docs/data-table.md`).
 
 - **Hover 3D** and **Hover Gallery** react to the mouse through daisyUI's `:hover` and `:has(:hover)` rules. The
   markup has a required shape: Hover 3D needs one face followed by eight empty layers, and Hover Gallery takes one
@@ -144,6 +146,8 @@ pure CSS: they render markup and daisyUI classes, and need no JavaScript beyond 
   uses `currentColor`, so the wrapper's text color sets it. The animation is CSS only. Under `prefers-reduced-motion`
   daisyUI slows it to a quarter of its speed (it does not stop), so it stays visible but calmer.
 - **Kbd**, **Stat** and **Status** have no interactive behavior.
+- **Data Table** (`DataTablePage.tsx`) uses `DataTable` and `usePagination` from `components/data-table/`. Its pagination
+  row, its fixed header and its full-height box are described in `docs/data-table.md`.
 
 Skipped in the install check: none. The installed daisyUI 5.8.3 ships all nine listed components, plus Aura (an extra effect component added by the controller). Its files are named
 `hover3d`, `hovergallery` and `textrotate` (no hyphen), but the class names are `.hover-3d`, `.hover-gallery` and

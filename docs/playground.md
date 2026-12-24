@@ -151,6 +151,7 @@ playground/
   categories/*.ts       one file per showcase category, listing its components
   components/<slug>.tsx one file per component: its summary, docs link and variations (each with a Render)
   components/typeahead/ verbatim copies of the Typeahead's component and page helpers (see section 4)
+  components/data-table/ verbatim copies of the DataTable's component and page helpers (see section 4 and docs/data-table.md)
   components/shell/     verbatim copy of pageHeader.tsx, for the templates
   components/DemoSection.tsx  verbatim copy, for the templates (capitalised, so not a component file)
   pages/samples/<page>/ verbatim copies of the showcase's sample pages, shown as templates
@@ -241,6 +242,9 @@ Chromium, or run `pnpm exec playwright install chromium`.
   the sidebar, and Escape closes it and returns focus to the Menu button; the shell logs no errors.
 - `demo-links.spec.ts`: a link inside a variation keeps `variation` in the URL (for `link/default` and `menu/vertical`),
   and the page still shows exactly one variation frame.
+- `data-table.spec.ts`: the Data Table's pagination (the summary, the page list, the ends and a page change), the native table
+  properties on the `<table>`, the pinned header that stays while the rows scroll and takes the card colour in all four themes,
+  a new page starting at the top, and the full-height layout at 1280px and 390px. See `docs/data-table.md`.
 - `typeahead.spec.ts`: the lazy Typeahead lists the matches that `mock-api.mjs` returns for a search (status 200), and a
   pick sets the field and closes the list; scrolling the paged list to its end loads a second page.
 - `templates.spec.ts`: the home page and the sidebar list every template; each one opens from the sidebar with no errors and
