@@ -257,6 +257,32 @@ The 56px strip at the top of the page card shows the current page's header, and 
 Give the registry entry a `subtitle` (a short phrase, about the first clause of the description), and start the page with
 `<DemoSection title="About the <name>">` holding the description and the docs link. Do not add an `<h1>`.
 
+## Fill pages
+
+**Why.** A page such as the Data Table View wants its table to fill the card and scroll inside it, with the header row and the
+pagination row fixed. That needs an unbroken height chain from the card down to the table box: the card is a flex column with a
+height from the shell, and every wrapper between them is `flex-1` with `min-h-0`. A fixed height would not suit both places the
+shell runs. The showcase's header strip and the playground's header have different heights, so one fixed height would overflow in
+one of them. Taking the height the screen leaves is the only size that works in both.
+
+**How.**
+
+- `ComponentEntry.fill?: boolean` (`registry.ts`). `sample-pages.ts` sets `fill: true` on the page that needs it.
+- `App.tsx` passes `fill={active?.fill}` to `Shell`, which passes it to `PageFade`.
+- `PageFade` now renders the content wrapper itself, so the fill decision travels with the content through the fade. The
+  outgoing copy keeps its own layout: a fill page fades out at full height and a normal page fades out as before.
+- The wrapper classes are `PAGE_WRAPPER_CLASS` (`mx-auto w-full max-w-[80rem]`) for a normal page and `FILL_WRAPPER_CLASS`
+  (`mx-auto flex min-h-[32rem] w-full max-w-[80rem] flex-1 flex-col pb-4`) for a fill page. The fade wrapper of a fill page is
+  `flex min-h-0 flex-1 flex-col`.
+- `min-h-[32rem]` keeps a short screen usable: the page card (`overflow-auto`) scrolls instead of squeezing the page.
+
+Pages that do not set `fill` render as before. The playground uses the same idea with its own header (`docs/playground.md`,
+"Templates"): a fill template gets `h-dvh min-h-[40rem]` from its shell.
+
+**Verify.** `pnpm e2e:playground` runs the full-height tests in `playground/e2e/data-table-view.spec.ts` at 1280x800 and 390x844 (the
+pagination row is in view, the document does not scroll, the card ends near the bottom of the window) and the short-screen test at
+1280x700 (the header and pagination rows stay put while the rows scroll).
+
 ## Theme controls
 
 The rail's bottom and the phone panel's bottom both render `ThemeControls`. It has two rows, built on the same pill as the

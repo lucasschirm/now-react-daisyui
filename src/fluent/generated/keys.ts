@@ -33,6 +33,13 @@ declare global {
                 composite: [
                     {
                         table: 'sys_ux_lib_asset'
+                        id: '010b595af16748f8bf621f7e4ad8e0d4'
+                        key: {
+                            name: 'x_2350307_twdaisy/vendor-lucide-react--4cbaa21c'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
                         id: '1a7d2f9b8d2345ac91f91bfffb6c228d'
                         deleted: true
                         key: {
@@ -65,13 +72,22 @@ declare global {
                     {
                         table: 'sys_ux_lib_asset'
                         id: '37d0611b0f5048da9eca48e624418e64'
+                        deleted: true
                         key: {
                             name: 'x_2350307_twdaisy/vendor-lucide-react--d889c336.js.map'
                         }
                     },
                     {
                         table: 'sys_ux_lib_asset'
+                        id: '3f8ba6a112f14819a87764c52c4ce22f'
+                        key: {
+                            name: 'x_2350307_twdaisy/vendor-lucide-react--4cbaa21c.js.map'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
                         id: '401c81911d824fa1aa49be3c7e452960'
+                        deleted: true
                         key: {
                             name: 'x_2350307_twdaisy/vendor-lucide-react--d889c336'
                         }
@@ -118,6 +134,14 @@ declare global {
                     },
                     {
                         table: 'sys_ux_lib_asset'
+                        id: '6af92f2ba3904a7382e19ef339dfbf3b'
+                        deleted: true
+                        key: {
+                            name: 'x_2350307_twdaisy/vendor-lucide-react--11547741.js.map'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
                         id: '6b495a7df3f64a2f9261dd8b68dc28f6'
                         deleted: true
                         key: {
@@ -138,6 +162,14 @@ declare global {
                         deleted: true
                         key: {
                             name: 'x_2350307_twdaisy/vendor-lucide-react--11c92a40.js.map'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
+                        id: '822d05afbaa547728cded14ceca954b1'
+                        deleted: true
+                        key: {
+                            name: 'x_2350307_twdaisy/vendor-lucide-react--11547741'
                         }
                     },
                     {
@@ -204,6 +236,14 @@ declare global {
                     },
                     {
                         table: 'sys_ux_lib_asset'
+                        id: 'bb89ae3e22e14bc88c4b774dbe7c72e3'
+                        deleted: true
+                        key: {
+                            name: 'x_2350307_twdaisy/vendor-lucide-react--a0a0ea21'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
                         id: 'bcc6ac0bb173439e952a43e7aca8c0df'
                         deleted: true
                         key: {
@@ -231,6 +271,14 @@ declare global {
                         deleted: true
                         key: {
                             name: 'x_2350307_twdaisy/vendor-lucide-react--11c92a40'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
+                        id: 'e47537af5fdf4c9a8bcaab03b1b607aa'
+                        deleted: true
+                        key: {
+                            name: 'x_2350307_twdaisy/vendor-lucide-react--a0a0ea21.js.map'
                         }
                     },
                     {

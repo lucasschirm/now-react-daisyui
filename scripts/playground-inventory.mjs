@@ -36,6 +36,49 @@ export function compareInventories(showcase, playground) {
     return problems
 }
 
+// The showcase's sample pages against the playground's templates. Both sides are lists of { slug, name, subtitle?, fill? },
+// in display order. A missing fill means false.
+export function compareTemplates(samplePages, templates) {
+    const problems = []
+    const templateBySlug = new Map(templates.map((template) => [template.slug, template]))
+    const sampleSlugs = new Set(samplePages.map((page) => page.slug))
+
+    for (const page of samplePages) {
+        const template = templateBySlug.get(page.slug)
+        if (!template) {
+            problems.push(`template "${page.slug}": a sample page in the showcase ("${page.name}") but missing from playground/templates.ts`)
+            continue
+        }
+        for (const field of ['name', 'subtitle']) {
+            if (template[field] !== page[field]) {
+                problems.push(`template "${page.slug}": ${field} is "${template[field]}" in the playground but "${page[field]}" in the showcase`)
+            }
+        }
+        if (Boolean(template.fill) !== Boolean(page.fill)) {
+            problems.push(
+                `template "${page.slug}": fill is ${Boolean(template.fill)} in the playground but ${Boolean(page.fill)} in the showcase`,
+            )
+        }
+    }
+
+    for (const template of templates) {
+        if (!sampleSlugs.has(template.slug)) {
+            problems.push(`template "${template.slug}": in playground/templates.ts but has no sample page in the showcase`)
+        }
+    }
+
+    if (templateBySlug.size !== templates.length) {
+        problems.push('playground/templates.ts lists the same slug more than once')
+    }
+
+    const slugs = (entries) => entries.map((entry) => entry.slug).join(', ')
+    if (problems.length === 0 && slugs(samplePages) !== slugs(templates)) {
+        problems.push(`templates are in the order ${slugs(templates)} but the sample pages are in the order ${slugs(samplePages)}`)
+    }
+
+    return problems
+}
+
 function compareVariations(page, copy) {
     const problems = []
     const showcaseNames = new Set(page.variations.map((variation) => variation.name))
@@ -82,7 +125,16 @@ export function compareMirrors(entries) {
     return problems
 }
 
-// filesOnDisk: the repo-relative paths of every file under a subfolder of playground/components/ (playground/components/*/**).
+// sampleFiles: the repo-relative paths of every file under src/client/pages/samples/. Each needs a copy in the playground.
+export function uncopiedSampleFiles(sampleFiles, entries) {
+    const copied = new Set(entries.map((entry) => entry.source))
+    return sampleFiles
+        .filter((file) => !copied.has(file))
+        .map((file) => `"${file}" is part of a sample page but has no copy in playground/mirrors.json: copy it verbatim and add the entry`)
+}
+
+// filesOnDisk: the repo-relative paths of every file that must be a copy: playground/components/*/**, the capitalised files at
+// the top of playground/components/, and playground/pages/**.
 // entries: the mirrors.json entries. A file that no entry names as its copy is a helper copy nobody keeps in sync.
 export function unregisteredCopies(filesOnDisk, entries) {
     const registered = new Set(entries.map((entry) => entry.copy))
@@ -90,6 +142,6 @@ export function unregisteredCopies(filesOnDisk, entries) {
         .filter((file) => !registered.has(file))
         .map(
             (file) =>
-                `"${file}" is under playground/components/ but has no entry in playground/mirrors.json: copy its showcase source over it verbatim and add the entry`,
+                `"${file}" is in a folder of verbatim copies but has no entry in playground/mirrors.json: copy its showcase source over it verbatim and add the entry`,
         )
 }

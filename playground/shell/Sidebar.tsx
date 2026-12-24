@@ -1,11 +1,19 @@
 import type { JSX } from 'react'
 import { categories, components } from '../registry'
+import { templates } from '../templates'
 import PlaygroundLink from './PlaygroundLink'
 
-type SidebarProps = { id: string; component: string | null; variation: string | null; onNavigate?: () => void }
+type SidebarProps = {
+    id: string
+    component: string | null
+    variation: string | null
+    template: string | null
+    onNavigate?: () => void
+}
 
-// The component list, grouped by category. The open component lists its variations.
-export default function Sidebar({ id, component, variation, onNavigate }: SidebarProps): JSX.Element {
+// The component list, grouped by category. The open component lists its variations. The templates (whole
+// pages) come last.
+export default function Sidebar({ id, component, variation, template, onNavigate }: SidebarProps): JSX.Element {
     return (
         <nav id={id} aria-label="Components" className="min-h-full max-h-dvh w-72 overflow-y-auto bg-base-200 p-4">
             {categories.map((category) => {
@@ -53,6 +61,25 @@ export default function Sidebar({ id, component, variation, onNavigate }: Sideba
                     </ul>
                 )
             })}
+            <ul className="menu w-full">
+                <li className="menu-title">Templates</li>
+                {templates.map((item) => {
+                    const current = item.slug === template
+                    return (
+                        <li key={item.slug}>
+                            <PlaygroundLink
+                                component={null}
+                                template={item.slug}
+                                className={current ? 'menu-active' : undefined}
+                                aria-current={current ? 'page' : undefined}
+                                onNavigate={onNavigate}
+                            >
+                                {item.name}
+                            </PlaygroundLink>
+                        </li>
+                    )
+                })}
+            </ul>
         </nav>
     )
 }

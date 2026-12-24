@@ -5,8 +5,9 @@ import { collectErrors } from '../../e2e/helpers'
 
 // The playground shell: query-string routing, the theme select, the sidebar and the not-found page. See docs/playground.md.
 
+// Component files are named by slug. A capitalised file there (DemoSection.tsx) is a helper copy.
 const COMPONENT_SLUGS = readdirSync(path.resolve(__dirname, '..', 'components'))
-    .filter((name) => name.endsWith('.tsx'))
+    .filter((name) => /^[a-z0-9-]+\.tsx$/.test(name))
     .map((name) => name.slice(0, -'.tsx'.length))
     .sort()
 
@@ -123,10 +124,11 @@ test.describe('shell', () => {
         await page.goto('/')
         const menu = page.locator(MENU_TOGGLE)
         const drawer = page.locator('input.drawer-toggle')
+        // goto() can resolve before React's first render, and a Tab pressed then focuses nothing.
+        await expect(menu).toBeVisible()
         // The drawer's checkbox is hidden from the tab order, so the first Tab lands on the Menu button.
         await page.keyboard.press('Tab')
         await expect(menu).toBeFocused()
-        await expect(menu).toBeVisible()
         await expect(menu).toHaveAttribute('aria-expanded', 'false')
         await page.keyboard.press('Enter')
         await expect(drawer).toBeChecked()

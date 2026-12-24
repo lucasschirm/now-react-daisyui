@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
-// Query-string routing for the playground: ?component=<slug> and &variation=<slug>. The URL is the only state.
+// Query-string routing for the playground: ?component=<slug> and &variation=<slug>, or ?template=<slug>.
+// The URL is the only state.
 // A copy of src/client/hooks/useRouteParam.ts, which is not imported (the playground imports nothing from src/client).
 // history.pushState fires no popstate event, so navigate() dispatches its own event for the readers to hear.
 
@@ -28,14 +29,16 @@ export function useSearch(): string {
     return useSyncExternalStore(subscribe, () => window.location.search, () => '')
 }
 
-export type Route = { component: string | null; variation?: string | null }
+export type Route = { component: string | null; variation?: string | null; template?: string | null }
 
-// The href for a route. A null component is the home page ("?").
-export function routeHref({ component, variation }: Route): string {
+// The href for a route. With no component and no template it is the home page ("?").
+export function routeHref({ component, variation, template }: Route): string {
     const params = new URLSearchParams()
     if (component) {
         params.set('component', component)
         if (variation) params.set('variation', variation)
+    } else if (template) {
+        params.set('template', template)
     }
     const query = params.toString()
     return query ? `?${query}` : '?'
@@ -66,8 +69,10 @@ export function setQueryParams(changes: ParamChanges): void {
     window.dispatchEvent(new Event(ROUTE_CHANGE_EVENT))
 }
 
-// Moves to a route in a new history entry. A variation that is not given is removed from the URL.
+// Moves to a route in a new history entry, at the top of the page. A variation that is not given is removed from the URL.
+// Back and forward do not come through here, so the browser restores their scroll position.
 export function navigate(route: Route): void {
     window.history.pushState({}, '', `${window.location.pathname}${routeHref(route)}`)
     window.dispatchEvent(new Event(ROUTE_CHANGE_EVENT))
+    window.scrollTo(0, 0)
 }

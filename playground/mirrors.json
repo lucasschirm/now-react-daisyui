@@ -38,5 +38,85 @@
     {
         "copy": "playground/components/typeahead/TypeaheadBadges.tsx",
         "source": "src/client/components/typeahead/TypeaheadBadges.tsx"
+    },
+    {
+        "copy": "playground/components/DemoSection.tsx",
+        "source": "src/client/components/DemoSection.tsx"
+    },
+    {
+        "copy": "playground/components/shell/pageHeader.tsx",
+        "source": "src/client/components/shell/pageHeader.tsx"
+    },
+    {
+        "copy": "playground/pages/samples/dashboard/DashboardPage.tsx",
+        "source": "src/client/pages/samples/dashboard/DashboardPage.tsx"
+    },
+    {
+        "copy": "playground/pages/samples/dashboard/DetailDrawer.tsx",
+        "source": "src/client/pages/samples/dashboard/DetailDrawer.tsx"
+    },
+    {
+        "copy": "playground/pages/samples/dashboard/FilterBar.tsx",
+        "source": "src/client/pages/samples/dashboard/FilterBar.tsx"
+    },
+    {
+        "copy": "playground/pages/samples/dashboard/HelpContent.tsx",
+        "source": "src/client/pages/samples/dashboard/HelpContent.tsx"
+    },
+    {
+        "copy": "playground/pages/samples/dashboard/IncidentTable.tsx",
+        "source": "src/client/pages/samples/dashboard/IncidentTable.tsx"
+    },
+    {
+        "copy": "playground/pages/samples/dashboard/RecordContent.tsx",
+        "source": "src/client/pages/samples/dashboard/RecordContent.tsx"
+    },
+    {
+        "copy": "playground/pages/samples/dashboard/ScoreCards.tsx",
+        "source": "src/client/pages/samples/dashboard/ScoreCards.tsx"
+    },
+    {
+        "copy": "playground/pages/samples/dashboard/StateBadges.tsx",
+        "source": "src/client/pages/samples/dashboard/StateBadges.tsx"
+    },
+    {
+        "copy": "playground/pages/samples/dashboard/badges.ts",
+        "source": "src/client/pages/samples/dashboard/badges.ts"
+    },
+    {
+        "copy": "playground/pages/samples/dashboard/incidents.ts",
+        "source": "src/client/pages/samples/dashboard/incidents.ts"
+    },
+    {
+        "copy": "playground/pages/samples/dashboard/useDropdown.ts",
+        "source": "src/client/pages/samples/dashboard/useDropdown.ts"
+    },
+    {
+        "copy": "playground/components/data-table/DataTable.tsx",
+        "source": "src/client/components/data-table/DataTable.tsx"
+    },
+    {
+        "copy": "playground/components/data-table/TablePagination.tsx",
+        "source": "src/client/components/data-table/TablePagination.tsx"
+    },
+    {
+        "copy": "playground/components/data-table/pageItems.ts",
+        "source": "src/client/components/data-table/pageItems.ts"
+    },
+    {
+        "copy": "playground/components/data-table/usePagination.ts",
+        "source": "src/client/components/data-table/usePagination.ts"
+    },
+    {
+        "copy": "playground/pages/samples/dashboard/SortableColumnsMenu.tsx",
+        "source": "src/client/pages/samples/dashboard/SortableColumnsMenu.tsx"
+    },
+    {
+        "copy": "playground/pages/samples/data-table-view/DataTableViewPage.tsx",
+        "source": "src/client/pages/samples/data-table-view/DataTableViewPage.tsx"
+    },
+    {
+        "copy": "playground/pages/samples/data-table-view/FilterDrawer.tsx",
+        "source": "src/client/pages/samples/data-table-view/FilterDrawer.tsx"
     }
 ]

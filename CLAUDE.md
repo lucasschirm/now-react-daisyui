@@ -27,7 +27,7 @@ The package manager is pnpm (v12).
 | Build the playground to `playground/dist/` | `pnpm playground:build` |
 | Serve the built playground (what CI tests) | `pnpm playground:preview` |
 | Browser suite for the playground (Playwright; no instance, no credentials) | `pnpm e2e:playground` |
-| Sync check: the playground's components and variations against the showcase (also run by `pnpm test`) | `pnpm check:playground` |
+| Sync check: the playground's components, variations and templates against the showcase (also run by `pnpm test`) | `pnpm check:playground` |
 | Browser end-to-end suite (Playwright; starts `pnpm dev`, needs instance credentials; see `docs/e2e.md`) | `pnpm e2e` |
 | CI build (no instance needed; also runs in GitHub Actions) | `pnpm exec now-sdk build --frozenKeys` |
 | Deploy to instance | `pnpm build`, then `pnpm run deploy` (`now-sdk install`, which deploys `dist/` as it is and does **not** build). **Not** `pnpm deploy`: that is a built-in pnpm command and does something else. After a CSS change, open `<instance>/cache.do` as admin, or `/uxta/` keeps serving the old stylesheet (integration doc, quirk (d)). |
@@ -79,7 +79,7 @@ Full details, the troubleshooting list and the copy checklist are in `docs/tailw
 
 ### Playground
 
-`playground/` is a separate Vite + React app that shows every component and variation with no instance and no credentials. It imports nothing from `src/client/` except the CSS entry (`playground/styles/playground.css` imports `app.css`). Nothing in it is read by `now-sdk build`. A showcase page and its playground copy change in the same commit: `.claude/rules/playground.md` says so, and `pnpm check:playground` fails when they drift. See [docs/playground.md](docs/playground.md).
+`playground/` is a separate Vite + React app that shows every component and variation, and the showcase's sample pages (its Templates section), with no instance and no credentials. It imports nothing from `src/client/` except the CSS entry (`playground/styles/playground.css` imports `app.css`). Nothing in it is read by `now-sdk build`. A showcase page and its playground copy change in the same commit: `.claude/rules/playground.md` says so, and `pnpm check:playground` fails when they drift. See [docs/playground.md](docs/playground.md).
 
 ### SDK reference docs
 

@@ -1,10 +1,10 @@
 /**
- * Unit tests for compareInventories in scripts/playground-inventory.mjs. Run it with `pnpm test`.
+ * Unit tests for the comparisons in scripts/playground-inventory.mjs. Run it with `pnpm test`.
  *
  * It is plain Node with no test framework. It exits non-zero on the first failing case.
  */
 import assert from 'node:assert/strict'
-import { compareInventories, compareMirrors, unregisteredCopies } from './playground-inventory.mjs'
+import { compareInventories, compareMirrors, compareTemplates, uncopiedSampleFiles, unregisteredCopies } from './playground-inventory.mjs'
 
 const button = {
     slug: 'button',
@@ -70,6 +70,68 @@ check('a name or category mismatch is reported', () => {
     const moved = compareInventories([button], [{ ...button, category: 'Layout' }])
     assert.equal(moved.length, 1)
     assert.match(moved[0], /category is "Layout"/)
+})
+
+const dashboard = { slug: 'dashboard', name: 'Dashboard', subtitle: 'Incidents' }
+
+check('templates in sync give no problems', () => {
+    assert.deepEqual(compareTemplates([dashboard], [{ ...dashboard }]), [])
+})
+
+check('a sample page missing from the templates is reported once, by slug', () => {
+    const problems = compareTemplates([dashboard], [])
+    assert.equal(problems.length, 1)
+    assert.match(problems[0], /"dashboard".*missing/)
+})
+
+check('a template with no sample page is reported, by slug', () => {
+    const problems = compareTemplates([], [dashboard])
+    assert.equal(problems.length, 1)
+    assert.match(problems[0], /"dashboard".*no sample page/)
+})
+
+check('a template name or subtitle mismatch is reported', () => {
+    const problems = compareTemplates([dashboard], [{ ...dashboard, name: 'Board', subtitle: 'Old' }])
+    assert.equal(problems.length, 2)
+    assert.match(problems[0], /name is "Board"/)
+    assert.match(problems[1], /subtitle is "Old"/)
+})
+
+check('a repeated template is reported', () => {
+    const problems = compareTemplates([dashboard], [dashboard, dashboard])
+    assert.equal(problems.length, 1)
+    assert.match(problems[0], /more than once/)
+})
+
+check('templates in another order are reported', () => {
+    const other = { slug: 'other', name: 'Other' }
+    const problems = compareTemplates([dashboard, other], [other, dashboard])
+    assert.equal(problems.length, 1)
+    assert.match(problems[0], /order other, dashboard/)
+})
+
+check('a sample page file with no copy is reported, and a copied one is not', () => {
+    const copied = 'src/client/pages/samples/dashboard/badges.ts'
+    const problems = uncopiedSampleFiles([copied, 'src/client/pages/samples/dashboard/new.ts'], [{ copy: 'x', source: copied }])
+    assert.equal(problems.length, 1)
+    assert.match(problems[0], /new\.ts/)
+})
+
+check('a template fill flag that is true only in the showcase is reported', () => {
+    const problems = compareTemplates([{ ...dashboard, fill: true }], [dashboard])
+    assert.equal(problems.length, 1)
+    assert.match(problems[0], /fill is false in the playground but true in the showcase/)
+})
+
+check('a template fill flag that is true only in the playground is reported', () => {
+    const problems = compareTemplates([dashboard], [{ ...dashboard, fill: true }])
+    assert.equal(problems.length, 1)
+    assert.match(problems[0], /fill is true in the playground but false in the showcase/)
+})
+
+check('fill false on one side and absent on the other gives no problem', () => {
+    assert.deepEqual(compareTemplates([{ ...dashboard, fill: false }], [dashboard]), [])
+    assert.deepEqual(compareTemplates([dashboard], [{ ...dashboard, fill: false }]), [])
 })
 
 const copyPath = 'playground/components/typeahead/match.ts'

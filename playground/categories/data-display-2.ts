@@ -5,6 +5,7 @@ import list from '../components/list'
 import stat from '../components/stat'
 import status from '../components/status'
 import table from '../components/table'
+import dataTable from '../components/data-table'
 import textRotate from '../components/text-rotate'
 import aura from '../components/aura'
 import timeline from '../components/timeline'
@@ -18,6 +19,7 @@ export const dataDisplay2: PlaygroundComponent[] = [
     stat,
     status,
     table,
+    dataTable,
     textRotate,
     aura,
     timeline,

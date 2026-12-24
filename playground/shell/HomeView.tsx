@@ -1,5 +1,6 @@
 import type { JSX } from 'react'
 import { categories, components } from '../registry'
+import { templates } from '../templates'
 import PlaygroundLink from './PlaygroundLink'
 
 export default function HomeView(): JSX.Element {
@@ -29,6 +30,19 @@ export default function HomeView(): JSX.Element {
                     </section>
                 )
             })}
+            <section className="flex flex-col gap-2">
+                <h2 className="text-xl font-semibold">Templates</h2>
+                <p className="text-base-content/70">Whole pages built from several components.</p>
+                <ul className="flex flex-wrap gap-x-6 gap-y-2">
+                    {templates.map((item) => (
+                        <li key={item.slug}>
+                            <PlaygroundLink component={null} template={item.slug} className="link link-primary">
+                                {item.name}
+                            </PlaygroundLink>
+                        </li>
+                    ))}
+                </ul>
+            </section>
         </div>
     )
 }
