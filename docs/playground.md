@@ -72,10 +72,27 @@ The file has three parts:
 
 - a `default` export of a `PlaygroundComponent` (`playground/registry.ts`): `slug`, `name`, `category`, `summary` (the
   page's intro paragraph), `docsUrl` (its daisyUI docs link) and `variations`;
-- one `Variation` per showcase `DemoSection`, in page order: `slug`, `name` (the section title, verbatim),
+- one `Variation` per showcase `DemoSection` after the `About the <Name>` card, in page order: `slug`, `name` (the section title, verbatim),
   `description` (the section description, verbatim) and `Render`;
 - each `Render` is a module-level component that holds the section's markup, copied verbatim. Page-level state the
   section uses moves into its `Render`, so each variation stands alone.
+
+**The `About the <Name>` card.** Every showcase page starts with a `DemoSection` titled `About the <Name>`, which holds the
+intro and the docs link. Do not write that variation in the component file: `registry.ts` passes every component through
+`withAbout` (`playground/about.tsx`), which puts it in front of the others, built from `name`, `summary` and `docsUrl`. It
+is a normal variation, with its own URL (`?component=button&variation=about-the-button`), and the sync check compares it
+like any other: a showcase page whose card is missing or titled differently is reported.
+
+- *Why it is generated.* The showcase moved its intros into these cards while the playground was being written, so the sync
+  check failed for all 69 components. The playground already had the text, in the page header. The card replaces that
+  header text, so nothing is shown twice.
+- *Rejected: an About variation in each component file.* It would repeat the `summary` and `docsUrl` of the same file 69
+  times, and the copies could drift apart.
+- *Rejected: making the check skip titles that start with "About the".* The playground would still differ from the
+  showcase, and a renamed or missing card would go unnoticed.
+- *Limits.* The sync check compares titles, not text, so an intro edit must still be copied to `summary` by hand. The link
+  always reads `daisyUI <Name> documentation`; some showcase pages word it differently. `summary` is plain text, so inline
+  markup in an intro (the `<code>` on the Radial progress page) is not kept.
 
 **Where it is listed.** Add the export to its category file, `playground/categories/<category>.ts`, in showcase order.
 Do not edit `registry.ts`: it only combines the category files.
@@ -148,6 +165,7 @@ to fix the playground, never the check.
 playground/
   index.html            no doctype (quirks mode, like a ServiceNow UI page); <div id="root">; loads ./main.tsx
   main.tsx              imports ./generated/tailwind.css and renders <App />
+  about.tsx             withAbout: the "About the <Name>" variation of every component (see section 4)
   App.tsx               the shell: navbar, theme select, sidebar drawer, and the view for the URL
   routing.ts            query-string router (?component=, &variation=, ?template=) and navigate()
   theme.tsx             the four themes, the System choice and the playground-theme storage key
@@ -251,7 +269,8 @@ Chromium, or run `pnpm exec playwright install chromium`.
   properties on the `<table>`, the pinned header that stays while the rows scroll and takes the card colour in all four themes,
   a new page starting at the top, and the full-height layout at 1280px and 390px. See `docs/data-table.md`.
 - `typeahead.spec.ts`: the lazy Typeahead lists the matches that `mock-api.mjs` returns for a search (status 200), and a
-  pick sets the field and closes the list; scrolling the paged list to its end loads a second page.
+  pick sets the field and closes the list; scrolling the paged list to its end loads a second page;
+  in the multiple selection variation, picks keep the list open, show as badges once closed, and a badge removes its pick.
 - `data-table-view.spec.ts`: the Data Table View template: 10 of 14 incidents at first; the filter drawer edits a draft and changes the
   table only on "Apply filters" (the Filter button then shows its count); the four filters work, Clear all empties the draft; Close,
   Escape and the overlay discard it; with "Assigned to" open, Escape closes only the list; a filter or sort returns to page 1; the
@@ -263,7 +282,8 @@ Chromium, or run `pnpm exec playwright install chromium`.
   Dashboard a filter updates the table and the header's subtitle, and both side panels open above the shell and close
   with Escape. The Dashboard's behaviour in depth is tested by `e2e/dashboard.spec.ts`.
 - `variations.spec.ts`: for every file in `playground/components/`, the component page shows at least one variation with
-  content, and each variation's own URL shows exactly one frame with that id, with no errors.
+  content after its `About the <Name>` card (which has the intro and a daisyUI link), and each variation's own URL shows
+  exactly one frame with that id, with no errors.
 
 **Sync check.** `pnpm check:playground` compares the playground with the showcase, from source text only (no browser and
 no instance). It reads each `src/client/categories/*.ts` file (`sample-pages.ts` is compared with the templates), takes the slug, name and
@@ -293,7 +313,7 @@ with its showcase source, byte for byte, and lists the files that are copies wit
 
 The unit tests of these comparisons (`compareMirrors` and `unregisteredCopies` in `scripts/playground-inventory.mjs`) are in
 `scripts/test-check-playground.mjs`. A passing run prints the number of mirrored files, for example
-`check-playground passed (69 components, 293 variations, 22 mirrored files, templates: 2)`.
+`check-playground passed (70 components, 300 variations, 30 mirrored files, templates: 2)`.
 
 A variation the showcase does not have on purpose (an edge case added for the playground) is marked in its registry
 entry with `extra: true`. Nothing else may differ. The check exits 1 and prints one line per problem; the fix is always
@@ -378,7 +398,7 @@ component and what to change. The fix is always in `playground/`:
 | `in the playground but has no showcase page` | a playground component has no showcase entry | the showcase page was removed: delete the playground file and its entry |
 | `name is "…" in the playground but "…" in the showcase` | the component name differs | copy the showcase name |
 | `category is "…" in the playground but "…" in the showcase` | the component is in another category file | move the entry to the showcase's category file |
-| `showcase section "…" has no playground variation` | a `DemoSection` has no variation | add the variation, in page order, with the section title as `name` |
+| `showcase section "…" has no playground variation` | a `DemoSection` has no variation | add the variation, in page order, with the section title as `name`. For an `About the …` section, the showcase title does not match the component's name: correct the title |
 | `variation "…" is not a showcase section and is not marked extra: true (…)` | a variation name no longer matches a section | rename it to the section title, remove it, or mark it `extra: true` if it is an edge case added for the playground |
 | `template "…": …` | `playground/templates.ts` and the showcase's `sample-pages.ts` differ | add, remove or correct the entry in `templates.ts` (section 4, "Templates") |
 | `"…" differs from its source "…": copy the source over the copy verbatim` | a verbatim helper copy no longer matches its showcase source | copy the source file over the copy (`cp <source> <copy>`), in the same commit as the source change |

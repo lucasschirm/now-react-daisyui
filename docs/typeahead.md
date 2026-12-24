@@ -48,14 +48,15 @@ virtual list also conflicts with `aria-activedescendant`, which needs the active
 
 | File | Responsibility |
 |---|---|
-| `components/typeahead/types.ts` | The public props: `TypeaheadProps<T>`, `TypeaheadLazy`, `TypeaheadPagination`, `TypeaheadRequest` |
+| `components/typeahead/types.ts` | The public props: `TypeaheadProps<T>` (single or multiple mode), `TypeaheadLazy`, `TypeaheadPagination`, `TypeaheadRequest` |
 | `components/typeahead/Typeahead.tsx` | The combobox: open state, the active option, the keyboard, the panel states, wiring to the hooks |
 | `components/typeahead/TypeaheadOption.tsx` | One memoized `<li role="option">` with the match highlight |
+| `components/typeahead/TypeaheadBadges.tsx` | The closed field's picks in multiple mode: the removable badges, the `+N` button that shows them all, and the focus after a removal |
 | `components/typeahead/match.ts` | The local filter rule and the highlight split |
 | `components/typeahead/useDebouncedCallback.ts` | The debounce, with cancel and unmount cleanup |
 | `components/typeahead/useRequestState.ts` | The pending request, inferred `loading`/`loadingMore`, the `AbortController` |
 | `components/typeahead/useScrollEnd.ts` | The `IntersectionObserver` on the last row |
-| `pages/components/TypeaheadPage.tsx` | The showcase page: five lazy demos, each with a request log |
+| `pages/components/TypeaheadPage.tsx` | The showcase page: six lazy demos, each with a request log |
 | `pages/components/typeahead/imageTable.ts` | The search demos' data source: `db_image` through the Table API |
 | `pages/components/typeahead/wait.ts` | An abortable delay, for the empty and slow demos |
 
@@ -64,8 +65,10 @@ virtual list also conflicts with `aria-activedescendant`, which needs the active
 ```ts
 <Typeahead<T>
     label listLabel toggleLabel placeholder?      // visible label, listbox name, chevron name
-    value onValueChange                           // the input text, controlled
-    items getKey getLabel onSelect?               // the options; a pick calls onValueChange(getLabel(item)) then onSelect
+    value onValueChange                           // the input text, controlled (in multiple mode, only the search text)
+    items getKey getLabel                         // the options
+    multiple?: false, onSelect?                   // single mode: a pick calls onValueChange(getLabel(item)) then onSelect
+    multiple: true, selected, onSelectedChange    // multiple mode: the picks (a readonly array); onSelectedChange gets a new array
     lazy?={{                                      // set = lazy mode
         onSearch({ search, signal })              // typing stopped for debounceMs
         onPopoverOpened({ search, signal })       // opened by focus, the chevron or the arrow keys (not by typing)
@@ -77,7 +80,8 @@ virtual list also conflicts with `aria-activedescendant`, which needs the active
 ```
 
 `onScrollEnd` only exists inside `pagination`, whose `page` and `totalPages` are required, so TypeScript stops a consumer from
-turning on infinite scroll without them. An option is selected when its label equals `value`.
+turning on infinite scroll without them. In single mode an option is selected when its label equals `value`. In multiple
+mode it is selected when its key is in `selected`; keys are compared, never labels, because image names repeat.
 
 ### The filter is not the value
 
@@ -150,7 +154,7 @@ hyphen fits. `min-w-0` is not needed for this, and the row's gap comes from dais
 
 ### The demos
 
-The page has five demos, each a lazy Typeahead with its own request log (`open "…"`, `search "…"`, `page N "…"`):
+The page has six demos, each a lazy Typeahead with its own request log (`open "…"`, `search "…"`, `page N "…"`):
 
 | Demo | Section id | Source | Shows |
 |---|---|---|---|
@@ -159,6 +163,7 @@ The page has five demos, each a lazy Typeahead with its own request log (`open "
 | Empty search state | `empty-search` | no rows, answered after 300 ms; no request | "No matches" for every open and search |
 | Loading state | `slow-search` | waits 5 s, then `db_image` | "Searching…" for at least 5 s; a keystroke or closing the list aborts the wait |
 | Preselected value | `preselected-value` | `db_image`, page 1 only | a field that starts filled: `10on.png` (an out-of-box image); opening lists every image, not just that one |
+| Multiple selection | `multiple-selection` | `db_image`, pages of 20, `debounceMs={250}`, starts with nothing selected | picks toggle and stay in the list; the closed field shows two badges and `+N` |
 
 The slow demo waits first and reads `db_image` after, so a cancelled wait sends no request at all. Both delays use
 `wait(ms, signal)`, which rejects with an `AbortError` on abort, as `fetch` does, so the demo's existing abort handling
@@ -178,11 +183,71 @@ add encoded-query conditions. On an instance it sends `X-UserToken: window.g_ck`
 dev server's proxy authenticates on its own and has no `g_ck`. Every user can read `db_image`. The page logs each callback
 (`open "…"`, `search "…"`, `page N "…"`) next to its demo.
 
+### Multiple selection
+
+**Why.** Some pickers take several values, such as the images in a list or the people on a task. The field is still a
+search box, so the picks cannot be its text. They are kept beside it and shown in the field as badges, and the search text
+stays free for the next search.
+
+**How it works.**
+
+- **Picks are matched by key.** A pick is found by `getKey`, never by its label, because image names repeat in `db_image`:
+  two images called `10on.png` are two items. Single mode still matches by label.
+- **A click or Enter toggles the row, and the list stays open.** The search text, the scroll position, the active row and any
+  request in flight are left alone, so several picks in a row need no reopening.
+- **A pick keeps the search.** In single mode a pick replaces the field's text, so the search becomes empty. In multiple mode the
+  text is only the search, so it stays the filter for the next page and for more picks.
+- **Closing clears the search, not the picks.** Blur, Escape and the chevron empty the search text, so the next open lists
+  everything again. Escape with the list already closed does nothing to the picks.
+- **A selected row is tinted and checked where it is.** The tint only shows on a row that is not active, so the active row
+  keeps its own colour. The row does not move to the top.
+- **The closed field is one line.** It shows the first two picks as removable badges and `+N` for the rest. Open, it shows
+  an `N selected` badge with a clear button, then the search input. With nothing picked the field looks like single mode.
+  The field is wider (`sm:w-96`) so two badges and `+N` fit.
+- **Focus stays where the user put it.** Removing a badge from the keyboard moves focus to the remove button at the same
+  place, or to the last one, and to the input when no badge is left. That does not open the list. A mouse removal opens
+  nothing and leaves the focus where it is, unless the focused
+  button goes away with it. Clearing keeps the list open and focuses the input. Escape on the clear button closes the list
+  and focuses the input without reopening it. A mouse press anywhere in the field except its buttons focuses the input and
+  opens the list.
+- **A pick puts focus in the input.** A mouse pick can deselect the last item while the clear button has focus. The button
+  goes away with its focus, and then neither Escape nor a click outside would close the list.
+- **The popover closes only when focus leaves the whole control (both modes).** The panel has `tabIndex={-1}`, because
+  Chromium makes a scroll container a tab stop, and Tab would otherwise stop on the panel with the list open. Shift+Tab from the input reaches the clear button with the
+  list still open.
+- **Screen readers hear the picks.** The listbox is multi-selectable, the input is described by the names of all the picks,
+  and the live region says `3 selected, 20 results` when open and `3 selected` when closed.
+- **Local mode.** Text that is exactly one label still filters the list, so a full name narrows it to that item. No page uses local
+  multiple mode yet; `scripts/test-typeahead-match.mjs` (part of `pnpm test`) covers the rule.
+
+- **`+N` shows every pick.** Only two badges fit on the closed line, so `+N` is a button that expands the field: all the badges
+  wrap onto more lines, each with its remove button, and the list stays closed. The field grows only on request, and past about
+  five lines (`max-h-40`) the badges scroll. Expanded badges are as wide as the field allows, so long names can be told apart.
+  Focus moves to the first badge revealed, and a held Enter is ignored, so it does not go on to remove picks. "Show less" and
+  Escape collapse the field and focus `+N`; opening the list, or being down to two picks, collapses it too. Leaving the field
+  does not: it would shrink between the mouse press and its release, and a click on a button below it would miss. A press
+  between the badges does nothing, so a missed remove button does not open the list.
+
+**Rejected options.**
+
+| Option | Why not |
+|---|---|
+| Selected items grouped at the top of the list (List A) | The list's order would change on each open, and the group takes the first rows, which pushes the results down. In place, a row is always where its name sorts |
+| Filled dark rows for the picks, the same as the active row | Heavy with many picks, and a pick then looks like the row the keyboard is on |
+| All badges always wrapping onto more lines | The field's height changes with every pick, so the form below it jumps. With `+N` it changes only when the user asks |
+| `+N` as plain text, with the hidden picks removed from the list | The user has to search for each pick again to remove it |
+| `+N` opening a second popover | Two popups on one field, in the same place as the list |
+| A count in the field with the badges below it | The badges take most of the space, and the picks push the content under them down |
+| Measuring each badge to fit as many as possible | Needs a `ResizeObserver` to know the widths. Shrinking the badges (a truncated label, a maximum width, and `shrink`, because daisyUI's `.badge` sets `flex-shrink: 0`) is enough, so nothing is measured |
+
+**The demo starts empty.** The `sys_id` values differ on each instance, so a preset selection would match nothing on
+another instance. The user picks the images, and the demo shows what the picks look like.
+
 ## Verify
 
 ```sh
 pnpm typecheck && pnpm test
-pnpm build && pnpm check:css        # check:css requires .menu-focus, .loading-sm and .wrap-anywhere
+pnpm build && pnpm check:css        # check:css requires .menu-focus, .loading-sm, .wrap-anywhere and .not-hover:bg-base-200
 pnpm e2e typeahead.spec.ts dashboard.spec.ts
 ```
 
@@ -197,3 +262,7 @@ the slow demo (Searching until 5 s have passed, and a keystroke restarting the w
 before any request, and opening it listing every image), and the filter apart from the value (after a pick, reopening lists
 every image with the pick checked, and the next page keeps the empty search). `e2e/dashboard.spec.ts` checks that moving the
 active option renders one row, then two.
+
+The multiple selection tests cover toggling with the list open, the picks kept across a search, a new page and a close, rows with
+the same name, the badges and `+N` on one line, focus after a removal, the clear button, Escape, one row rendered per toggle, long
+names at 375px, a press on the field, `+N` (expand, remove, collapse), and Tab leaving a list that scrolls (in both modes). `playground/e2e/typeahead.spec.ts` picks and removes images against the playground's mock.

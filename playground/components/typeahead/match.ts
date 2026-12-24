@@ -1,12 +1,15 @@
 // The local filter rule: empty text, or text that is exactly one label, lists everything with no highlight; any other
-// text lists the labels that contain it (case-insensitive) and highlights it.
+// text lists the labels that contain it (case-insensitive) and highlights it. Multiple mode passes exactLabelBrowses
+// false, so a label typed in full still narrows the list to that label.
 export function matchItems<T>(
     items: readonly T[],
     text: string,
-    getLabel: (item: T) => string
+    getLabel: (item: T) => string,
+    exactLabelBrowses = true
 ): { shown: readonly T[]; highlight: string } {
     const filter = text.trim().toLowerCase()
-    if (filter === '' || items.some((item) => getLabel(item).toLowerCase() === filter)) return { shown: items, highlight: '' }
+    const exactLabel = items.some((item) => getLabel(item).toLowerCase() === filter)
+    if (filter === '' || (exactLabelBrowses && exactLabel)) return { shown: items, highlight: '' }
     return { shown: items.filter((item) => getLabel(item).toLowerCase().includes(filter)), highlight: filter }
 }
 

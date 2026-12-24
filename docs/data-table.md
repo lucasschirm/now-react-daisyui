@@ -152,7 +152,9 @@ copy that differs from its source (`docs/playground.md`, section 6).
 
 The playground page keeps the same six variations as the showcase page (`About the Data Table`, `Default`,
 `Pagination`, `Fixed header`, `Full height` and `Table properties`), with the same markup, so the sync check passes for
-this component.
+this component. The `About the Data Table` variation is not written in the component file: `registry.ts` builds the
+`About the <Name>` card of every component with `withAbout` (`playground/about.tsx`, `docs/playground.md`), from the
+component's `name`, `summary` and `docsUrl`.
 
 ## 3. Verify
 

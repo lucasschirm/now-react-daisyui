@@ -33,6 +33,13 @@ declare global {
                 composite: [
                     {
                         table: 'sys_ux_lib_asset'
+                        id: '010b595af16748f8bf621f7e4ad8e0d4'
+                        key: {
+                            name: 'x_2350307_twdaisy/vendor-lucide-react--4cbaa21c'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
                         id: '1a7d2f9b8d2345ac91f91bfffb6c228d'
                         deleted: true
                         key: {
@@ -60,6 +67,29 @@ declare global {
                         deleted: true
                         key: {
                             name: 'x_2350307_twdaisy/vendor-lucide-react--d7802dad'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
+                        id: '37d0611b0f5048da9eca48e624418e64'
+                        deleted: true
+                        key: {
+                            name: 'x_2350307_twdaisy/vendor-lucide-react--d889c336.js.map'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
+                        id: '3f8ba6a112f14819a87764c52c4ce22f'
+                        key: {
+                            name: 'x_2350307_twdaisy/vendor-lucide-react--4cbaa21c.js.map'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
+                        id: '401c81911d824fa1aa49be3c7e452960'
+                        deleted: true
+                        key: {
+                            name: 'x_2350307_twdaisy/vendor-lucide-react--d889c336'
                         }
                     },
                     {
@@ -105,6 +135,7 @@ declare global {
                     {
                         table: 'sys_ux_lib_asset'
                         id: '6af92f2ba3904a7382e19ef339dfbf3b'
+                        deleted: true
                         key: {
                             name: 'x_2350307_twdaisy/vendor-lucide-react--11547741.js.map'
                         }
@@ -136,6 +167,7 @@ declare global {
                     {
                         table: 'sys_ux_lib_asset'
                         id: '822d05afbaa547728cded14ceca954b1'
+                        deleted: true
                         key: {
                             name: 'x_2350307_twdaisy/vendor-lucide-react--11547741'
                         }

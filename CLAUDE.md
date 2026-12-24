@@ -22,7 +22,7 @@ The package manager is pnpm (v12).
 | Type check (`tsc --noEmit`) | `pnpm typecheck` |
 | Build app + package (runs Tailwind first) | `pnpm build` (`now-sdk build`) |
 | Check the built CSS | `pnpm check:css` (run after `pnpm build`) |
-| Unit tests for the CSS rewrites and the preload helpers, the Prototype.js source scan, the theme-list sync check, and the playground sync check | `pnpm test` |
+| Unit tests for the CSS rewrites, the preload helpers and the Typeahead filter rule, the Prototype.js source scan, the theme-list sync check, and the playground sync check | `pnpm test` |
 | Local component playground, dev server with hot reload, no instance (`docs/playground.md`) | `pnpm playground` (`PLAYGROUND_PORT` sets the port, default 5173) |
 | Build the playground to `playground/dist/` | `pnpm playground:build` |
 | Serve the built playground (what CI tests) | `pnpm playground:preview` |

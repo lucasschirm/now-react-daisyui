@@ -4,8 +4,8 @@ import { Check } from 'lucide-react'
 import { splitMatch } from './match'
 
 // One option row. Its props are primitives and it takes no callbacks (Typeahead handles picks on the <ul>), so memo
-// skips every row whose label, highlight, active or selected state did not change: appending a page renders only the
-// new rows, and moving the active option renders only the two rows involved.
+// skips every row whose label, highlight, active, selected or tinted state did not change: appending a page renders
+// only the new rows, and moving the active option renders only the two rows involved.
 const TypeaheadOption = memo(function TypeaheadOption({
     id,
     index,
@@ -13,6 +13,7 @@ const TypeaheadOption = memo(function TypeaheadOption({
     highlight,
     active,
     selected,
+    tinted,
 }: {
     id: string
     index: number
@@ -20,6 +21,8 @@ const TypeaheadOption = memo(function TypeaheadOption({
     highlight: string
     active: boolean
     selected: boolean
+    // A selected row in multiple mode: a background tint, so a picked row stands out while the list stays open.
+    tinted: boolean
 }): JSX.Element {
     const { before, match, after } = splitMatch(label, highlight)
     return (
@@ -27,7 +30,14 @@ const TypeaheadOption = memo(function TypeaheadOption({
         // inside it; aria-label keeps the whole label in the announcement.
         <li id={id} role="option" aria-label={label} aria-selected={selected} data-index={index}>
             {/* menu-focus gives the active option the menu's own hover colour while focus stays in the input. */}
-            <span className={active ? 'menu-focus flex justify-between' : 'flex justify-between'}>
+            <span
+                className={
+                    active
+                        ? 'menu-focus flex justify-between'
+                        : tinted
+                          ? 'flex justify-between not-hover:bg-base-200'
+                          : 'flex justify-between'
+                }>
                 {/* A flex item never shrinks below its min-content width, which for a file name with no space or hyphen is
                     the whole name. overflow-wrap: anywhere lowers that width by allowing a break inside the word, so a
                     long label wraps instead of scrolling the panel. */}

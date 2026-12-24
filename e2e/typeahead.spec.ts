@@ -25,6 +25,12 @@ const LONG_NAMES = [
 // The preselected demo's image. Only a search for exactly this name answers it, so the counts above stay as they are.
 const PRESELECTED_NAME = '10on.png'
 
+// Two rows share the name twin.png with different sys_ids. Only a search for exactly "twin" answers them.
+const TWIN_ROWS = [
+    { sys_id: 'id-twin-a', name: 'twin.png' },
+    { sys_id: 'id-twin-b', name: 'twin.png' },
+]
+
 type TableRequest = { search: string; offset: number; limit: number }
 
 // The stubbed db_image endpoint. requests lists every request the page sent; release() answers the ones waiting, or
@@ -54,15 +60,14 @@ async function stubImageTable(page: Page): Promise<ImageTable> {
                 : request.search === PRESELECTED_NAME
                   ? [PRESELECTED_NAME]
                   : IMAGE_NAMES.filter((name) => name.includes(request.search.toLowerCase()))
-            const result = matches
-                .slice(request.offset, request.offset + request.limit)
-                .map((name) => ({ sys_id: `id-${name}`, name }))
+            const rows = request.search === 'twin' ? TWIN_ROWS : matches.map((name) => ({ sys_id: `id-${name}`, name }))
+            const result = rows.slice(request.offset, request.offset + request.limit)
             // The page may have aborted the request; fulfilling a cancelled request throws.
             await route
                 .fulfill(
                     failed || request.search === 'fail'
                         ? { status: 500, json: { error: { message: 'failed' } } }
-                        : { status: 200, json: { result }, headers: { 'X-Total-Count': String(matches.length) } }
+                        : { status: 200, json: { result }, headers: { 'X-Total-Count': String(rows.length) } }
                 )
                 .catch(() => {})
         }
@@ -92,7 +97,7 @@ test.beforeEach(async ({ page }) => {
 
 function section(
     page: Page,
-    id: 'lazy-search' | 'paged-search' | 'empty-search' | 'slow-search' | 'preselected-value'
+    id: 'lazy-search' | 'paged-search' | 'empty-search' | 'slow-search' | 'preselected-value' | 'multiple-selection'
 ): Locator {
     return page.locator(`#${id}`)
 }
@@ -535,4 +540,358 @@ test('after a pick, the next page keeps the empty filter', async ({ page }) => {
     await expect(options(paged)).toHaveCount(20)
     await scrollToEnd(paged)
     await expect.poll(async () => (await log(paged)).at(-1)).toBe('page 2 ""')
+})
+
+// Multiple selection demo: paged db_image, 250 ms debounce, nothing selected at the start.
+
+function multiple(page: Page): Locator {
+    return section(page, 'multiple-selection')
+}
+
+function option(scope: Locator, name: string): Locator {
+    return scope.getByRole('option', { name, exact: true })
+}
+
+// The field box: the daisyUI input wrapper that holds the badges and the text input.
+function field(scope: Locator): Locator {
+    return scope.locator('.dropdown > .input')
+}
+
+// Types a search, lets the debounce run and answers the request. The list stays open.
+async function searchMultiple(page: Page, text: string, names?: string[]): Promise<Locator> {
+    const scope = multiple(page)
+    await input(scope).fill(text)
+    await page.clock.runFor(250)
+    await expect.poll(() => images.requests.at(-1)).toEqual({ search: text, offset: 0, limit: 20 })
+    await images.release()
+    if (names) await expect(options(scope)).toHaveCount(names.length)
+    return scope
+}
+
+test('picking two rows keeps the list open and picking one again deselects it', async ({ page }) => {
+    const scope = await searchMultiple(page, 'banner')
+    await option(scope, 'banner_2.png').click()
+    await option(scope, 'banner_3.png').click()
+    await expect(scope.getByRole('listbox')).toBeVisible()
+    await expect(scope.getByRole('listbox')).toHaveAttribute('aria-multiselectable', 'true')
+    await expect(option(scope, 'banner_2.png')).toHaveAttribute('aria-selected', 'true')
+    await expect(option(scope, 'banner_3.png')).toHaveAttribute('aria-selected', 'true')
+    await expect(input(scope)).toHaveValue('banner')
+    await option(scope, 'banner_2.png').click()
+    await expect(option(scope, 'banner_2.png')).toHaveAttribute('aria-selected', 'false')
+    await expect(option(scope, 'banner_3.png')).toHaveAttribute('aria-selected', 'true')
+    await expect(scope.getByRole('listbox')).toBeVisible()
+})
+
+test('the selection survives a new search and a loaded second page', async ({ page }) => {
+    const scope = await searchMultiple(page, 'banner')
+    await option(scope, 'banner_2.png').click()
+    await searchMultiple(page, 'alert')
+    await expect(scope.getByText('1 selected', { exact: true })).toBeVisible()
+    await searchMultiple(page, '')
+    await expect(option(scope, 'banner_2.png')).toHaveAttribute('aria-selected', 'true')
+    await scrollToEnd(scope)
+    await expect.poll(() => images.requests.at(-1)).toEqual({ search: '', offset: 20, limit: 20 })
+    await images.release()
+    await expect(options(scope)).toHaveCount(40)
+    await expect(option(scope, 'banner_2.png')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('closing clears the search text and reopening requests an empty search', async ({ page }) => {
+    const scope = await searchMultiple(page, 'banner')
+    await option(scope, 'banner_2.png').click()
+    await page.keyboard.press('Escape')
+    await expect(input(scope)).toHaveValue('')
+    await expect(scope.getByRole('button', { name: 'Remove banner_2.png', exact: true })).toBeVisible()
+    await scope.getByRole('button', { name: 'Show images' }).click()
+    await expect.poll(async () => (await log(scope)).at(-1)).toBe('open ""')
+    await expect.poll(() => images.requests.at(-1)).toEqual({ search: '', offset: 0, limit: 20 })
+    await images.release()
+    await expect(option(scope, 'banner_2.png')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('rows with the same name are selected separately', async ({ page }) => {
+    const scope = await searchMultiple(page, 'twin', ['twin.png', 'twin.png'])
+    const first = options(scope).nth(0)
+    const second = options(scope).nth(1)
+    await first.click()
+    await expect(first).toHaveAttribute('aria-selected', 'true')
+    await expect(second).toHaveAttribute('aria-selected', 'false')
+    await second.click()
+    await expect(first).toHaveAttribute('aria-selected', 'true')
+    await expect(second).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Escape')
+    await expect(scope.getByRole('button', { name: 'Remove twin.png', exact: true })).toHaveCount(2)
+})
+
+test('closed with four selected: two remove buttons, a +2 count, the same height and no panel', async ({ page }) => {
+    const scope = multiple(page)
+    const emptyHeight = (await box(field(scope))).height
+    const searched = await searchMultiple(page, 'banner')
+    for (const name of ['banner_1.png', 'banner_2.png', 'banner_3.png', 'banner_4.png']) await option(searched, name).click()
+    await page.keyboard.press('Escape')
+    await expect(scope.getByRole('button', { name: /^Remove /, exact: false })).toHaveCount(2)
+    await expect(scope.getByRole('button', { name: 'Remove banner_1.png', exact: true })).toBeVisible()
+    await expect(scope.getByRole('button', { name: 'Remove banner_2.png', exact: true })).toBeVisible()
+    await expect(scope.getByText('+2', { exact: true })).toBeVisible()
+    await expect(scope.getByRole('listbox')).toHaveCount(0)
+    await expect(panel(scope)).toHaveCount(0)
+    expect(Math.round((await box(field(scope))).height)).toBe(Math.round(emptyHeight))
+})
+
+test('keyboard removal moves focus to the next remove button, then to the input', async ({ page }) => {
+    const scope = await searchMultiple(page, 'banner')
+    await option(scope, 'banner_1.png').click()
+    await option(scope, 'banner_2.png').click()
+    await page.keyboard.press('Escape')
+    const firstRemove = scope.getByRole('button', { name: 'Remove banner_1.png', exact: true })
+    await firstRemove.focus()
+    await page.keyboard.press('Enter')
+    await expect(firstRemove).toHaveCount(0)
+    await expect(scope.getByRole('button', { name: 'Remove banner_2.png', exact: true })).toBeFocused()
+    await expect(scope.getByRole('listbox')).toHaveCount(0)
+    await page.keyboard.press('Enter')
+    await expect(input(scope)).toBeFocused()
+    await expect(scope.getByRole('listbox')).toHaveCount(0)
+})
+
+test('the clear button empties the selection, keeps the list open and focuses the input', async ({ page }) => {
+    const scope = await searchMultiple(page, 'banner')
+    await option(scope, 'banner_1.png').click()
+    await option(scope, 'banner_2.png').click()
+    await scope.getByRole('button', { name: 'Clear selection', exact: true }).click()
+    await expect(option(scope, 'banner_1.png')).toHaveAttribute('aria-selected', 'false')
+    await expect(option(scope, 'banner_2.png')).toHaveAttribute('aria-selected', 'false')
+    await expect(scope.getByRole('listbox')).toBeVisible()
+    await expect(input(scope)).toBeFocused()
+})
+
+test('Shift+Tab reaches the clear button with the list open, and Escape on it closes the list', async ({ page }) => {
+    const scope = await searchMultiple(page, 'banner')
+    await option(scope, 'banner_1.png').click()
+    await input(scope).focus()
+    await page.keyboard.press('Shift+Tab')
+    await expect(scope.getByRole('button', { name: 'Clear selection', exact: true })).toBeFocused()
+    await expect(scope.getByRole('listbox')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(scope.getByRole('listbox')).toHaveCount(0)
+    await expect(input(scope)).toBeFocused()
+    await expect(scope.getByRole('button', { name: 'Remove banner_1.png', exact: true })).toBeVisible()
+})
+
+test('Escape closes and keeps the selection, and a second Escape keeps it too', async ({ page }) => {
+    const scope = await searchMultiple(page, 'banner')
+    await option(scope, 'banner_2.png').click()
+    await page.keyboard.press('Escape')
+    await expect(scope.getByRole('listbox')).toHaveCount(0)
+    await expect(scope.getByRole('button', { name: 'Remove banner_2.png', exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(scope.getByRole('listbox')).toHaveCount(0)
+    await expect(scope.getByRole('button', { name: 'Remove banner_2.png', exact: true })).toBeVisible()
+})
+
+test('toggling one row by mouse renders one TypeaheadOption', async ({ page }) => {
+    const scope = await searchMultiple(page, 'banner')
+    await option(scope, 'banner_3.png').hover()
+    await resetRenderCount(page)
+    await option(scope, 'banner_2.png').click()
+    await expect.poll(() => renderCount(page, 'TypeaheadOption')).toBe(1)
+})
+
+test('at 375px the closed field with long names stays one line and does not overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 900 })
+    const scope = multiple(page)
+    const emptyHeight = (await box(field(scope))).height
+    const searched = await searchMultiple(page, 'long', LONG_NAMES)
+    for (const name of LONG_NAMES) await option(searched, name).click()
+    await page.keyboard.press('Escape')
+    await expect(scope.getByRole('button', { name: /^Remove /, exact: false })).toHaveCount(2)
+    const overflow = await field(scope).evaluate((element) => element.scrollWidth - element.clientWidth)
+    expect(overflow, 'sideways overflow of the field in px').toBeLessThanOrEqual(0)
+    const height = (await box(field(scope))).height
+    expect(Math.round(height)).toBe(Math.round(emptyHeight))
+    const removeTops = await Promise.all(
+        (await scope.getByRole('button', { name: /^Remove /, exact: false }).all()).map(async (button) => (await box(button)).top)
+    )
+    expect(Math.abs(removeTops[0] - removeTops[1])).toBeLessThanOrEqual(1)
+})
+
+// Picks the first count banner images and closes the list.
+async function closedWithPicks(page: Page, count: number): Promise<Locator> {
+    const scope = await searchMultiple(page, 'banner')
+    for (const index of [...Array(count).keys()]) await options(scope).nth(index).click()
+    await page.keyboard.press('Escape')
+    await expect(panel(scope)).toHaveCount(0)
+    return scope
+}
+
+function removeButtons(scope: Locator): Locator {
+    return scope.getByRole('button', { name: /^Remove / })
+}
+
+test('+N shows every pick with a remove button, and the list stays closed', async ({ page }) => {
+    const scope = await closedWithPicks(page, 5)
+    const requestCount = images.requests.length
+    const closedHeight = (await box(field(scope))).height
+    await scope.getByRole('button', { name: '+3, show all selected' }).click()
+    await expect(removeButtons(scope)).toHaveCount(5)
+    await expect(removeButtons(scope).nth(2)).toBeFocused()
+    expect((await box(field(scope))).height).toBeGreaterThan(closedHeight)
+
+    // Each removal, by mouse or keyboard, keeps the field expanded.
+    const third = await removeButtons(scope).nth(2).getAttribute('aria-label')
+    const fifth = await removeButtons(scope).nth(4).getAttribute('aria-label')
+    await scope.getByRole('button', { name: fifth ?? '', exact: true }).click()
+    await expect(removeButtons(scope)).toHaveCount(4)
+    await page.keyboard.press('Enter')
+    await expect(scope.getByRole('button', { name: third ?? '', exact: true })).toHaveCount(0)
+    await expect(removeButtons(scope)).toHaveCount(3)
+    await expect(removeButtons(scope).nth(2)).toBeFocused()
+
+    // A press beside the remove buttons does not open the list.
+    await field(scope).locator('.badge .truncate').first().click()
+    await expect(removeButtons(scope)).toHaveCount(3)
+    await expect(panel(scope)).toHaveCount(0)
+    expect(images.requests).toHaveLength(requestCount)
+})
+
+for (const way of ['Show less', 'Escape'] as const) {
+    test(`${way} collapses the expanded field and focuses +N`, async ({ page }) => {
+        const scope = await closedWithPicks(page, 4)
+        const closedHeight = (await box(field(scope))).height
+        const more = scope.getByRole('button', { name: '+2, show all selected' })
+        await more.focus()
+        await page.keyboard.press('Enter')
+        await expect(removeButtons(scope)).toHaveCount(4)
+        if (way === 'Escape') await page.keyboard.press('Escape')
+        else await scope.getByRole('button', { name: 'Show less' }).click()
+        await expect(removeButtons(scope)).toHaveCount(2)
+        await expect(more).toBeFocused()
+        expect((await box(field(scope))).height).toBe(closedHeight)
+    })
+}
+
+// Regression: collapsing on blur moved the page between the press and the release, so the click below the field was lost.
+test('a click below the expanded field is not lost, and opening the list collapses the field', async ({ page }) => {
+    const scope = await closedWithPicks(page, 4)
+    await scope.evaluate((element) => {
+        const save = document.createElement('button')
+        save.textContent = 'Save below'
+        save.addEventListener('click', () => (save.textContent = 'Saved below'))
+        // The demo ends the page. Without room below, the page scrolls as the field shrinks and hides the shift.
+        const spacer = document.createElement('div')
+        spacer.style.height = '900px'
+        element.after(save, spacer)
+    })
+    await scope.getByRole('button', { name: '+2, show all selected' }).click()
+    await expect(removeButtons(scope)).toHaveCount(4)
+    await page.getByRole('button', { name: 'Save below' }).click()
+    await expect(page.getByRole('button', { name: 'Saved below' })).toBeVisible()
+    await expect(removeButtons(scope)).toHaveCount(4)
+
+    await scope.getByRole('button', { name: 'Show images' }).click()
+    await expect(panel(scope)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(removeButtons(scope)).toHaveCount(2)
+})
+
+test('holding Enter on +N expands the field and removes nothing', async ({ page }) => {
+    const scope = await closedWithPicks(page, 5)
+    await scope.getByRole('button', { name: '+3, show all selected' }).focus()
+    await page.keyboard.down('Enter')
+    await expect(removeButtons(scope).nth(2)).toBeFocused()
+    await page.keyboard.down('Enter')
+    await page.keyboard.down('Enter')
+    await page.keyboard.up('Enter')
+    await expect(removeButtons(scope)).toHaveCount(5)
+})
+
+for (const expandedField of [false, true]) {
+    test(`a mouse removal down to two picks keeps the focus in the field @ ${expandedField ? 'Show less' : '+N'} focused`, async ({ page }) => {
+        const scope = await closedWithPicks(page, 3)
+        const closedHeight = (await box(field(scope))).height
+        const more = scope.getByRole('button', { name: '+1, show all selected' })
+        if (expandedField) {
+            await more.click()
+            await scope.getByRole('button', { name: 'Show less' }).focus()
+        } else {
+            await more.focus()
+        }
+        await removeButtons(scope).first().click()
+        await expect(removeButtons(scope)).toHaveCount(2)
+        await expect(removeButtons(scope).first()).toBeFocused()
+        await expect(scope.getByRole('button', { name: 'Show less' })).toHaveCount(0)
+        expect((await box(field(scope))).height).toBe(closedHeight)
+    })
+}
+
+test('at 375px many expanded picks scroll inside the field without sideways overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 900 })
+    const scope = await closedWithPicks(page, 10)
+    await scope.getByRole('button', { name: '+8, show all selected' }).click()
+    await expect(removeButtons(scope)).toHaveCount(10)
+    expect((await box(field(scope))).height).toBeLessThanOrEqual(180)
+    expect(await field(scope).evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
+    await removeButtons(scope).last().click()
+    await expect(removeButtons(scope)).toHaveCount(9)
+})
+
+test('a press on a badge label opens the list, and removing with the mouse does not', async ({ page }) => {
+    const scope = await searchMultiple(page, 'banner')
+    await option(scope, 'banner_1.png').click()
+    await option(scope, 'banner_2.png').click()
+    await page.keyboard.press('Escape')
+    const requestCount = images.requests.length
+    await scope.getByRole('button', { name: 'Remove banner_2.png', exact: true }).click()
+    await expect(scope.getByRole('button', { name: /^Remove / })).toHaveCount(1)
+    await expect(panel(scope)).toHaveCount(0)
+    expect(images.requests).toHaveLength(requestCount)
+    await field(scope).getByText('banner_1.png', { exact: true }).click()
+    await expect(panel(scope)).toBeVisible()
+})
+
+// Regression: Chromium makes a scroll container a tab stop, so Tab landed on the panel and the list stayed open.
+for (const id of ['lazy-search', 'multiple-selection'] as const) {
+    test(`Tab closes a list that scrolls @ ${id}`, async ({ page }) => {
+        const scope = section(page, id)
+        await input(scope).focus()
+        await expect.poll(() => images.requests.length).toBe(1)
+        await images.release()
+        await expect(options(scope)).toHaveCount(20)
+        await page.keyboard.press('Tab')
+        await expect(panel(scope)).toHaveCount(0)
+        await expect(input(scope)).not.toBeFocused()
+    })
+}
+
+// Regression: the clear button unmounted with the focus on it, and nothing could close the list.
+test('deselecting the last pick while the clear button has focus moves focus to the input', async ({ page }) => {
+    const scope = await searchMultiple(page, 'banner')
+    await option(scope, 'banner_1.png').click()
+    await page.keyboard.press('Shift+Tab')
+    await expect(scope.getByRole('button', { name: 'Clear selection', exact: true })).toBeFocused()
+    await option(scope, 'banner_1.png').click()
+    await expect(input(scope)).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(panel(scope)).toHaveCount(0)
+})
+
+test('a press on the focused input of a closed field opens the list', async ({ page }) => {
+    const scope = await searchMultiple(page, 'banner')
+    await option(scope, 'banner_1.png').click()
+    await page.keyboard.press('Escape')
+    await expect(panel(scope)).toHaveCount(0)
+    await input(scope).click()
+    await expect(panel(scope)).toBeVisible()
+})
+
+test('removing another badge with the mouse leaves the focus on its remove button', async ({ page }) => {
+    const scope = await searchMultiple(page, 'banner')
+    for (const name of ['banner_1.png', 'banner_2.png', 'banner_3.png']) await option(scope, name).click()
+    await page.keyboard.press('Escape')
+    const first = scope.getByRole('button', { name: 'Remove banner_1.png', exact: true })
+    await first.focus()
+    await scope.getByRole('button', { name: 'Remove banner_2.png', exact: true }).click()
+    await expect(scope.getByRole('button', { name: 'Remove banner_3.png', exact: true })).toBeVisible()
+    await expect(first).toBeFocused()
 })

@@ -14,8 +14,8 @@ function isAbort(error: unknown): boolean {
 
 // One lazy Typeahead and the consumer code around it: it keeps the items, reads db_image when the Typeahead asks, and
 // logs each call so the page (and the e2e suite) shows what the component requested. delayMs waits before each first-page
-// request, like a slow server, empty answers with no rows instead of reading db_image, and initialText is the text the
-// field starts with.
+// request, like a slow server, empty answers with no rows instead of reading db_image, initialText is the text the
+// field starts with, and multiple keeps the picks in state (the Typeahead toggles them) instead of one value.
 function LazyImageDemo({
     sectionId,
     label,
@@ -24,6 +24,7 @@ function LazyImageDemo({
     delayMs = 0,
     empty = false,
     initialText = '',
+    multiple = false,
 }: {
     sectionId: string
     label: string
@@ -32,8 +33,10 @@ function LazyImageDemo({
     delayMs?: number
     empty?: boolean
     initialText?: string
+    multiple?: boolean
 }): JSX.Element {
     const [text, setText] = useState(initialText)
+    const [selected, setSelected] = useState<readonly DbImage[]>([])
     const [items, setItems] = useState<DbImage[]>([])
     const [page, setPage] = useState(1)
     const [totalPages, setTotalPages] = useState(1)
@@ -79,35 +82,42 @@ function LazyImageDemo({
             })
     }
 
+    // The props both modes share. Single mode spreads them as they are; multiple mode adds its selection.
+    const shared = {
+        label,
+        listLabel: 'Matching images',
+        toggleLabel: 'Show images',
+        placeholder: 'Type an image name',
+        items,
+        getKey: (image: DbImage) => image.sysId,
+        getLabel: (image: DbImage) => image.name,
+        value: text,
+        onValueChange: (next: string) => {
+            setText(next)
+            setFailed(false)
+        },
+        lazy: {
+            debounceMs,
+            loading: failed ? false : undefined,
+            onSearch: (request: TypeaheadRequest) => {
+                addLog(`search "${request.search}"`)
+                loadFirstPage(request)
+            },
+            onPopoverOpened: (request: TypeaheadRequest) => {
+                addLog(`open "${request.search}"`)
+                loadFirstPage(request)
+            },
+            pagination: paged ? { page, totalPages, onScrollEnd: loadNextPage } : undefined,
+        },
+    }
+
     return (
         <div id={sectionId} className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-8">
-            <Typeahead
-                label={label}
-                listLabel="Matching images"
-                toggleLabel="Show images"
-                placeholder="Type an image name"
-                items={items}
-                getKey={(image) => image.sysId}
-                getLabel={(image) => image.name}
-                value={text}
-                onValueChange={(next) => {
-                    setText(next)
-                    setFailed(false)
-                }}
-                lazy={{
-                    debounceMs,
-                    loading: failed ? false : undefined,
-                    onSearch: (request) => {
-                        addLog(`search "${request.search}"`)
-                        loadFirstPage(request)
-                    },
-                    onPopoverOpened: (request) => {
-                        addLog(`open "${request.search}"`)
-                        loadFirstPage(request)
-                    },
-                    pagination: paged ? { page, totalPages, onScrollEnd: loadNextPage } : undefined,
-                }}
-            />
+            {multiple ? (
+                <Typeahead {...shared} multiple selected={selected} onSelectedChange={setSelected} />
+            ) : (
+                <Typeahead {...shared} />
+            )}
             <div className="flex min-w-0 flex-col gap-1">
                 <span className="text-sm font-semibold">Requests</span>
                 <ol aria-label="Request log" className="font-mono text-sm text-base-content/70">
@@ -140,6 +150,10 @@ function LoadingStateVariation(): JSX.Element {
 
 function PreselectedValueVariation(): JSX.Element {
     return <LazyImageDemo sectionId="preselected-value" label="Image (preselected)" initialText="10on.png" />
+}
+
+function MultipleSelectionVariation(): JSX.Element {
+    return <LazyImageDemo sectionId="multiple-selection" label="Images (multiple)" debounceMs={250} paged multiple />
 }
 
 const typeahead: PlaygroundComponent = {
@@ -184,6 +198,13 @@ const typeahead: PlaygroundComponent = {
             description:
                 'The field starts with 10on.png, an out-of-box image. Nothing is requested until the list opens; opening lists every image, not just that one, because the selected text is not a search until the user types.',
             Render: PreselectedValueVariation,
+        },
+        {
+            slug: 'multiple-selection',
+            name: 'Multiple selection',
+            description:
+                'Each pick adds an image and the list stays open; picking it again removes it. Selected rows are tinted and checked in place. Closed, the field shows the first two images and a count of the rest; pressing the count shows them all, so any of them can be removed.',
+            Render: MultipleSelectionVariation,
         },
     ],
 }

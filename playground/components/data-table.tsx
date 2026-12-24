@@ -93,25 +93,6 @@ function FullHeightDemo(): JSX.Element {
     )
 }
 
-function AboutVariation(): JSX.Element {
-    return (
-        <>
-            <p className="text-base-content/70">
-                The daisyUI table, wrapped in a React component that adds pagination, a fixed header and full height. All
-                of them are optional, and every native table property goes to the table itself.
-            </p>
-            <a
-                className="link link-primary w-fit"
-                href="https://daisyui.com/components/table/"
-                target="_blank"
-                rel="noopener noreferrer"
-            >
-                daisyUI docs for Table
-            </a>
-        </>
-    )
-}
-
 function DefaultVariation(): JSX.Element {
     return (
         <DataTable aria-label="People">
@@ -229,11 +210,6 @@ const dataTable: PlaygroundComponent = {
         'The daisyUI table, wrapped in a React component that adds pagination, a fixed header and full height. All of them are optional, and every native table property goes to the table itself.',
     docsUrl: 'https://daisyui.com/components/table/',
     variations: [
-        {
-            slug: 'about-the-data-table',
-            name: 'About the Data Table',
-            Render: AboutVariation,
-        },
         {
             slug: 'default',
             name: 'Default',
