@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import { withAbout } from './about'
 import { actions } from './categories/actions'
 import { dataDisplay1 } from './categories/data-display-1'
 import { dataDisplay2 } from './categories/data-display-2'
@@ -10,7 +11,8 @@ import { layout } from './categories/layout'
 import { mockup } from './categories/mockup'
 
 // The playground's component list. Each category file holds the components of one showcase category, and this file
-// combines them in showcase order. Add a component to its category file, not here.
+// combines them in showcase order and adds each one's "About the <name>" variation (about.tsx). Add a component to its
+// category file, not here.
 
 export type PlaygroundCategory = 'Actions' | 'Data display' | 'Navigation' | 'Feedback' | 'Data input' | 'Layout' | 'Mockup'
 
@@ -52,4 +54,4 @@ export const components: PlaygroundComponent[] = [
     ...dataInput2,
     ...layout,
     ...mockup,
-]
+].map(withAbout)
