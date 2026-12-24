@@ -34,5 +34,9 @@
     {
         "copy": "playground/components/typeahead/wait.ts",
         "source": "src/client/pages/components/typeahead/wait.ts"
+    },
+    {
+        "copy": "playground/components/typeahead/TypeaheadBadges.tsx",
+        "source": "src/client/components/typeahead/TypeaheadBadges.tsx"
     }
 ]
