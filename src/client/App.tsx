@@ -54,6 +54,7 @@ export default function App(): JSX.Element {
         <Shell
             pageKey={pageKey}
             header={header}
+            fill={active?.fill}
             sidebar={
                 <Sidebar
                     activeSlug={activeSlug}

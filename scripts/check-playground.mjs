@@ -81,8 +81,8 @@ function readShowcaseInventory() {
         .flatMap((file) => showcaseEntries(file, readFileSync(path.join(showcaseCategoriesDir, file), 'utf8')))
 }
 
-// The slug, name and subtitle (optional) of each sample page. As in showcaseEntries, an entry the regex cannot read is
-// an error.
+// The slug, name, subtitle (optional) and fill flag (missing means false) of each sample page. As in showcaseEntries, an
+// entry the regex cannot read is an error.
 function readSamplePages() {
     const code = codeLines(readFileSync(path.join(showcaseCategoriesDir, 'sample-pages.ts'), 'utf8'))
     const entries = [...code.matchAll(/slug: '([^']+)',\s*name: '([^']+)',([^}]*)/g)].map(([, slug, name, rest]) => ({
@@ -90,14 +90,19 @@ function readSamplePages() {
         name,
         hasSubtitle: /\bsubtitle:/.test(rest),
         subtitle: rest.match(/\bsubtitle: '([^']+)'/)?.[1],
+        hasFill: /\bfill:/.test(rest),
+        fillValue: rest.match(/\bfill: (true|false)\b/)?.[1],
     }))
     const entryCount = code.match(/\bslug:/g)?.length ?? 0
-    if (entries.length !== entryCount || entries.some((entry) => entry.hasSubtitle && entry.subtitle === undefined)) {
+    if (
+        entries.length !== entryCount ||
+        entries.some((entry) => (entry.hasSubtitle && entry.subtitle === undefined) || (entry.hasFill && entry.fillValue === undefined))
+    ) {
         throw new Error(
-            `sample-pages.ts: parsed ${entries.length} of ${entryCount} entries; keep each entry as { slug, name, category, icon, subtitle, Page }, with single-quoted strings`,
+            `sample-pages.ts: parsed ${entries.length} of ${entryCount} entries; keep each entry as { slug, name, category, icon, subtitle, fill, Page }, with single-quoted strings and fill: true or fill: false`,
         )
     }
-    return entries.map(({ slug, name, subtitle }) => ({ slug, name, subtitle }))
+    return entries.map(({ slug, name, subtitle, fillValue }) => ({ slug, name, subtitle, fill: fillValue === 'true' }))
 }
 
 // Loads the registry and the templates through Vite's SSR loader. No watcher and no HMR, so the process exits once the server is closed.
@@ -122,7 +127,10 @@ async function readPlaygroundInventory() {
                 extra: variation.extra === true,
             })),
         }))
-        return { components: inventory, templates: templates.map(({ slug, name, subtitle }) => ({ slug, name, subtitle })) }
+        return {
+            components: inventory,
+            templates: templates.map(({ slug, name, subtitle, fill }) => ({ slug, name, subtitle, fill: fill === true })),
+        }
     } finally {
         await server.close()
     }

@@ -36,8 +36,8 @@ export function compareInventories(showcase, playground) {
     return problems
 }
 
-// The showcase's sample pages against the playground's templates. Both sides are lists of { slug, name, subtitle? }, in
-// display order.
+// The showcase's sample pages against the playground's templates. Both sides are lists of { slug, name, subtitle?, fill? },
+// in display order. A missing fill means false.
 export function compareTemplates(samplePages, templates) {
     const problems = []
     const templateBySlug = new Map(templates.map((template) => [template.slug, template]))
@@ -53,6 +53,11 @@ export function compareTemplates(samplePages, templates) {
             if (template[field] !== page[field]) {
                 problems.push(`template "${page.slug}": ${field} is "${template[field]}" in the playground but "${page[field]}" in the showcase`)
             }
+        }
+        if (Boolean(template.fill) !== Boolean(page.fill)) {
+            problems.push(
+                `template "${page.slug}": fill is ${Boolean(template.fill)} in the playground but ${Boolean(page.fill)} in the showcase`,
+            )
         }
     }
 

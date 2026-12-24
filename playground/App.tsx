@@ -22,7 +22,8 @@ export default function App(): JSX.Element {
     )
 }
 
-type Resolved = { title: string; content: ReactNode; found: boolean }
+// `fill` is set for a template whose page fills the screen (see templates.ts); every other view leaves the layout as it was.
+type Resolved = { title: string; content: ReactNode; found: boolean; fill?: boolean }
 
 // Picks what the URL shows. A stale component, variation or template slug is not found, never a silent fallback. So is a
 // URL that names both a template and a component.
@@ -30,7 +31,12 @@ function resolve(componentSlug: string | null, variationSlug: string | null, tem
     if (templateSlug !== null) {
         const template = templates.find((item) => item.slug === templateSlug)
         if (template === undefined || componentSlug !== null || variationSlug !== null) return notFound()
-        return { title: `${template.name} · ${SITE_TITLE}`, content: <TemplateView key={template.slug} template={template} />, found: true }
+        return {
+            title: `${template.name} · ${SITE_TITLE}`,
+            content: <TemplateView key={template.slug} template={template} />,
+            found: true,
+            fill: template.fill === true,
+        }
     }
     if (componentSlug === null) {
         if (variationSlug === null) return { title: SITE_TITLE, content: <HomeView />, found: true }
@@ -63,7 +69,7 @@ function Shell(): JSX.Element {
     const menuRef = useRef<HTMLButtonElement>(null)
     const drawerSideRef = useRef<HTMLDivElement>(null)
     const [drawerOpen, setDrawerOpen] = useState(false)
-    const { title, content, found } = resolve(componentSlug, variationSlug, templateSlug)
+    const { title, content, found, fill = false } = resolve(componentSlug, variationSlug, templateSlug)
 
     useEffect(() => {
         document.title = title
@@ -110,7 +116,7 @@ function Shell(): JSX.Element {
                 checked={drawerOpen}
                 onChange={(event) => setDrawerOpen(event.target.checked)}
             />
-            <div className="drawer-content flex min-h-screen flex-col">
+            <div className={fill ? 'drawer-content flex h-dvh min-h-[40rem] flex-col' : 'drawer-content flex min-h-screen flex-col'}>
                 <header className="navbar border-b border-base-300 bg-base-100">
                     <div className="navbar-start gap-2">
                         <button
@@ -132,7 +138,7 @@ function Shell(): JSX.Element {
                         <ThemeSelect />
                     </div>
                 </header>
-                <main className="p-6">{content}</main>
+                <main className={fill ? 'flex min-h-0 flex-1 flex-col p-6' : 'p-6'}>{content}</main>
             </div>
             {/* A not-found address marks no link as the current page. */}
             <div className="drawer-side" ref={drawerSideRef}>
