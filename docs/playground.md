@@ -256,7 +256,7 @@ Chromium, or run `pnpm exec playwright install chromium`.
   table only on "Apply filters" (the Filter button then shows its count); the four filters work, Clear all empties the draft; Close,
   Escape and the overlay discard it; with "Assigned to" open, Escape closes only the list; a filter or sort returns to page 1; the
   empty state; a row opens the record; at 1280x800 and 390x844 the card fills the window; at 1280x700 the header and pagination rows
-  stay put while the rows scroll. One test is `test.fixme` for the focus-on-open bug described in `docs/showcase-app.md`.
+  stay put while the rows scroll.
 - `templates.spec.ts`: the home page and the sidebar list every template; each one opens from the sidebar with no errors and
   does not overflow a phone; it opens at the top from a scrolled home page; an unknown template, or a template together with a component, shows "Not found" and marks
   no sidebar link as current; on the

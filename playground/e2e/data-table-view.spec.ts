@@ -64,10 +64,7 @@ async function expectMatching(page: Page, matching: number): Promise<void> {
     await expect(page.getByText(`${matching} of ${TOTAL} incidents`, { exact: true })).toBeVisible()
 }
 
-// Focus moves to "Close filters" when the drawer opens. The drawer's closed state is visibility:hidden with a 0.1s
-// delay before the open state (daisyUI drawer-side, with motion allowed), so the focus call in DetailDrawer runs
-// while the button is still hidden and does nothing. With reduced motion there is no delay and focus lands.
-// The motion-allowed case is a known product bug (see the report); it is marked fixme so the suite stays green.
+// Focus moves to "Close filters" when the drawer opens, with reduced motion and with motion allowed.
 test('opening the filters with reduced motion moves focus to "Close filters"', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto(URL)
@@ -75,10 +72,27 @@ test('opening the filters with reduced motion moves focus to "Close filters"', a
     await expect(closeFilters(page)).toBeFocused()
 })
 
-test.fixme('opening the filters with motion allowed moves focus to "Close filters" (known bug: the drawer is still hidden when focus is set)', async ({ page }) => {
+test('opening the filters with motion allowed moves focus to "Close filters"', async ({ page }) => {
     await page.goto(URL)
     await openFilters(page)
     await expect(closeFilters(page)).toBeFocused()
+})
+
+// The user may focus "Assigned to" while the drawer is still animating open. DetailDrawer's deferred focus must not take
+// that focus away once the animations end.
+test('focus typed into "Assigned to" during the open animation is kept after it finishes', async ({ page }) => {
+    await page.goto(URL)
+    await openFilters(page)
+    await assignee(page).focus()
+    const running = await drawer(page).evaluate(async (aside) => {
+        const side = aside.closest('.drawer-side')
+        if (!(side instanceof HTMLElement)) throw new Error('no drawer-side')
+        const animations = side.getAnimations()
+        await Promise.all(animations.map((animation) => animation.finished))
+        return animations.length
+    })
+    expect(running).toBeGreaterThan(0)
+    await expect(assignee(page)).toBeFocused()
 })
 
 test.describe('filters and paging', () => {
@@ -212,6 +226,25 @@ test.describe('filters and paging', () => {
         await expect(filterButton(page)).toBeFocused()
     })
 
+    test('with text in "Assigned to", the first Escape closes the list, the second clears the text, and the third closes the drawer', async ({ page }) => {
+        await openFilters(page)
+        await assignee(page).focus()
+        await assignee(page).pressSequentially('pri')
+        const listbox = page.getByRole('listbox', { name: 'Matching people' })
+        await expect(listbox).toBeVisible()
+
+        await page.keyboard.press('Escape')
+        await expect(listbox).toBeHidden()
+        await expect(drawer(page)).toBeVisible()
+
+        await page.keyboard.press('Escape')
+        await expect(assignee(page)).toHaveValue('')
+        await expect(drawer(page)).toBeVisible()
+
+        await page.keyboard.press('Escape')
+        await expect(drawer(page)).toBeHidden()
+    })
+
     test('a new filter or a new sort starts again at page 1', async ({ page }) => {
         await pagination(page).getByRole('button', { name: 'Page 2', exact: true }).click()
         await expect(page.getByText('Showing 11–14 of 14', { exact: true })).toBeVisible()
@@ -302,4 +335,17 @@ test('on a short screen the rows scroll and the header and pagination rows stay 
     const paginationAfter = await pagination(page).boundingBox()
     expect(Math.abs((headerAfter?.y ?? 0) - (headerBefore?.y ?? 0))).toBeLessThanOrEqual(1)
     expect(Math.abs((paginationAfter?.y ?? 0) - (paginationBefore?.y ?? 0))).toBeLessThanOrEqual(1)
+})
+
+// The Dashboard's record panel uses the same DetailDrawer, so it gets the same focus rules with motion allowed.
+test('dashboard: with motion allowed, a record opens with focus on "Close details", and Escape returns focus to the number', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/?template=dashboard')
+    const number = page.getByRole('button', { name: 'INC0010039', exact: true })
+    await number.click()
+    await expect(page.getByRole('complementary', { name: 'Laptop will not boot after update', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Close details', exact: true })).toBeFocused()
+
+    await page.keyboard.press('Escape')
+    await expect(number).toBeFocused()
 })

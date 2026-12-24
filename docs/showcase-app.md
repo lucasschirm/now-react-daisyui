@@ -315,10 +315,12 @@ shared `Typeahead` in local mode, filling the panel). Each applied filter adds o
 - A new filter or a new sort starts at page 1. Filters that match nothing show "No incidents match these filters", the Clear filters
   button, and no pagination row.
 
-**Known bug, not fixed here.** With motion allowed, focus does not move to "Close filters" when the drawer opens. `DetailDrawer` calls
-`focus()` in the same commit that opens the drawer, but daisyUI keeps `drawer-side` hidden for a 0.1s transition delay on opening, so the
-call is ignored and focus stays on the Filter button. With reduced motion there is no delay and focus lands on the close button. The
-playground spec has the reduced-motion case passing and the motion case as `test.fixme`.
+**Focus and Escape.** Opening the drawer moves focus to "Close filters", with reduced motion and with motion allowed. daisyUI keeps
+`drawer-side` hidden for a 0.1s transition delay when it opens, and `focus()` is ignored while the panel is hidden, so `DetailDrawer`
+waits for the side's animations to finish before it focuses the close button, unless focus has already moved inside the panel while it
+animated (for example into "Assigned to"); that focus is kept. A close (Close, the overlay or Escape) returns focus to the
+Filter button. In the "Assigned to" field, Escape first closes the list, then clears the typed text (the Typeahead calls
+`preventDefault`); `DetailDrawer` ignores an Escape that was already prevented, so only the next Escape closes the drawer.
 
 Files: `src/client/pages/samples/data-table-view/` (`DataTableViewPage.tsx` owns the applied filters, sort, paging and drawer state;
 `FilterDrawer.tsx` owns the draft). It shares `dashboard/incidents.ts` (the data and `filterIncidents`/`sortIncidents`),
@@ -349,7 +351,8 @@ skipped. The single `h1`, the overflow and the console-error checks still run fo
   makes the record drawer test fail (the test was run that way and then reverted).
 - `pnpm e2e e2e/data-table-view.spec.ts`: the filter flow, paging and the record drawer on an instance. It needs an instance, so it
   only type-checks here (`pnpm typecheck`). The same flow runs in the playground without one: `pnpm e2e:playground`
-  (`playground/e2e/data-table-view.spec.ts`, 18 passed and 1 skipped; the skipped test is the known focus bug above).
+  (`playground/e2e/data-table-view.spec.ts`, 22 passed and none skipped, including the focus and Escape tests above, the typed-focus test and the Dashboard
+  record focus test in the same file).
 
 ## README screenshots
 

@@ -20,8 +20,19 @@ export default function DetailDrawer({ open, onClose, labelledBy, children, pane
     useEffect(() => {
         if (!open) return
         const opener = document.activeElement
-        panelRef.current?.querySelector<HTMLElement>('[data-drawer-close]')?.focus()
+        let cancelled = false
+        // daisyUI keeps drawer-side visibility:hidden until its open transition starts (a 0.1s delay with motion allowed),
+        // and focus() is ignored while the panel is hidden. So the close button is focused after the side's animations end.
+        const side = panelRef.current?.closest('.drawer-side')
+        const animations = side?.getAnimations() ?? []
+        void Promise.all(animations.map((animation) => animation.finished.catch(() => undefined))).then(() => {
+            const panel = panelRef.current
+            // Focus the user already moved inside the panel while it animated (a field in it) stays where it is.
+            if (cancelled || panel === null || panel.contains(document.activeElement)) return
+            panel.querySelector<HTMLElement>('[data-drawer-close]')?.focus()
+        })
         return () => {
+            cancelled = true
             if (opener instanceof HTMLElement) opener.focus()
         }
     }, [open])
@@ -29,7 +40,8 @@ export default function DetailDrawer({ open, onClose, labelledBy, children, pane
     useEffect(() => {
         if (!open) return
         function onKeyDown(event: KeyboardEvent) {
-            if (event.key === 'Escape') onClose()
+            // A control inside the panel already used this Escape (the Assigned to field clears its text), so the drawer stays open.
+            if (event.key === 'Escape' && !event.defaultPrevented) onClose()
         }
         window.addEventListener('keydown', onKeyDown)
         return () => window.removeEventListener('keydown', onKeyDown)
